@@ -323,6 +323,7 @@
   background: var(--line-strong);
 }
 .journey-stages li[data-state="Complete"]::after {
+  height: 2px;
   background: var(--accent);
 }
 .journey-stage-icon {
@@ -335,8 +336,8 @@
   color: var(--text-muted);
 }
 .journey-stages li[data-state="Complete"] .journey-stage-icon {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 .journey-stages li[data-state="Current"] {
   color: var(--text);
