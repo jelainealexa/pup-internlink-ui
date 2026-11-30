@@ -337,6 +337,7 @@ test("FR-06 posting reports expose staged approvals, Filled and Deactivated with
   const generate = async (status: string, expected: string[]) => {
     await page.goto("/dashboard/reports");
     await page.locator("[name=category]").selectOption("Opportunities");
+    await page.getByText("More report filters", { exact: true }).click();
     await expect(
       page.locator(`[name=status] option[value="${status}"]`),
     ).toHaveCount(1);

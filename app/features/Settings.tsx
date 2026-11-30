@@ -61,7 +61,14 @@ export function Settings() {
         title="Settings"
         description="Preferences are personal to this synthetic account in this browser. Reminder counts are local dashboard indicators, not email or SMS notifications."
       />
-      <h2>Account information</h2>
+      <nav className="record-links" aria-label="Settings categories">
+        <a href="#account-information">Account</a>
+        <a href="#workspace-preferences">Workspace</a>
+        {account.role === "Coordinator" && (
+          <a href="#demo-data">Demonstration data</a>
+        )}
+      </nav>
+      <h2 id="account-information">Account information</h2>
       <Details
         items={[
           ["Name", account.name],
@@ -140,7 +147,8 @@ export function Settings() {
           </p>
         </SaveForm>
       </section>
-      <h2>Workspace preferences</h2>
+      <h2 id="workspace-preferences">Workspace preferences</h2>
+      <p>These preferences apply to your account in this browser.</p>
       <SaveForm
         revision={db.revision}
         submit="Save Preferences"
@@ -166,66 +174,100 @@ export function Settings() {
           );
         }}
       >
-        <div className="form-grid">
-          <Field
-            label="Academic year preference"
-            name="academicYear"
-            value={prefs.academicYear}
-            options={options(years)}
-            hint="Changes the default year shown in directories, dashboard summaries and reports."
-          />
-          <Field
-            label="Default landing page"
-            name="landingPage"
-            value={prefs.landingPage}
-            options={
-              account.role === "Coordinator"
-                ? [
-                    { value: "/dashboard", label: "Overview" },
-                    { value: "/dashboard/students", label: "Students" },
-                    { value: "/dashboard/applications", label: "Applications" },
-                    {
-                      value: "/dashboard/progress",
-                      label: "Progress Monitoring",
-                    },
-                  ]
-                : [{ value: "/dashboard", label: "My dashboard" }]
-            }
-          />
+        <fieldset className="report-fields">
+          <legend>Academic scope and landing page</legend>
+          <div className="form-grid">
+            <Field
+              label="Academic year preference"
+              name="academicYear"
+              value={prefs.academicYear}
+              options={options(years)}
+              hint="Changes the default year shown in directories, dashboard summaries and reports."
+            />
+            <Field
+              label="Default landing page"
+              name="landingPage"
+              value={prefs.landingPage}
+              options={
+                account.role === "Coordinator"
+                  ? [
+                      { value: "/dashboard", label: "Overview" },
+                      { value: "/dashboard/students", label: "Students" },
+                      {
+                        value: "/dashboard/applications",
+                        label: "Applications",
+                      },
+                      {
+                        value: "/dashboard/progress",
+                        label: "Progress Monitoring",
+                      },
+                    ]
+                  : [{ value: "/dashboard", label: "My dashboard" }]
+              }
+            />
+          </div>
+        </fieldset>
+        <fieldset className="report-fields">
+          <legend>Display and accessibility</legend>
           <Field
             label="Table density"
             name="density"
             value={prefs.density}
             options={options(["Comfortable", "Compact"])}
           />
-        </div>
-        {toggles
-          .filter(
-            ([key]) =>
-              (["Coordinator", "Company Supervisor"].includes(account.role) ||
-                key !== "partnershipAlerts") &&
-              (!["Company Supervisor", "Intern Supervisor"].includes(
-                account.role,
-              ) ||
-                key !== "requirementAlerts"),
-          )
-          .map(([key, label, description]) => (
-            <div className="preference-row" key={key}>
-              <div>
-                <label htmlFor={`pref-${key}`}>{label}</label>
-                <p>{description}</p>
+          {(["largerText", "reduceMotion"] as const).map((key) => {
+            const [, label, description] = toggles.find(
+              ([name]) => name === key,
+            )!;
+            return (
+              <div className="preference-row" key={key}>
+                <div>
+                  <label htmlFor={`pref-${key}`}>{label}</label>
+                  <p id={`pref-${key}-hint`}>{description}</p>
+                </div>
+                <input
+                  id={`pref-${key}`}
+                  aria-describedby={`pref-${key}-hint`}
+                  type="checkbox"
+                  name={key}
+                  defaultChecked={prefs[key]}
+                />
               </div>
-              <input
-                id={`pref-${key}`}
-                type="checkbox"
-                name={key}
-                defaultChecked={prefs[key]}
-              />
-            </div>
-          ))}
+            );
+          })}
+        </fieldset>
+        <fieldset className="report-fields">
+          <legend>Dashboard reminders</legend>
+          {toggles
+            .filter(
+              ([key]) =>
+                key !== "largerText" &&
+                key !== "reduceMotion" &&
+                (["Coordinator", "Company Supervisor"].includes(account.role) ||
+                  key !== "partnershipAlerts") &&
+                (!["Company Supervisor", "Intern Supervisor"].includes(
+                  account.role,
+                ) ||
+                  key !== "requirementAlerts"),
+            )
+            .map(([key, label, description]) => (
+              <div className="preference-row" key={key}>
+                <div>
+                  <label htmlFor={`pref-${key}`}>{label}</label>
+                  <p>{description}</p>
+                </div>
+                <input
+                  id={`pref-${key}`}
+                  type="checkbox"
+                  name={key}
+                  defaultChecked={prefs[key]}
+                />
+              </div>
+            ))}
+        </fieldset>
       </SaveForm>
       {account.role === "Coordinator" && (
-        <section className="reset-panel">
+        <section className="reset-panel" id="demo-data">
           <h2>Reset synthetic data</h2>
           <p>
             This removes all synthetic records, attachments and preferences in
@@ -240,6 +282,7 @@ export function Settings() {
           </button>
           {resetOpen && (
             <SaveForm
+              destructive
               submit="Permanently reset this browser's demo"
               save={async (data) => {
                 await service.reset(text(data, "confirmation"));

@@ -7,6 +7,7 @@
 
 /* ---------- Buttons ---------- */
 .primary-action,
+.accent-action,
 .secondary-action,
 .simple-action,
 .danger-action,
@@ -21,7 +22,7 @@ button:not([class]) {
   border-radius: var(--radius-md);
   font-family: var(--font-ui);
   font-size: var(--fs-base);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
@@ -51,10 +52,25 @@ button:not([class]) {
   border-color: var(--primary-active);
   box-shadow: none;
 }
+.accent-action {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.accent-action:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--on-accent);
+}
+.accent-action:active {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+  color: var(--on-accent);
+}
 .secondary-action,
 button:not([class]) {
   background: var(--surface);
-  border-color: var(--line-strong);
+  border-color: var(--control-border);
   color: var(--text);
   box-shadow: var(--shadow-xs);
 }
@@ -85,17 +101,26 @@ button:not([class]):active {
 .danger-action {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
-.danger-action:hover {
-  background: #861c15;
-  border-color: #861c15;
-  color: #fff;
+.danger-action:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: var(--on-danger);
   text-decoration: none;
+}
+.danger-action:active:not(:disabled) {
+  background: var(--danger-active);
+  border-color: var(--danger-active);
+}
+.danger-action:disabled {
+  background: var(--sunken);
+  border-color: var(--line);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 .primary-action:disabled,
 .secondary-action:disabled,
-.danger-action:disabled,
 .simple-action:disabled {
   cursor: not-allowed;
   opacity: 0.55;
@@ -121,7 +146,7 @@ button:not([class]):active {
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -135,7 +160,7 @@ button:not([class]):active {
 .row-action:hover {
   background: var(--primary-soft);
   border-color: var(--primary-soft-line);
-  color: var(--primary);
+  color: var(--primary-active);
   text-decoration: none;
 }
 .row-action:hover svg {
@@ -151,23 +176,23 @@ label.field {
   min-width: 0;
   margin: 0;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text);
 }
 .field > label {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: var(--lh-snug);
   color: var(--text);
 }
 .field .req {
   color: var(--primary);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .field small {
   color: var(--text-muted);
   font-size: var(--fs-xs);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: var(--lh-snug);
 }
 .field input,
@@ -184,7 +209,7 @@ label.field {
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-base);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.4;
   transition:
     border-color var(--t-fast) var(--ease),
@@ -254,7 +279,7 @@ label.field {
   background: var(--surface-muted);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 .checkbox-field {
@@ -281,7 +306,7 @@ label.field {
 .checkbox-field label {
   font-size: var(--fs-base);
   line-height: var(--lh-snug);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -342,7 +367,7 @@ label.field {
 .error-message,
 .inline-error {
   color: var(--danger);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .error-message {
   border-color: var(--danger-line);
@@ -354,7 +379,7 @@ label.field {
   border-left: 3px solid var(--success);
   background: var(--success-soft);
   color: var(--success);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .inline-error {
   margin: var(--sp-2) 0 0;
@@ -376,7 +401,7 @@ label.field {
   box-shadow: var(--shadow-md);
   color: var(--success);
   font-size: var(--fs-base);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 .saved-notice > span {
   flex: 1;
@@ -389,12 +414,12 @@ label.field {
   background: var(--surface);
   color: var(--success);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 .saved-notice button:hover {
   background: var(--success);
-  color: #fff;
+  color: var(--on-success);
 }
 
 /* ---------- Filters ---------- */
@@ -415,10 +440,75 @@ label.field {
 .filter-grid > .field:first-child {
   grid-column: span 2;
 }
+.filter-disclosure {
+  margin-top: var(--sp-3);
+}
+.filter-disclosure summary,
+.filter-chip,
+.table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--control-height-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.filter-disclosure summary {
+  padding-inline: var(--sp-2);
+  color: var(--accent);
+  font-weight: var(--weight-emphasis);
+}
+.filter-disclosure[open] summary {
+  background: var(--accent-soft);
+  margin-bottom: var(--sp-2);
+}
+.filter-disclosure .filter-grid > .field:first-child {
+  grid-column: auto;
+}
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+}
+.active-filters li {
+  min-width: 0;
+  max-width: 100%;
+}
+.filter-chip {
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.filter-chip:hover,
+.filter-disclosure summary:hover {
+  background: var(--accent-highlight);
+}
+.table-sort {
+  padding-inline: var(--sp-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: inherit;
+  font-weight: inherit;
+}
+.table-sort:hover,
+th[aria-sort] .table-sort {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.sort-ascending {
+  transform: rotate(180deg);
+}
 .filter-panel .field > label {
   color: var(--text-muted);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .filter-panel .field input,
 .filter-panel .field select {
@@ -449,7 +539,7 @@ label.field {
 }
 .filter-footer .filter-state[data-active="true"] {
   color: var(--primary);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 /* ---------- Tables ---------- */
@@ -465,6 +555,9 @@ label.field {
   background: var(--surface);
   box-shadow: var(--shadow-xs);
 }
+.table-shell[tabindex]:focus-visible {
+  outline-offset: -3px;
+}
 table {
   width: 100%;
   border-collapse: separate;
@@ -476,7 +569,7 @@ caption {
   padding: var(--sp-3) var(--sp-4);
   text-align: left;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 thead th {
   position: sticky;
@@ -486,10 +579,10 @@ thead th {
   background: var(--surface-muted);
   color: var(--text-muted);
   font-size: var(--fs-xs);
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   letter-spacing: 0.03em;
   text-align: left;
-  text-transform: uppercase;
+  text-transform: none;
   vertical-align: bottom;
 }
 th[scope="col"].num,
@@ -516,9 +609,6 @@ table td:last-child {
 tbody tr {
   transition: background-color var(--t-fast) var(--ease);
 }
-tbody tr:hover {
-  background: var(--surface-muted);
-}
 tbody tr[data-href] {
   cursor: pointer;
 }
@@ -535,15 +625,15 @@ tbody tr[data-tone="info"] td:first-child {
   box-shadow: inset 3px 0 0 var(--info);
 }
 tbody tr[data-href]:hover {
-  background: var(--maroon-50);
+  background: var(--primary-tint);
 }
 tbody tr[data-href]:hover .row-action {
   background: var(--primary-soft);
   border-color: var(--primary-soft-line);
-  color: var(--primary);
+  color: var(--primary-active);
 }
 td a:not(.row-action) {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 td .action-bar {
   margin: 0;
@@ -569,7 +659,7 @@ td .action-bar {
 }
 .cell-stack > strong,
 .cell-stack > .cell-primary {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text);
 }
 .cell-stack > span,
@@ -603,7 +693,7 @@ td .action-bar {
 .cell-label {
   color: var(--text-subtle);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -615,11 +705,11 @@ td .action-bar {
 .cell-hours > span {
   font-size: var(--fs-sm);
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .cell-hours > span small {
   color: var(--text-muted);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   font-size: var(--fs-xs);
 }
 progress {
@@ -639,11 +729,11 @@ progress::-webkit-progress-bar {
   border-radius: var(--radius-pill);
 }
 progress::-webkit-progress-value {
-  background: var(--primary);
+  background: var(--chart-accent);
   border-radius: var(--radius-pill);
 }
 progress::-moz-progress-bar {
-  background: var(--primary);
+  background: var(--chart-accent);
   border-radius: var(--radius-pill);
 }
 progress[value="100"]::-webkit-progress-value {
@@ -661,11 +751,11 @@ progress[value="100"]::-moz-progress-bar {
   min-height: 1.5rem;
   padding: 0.125rem 0.5rem 0.125rem 0.4375rem;
   border: 1px solid var(--neutral-line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--neutral-soft);
   color: var(--neutral);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -685,12 +775,17 @@ progress[value="100"]::-moz-progress-bar {
 .tone-danger {
   background: var(--danger-soft);
   border-color: var(--danger-line);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .tone-info {
   background: var(--info-soft);
   border-color: var(--info-line);
   color: var(--info);
+}
+.tone-review {
+  background: var(--review-soft);
+  border-color: var(--review-line);
+  color: var(--review);
 }
 .tone-neutral {
   background: var(--neutral-soft);
@@ -724,7 +819,7 @@ progress[value="100"]::-moz-progress-bar {
 .record-list dt {
   color: var(--text-muted);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.02em;
 }
 .record-list dd {
@@ -735,7 +830,7 @@ progress[value="100"]::-moz-progress-bar {
   white-space: pre-wrap;
 }
 .record-list dd a {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 /* Link groups: "record hub" navigation */
@@ -757,7 +852,7 @@ progress[value="100"]::-moz-progress-bar {
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-decoration: none;
   transition:
     background-color var(--t-fast) var(--ease),
@@ -767,7 +862,7 @@ progress[value="100"]::-moz-progress-bar {
 .record-links a:hover {
   background: var(--primary-soft);
   border-color: var(--primary-soft-line);
-  color: var(--primary);
+  color: var(--primary-active);
   text-decoration: none;
 }
 
@@ -799,12 +894,12 @@ progress[value="100"]::-moz-progress-bar {
 }
 .empty-directory .empty-title {
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 /* ---------- Dialogs ---------- */
 .functional-dialog {
-  width: min(34rem, calc(100vw - 2rem));
+  width: min(var(--dialog-max), calc(100vw - 2rem));
   max-height: 85dvh;
   padding: 0;
   overflow: auto;
@@ -815,8 +910,8 @@ progress[value="100"]::-moz-progress-bar {
   box-shadow: var(--shadow-lg);
 }
 .functional-dialog::backdrop {
-  background: rgba(27, 23, 21, 0.55);
-  backdrop-filter: blur(2px);
+  background: var(--scrim);
+  backdrop-filter: blur(var(--dialog-blur));
 }
 .dialog-header {
   display: flex;
@@ -851,7 +946,7 @@ progress[value="100"]::-moz-progress-bar {
   width: 2.25rem;
   height: 2.25rem;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
@@ -863,6 +958,23 @@ progress[value="100"]::-moz-progress-bar {
 .icon-button:hover {
   background: var(--sunken);
   color: var(--text);
+}
+.icon-button:active {
+  background: var(--primary-soft);
+  color: var(--primary-active);
+}
+.field :is(input, select, textarea):is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.field :is(input, textarea)[readonly] {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+.field :is(input, select, textarea):disabled {
+  background: var(--sunken);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 /* ---------- Password field ---------- */
@@ -934,12 +1046,19 @@ progress[value="100"]::-moz-progress-bar {
     display: block;
     width: 100%;
   }
+  .table-shell caption {
+    display: block;
+    padding-inline: 0;
+  }
   .table-shell thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+  .table-shell thead .table-sort {
+    visibility: hidden;
   }
   .table-shell tbody tr {
     margin-bottom: var(--sp-3);
@@ -957,6 +1076,7 @@ progress[value="100"]::-moz-progress-bar {
     padding: var(--sp-2) 0;
     border-bottom: 1px solid var(--line);
     text-align: left;
+    overflow-wrap: anywhere;
   }
   .table-shell tbody td:last-child {
     border-bottom: 0;
@@ -965,7 +1085,7 @@ progress[value="100"]::-moz-progress-bar {
     content: attr(data-label);
     color: var(--text-muted);
     font-size: var(--fs-xs);
-    font-weight: 650;
+    font-weight: var(--weight-emphasis);
     letter-spacing: 0.03em;
     text-transform: uppercase;
     padding-top: 2px;
@@ -979,6 +1099,11 @@ progress[value="100"]::-moz-progress-bar {
   }
   .record-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .row-action,
+  .filter-chip,
+  .filter-disclosure summary {
+    min-height: var(--target-touch);
   }
 }
 
@@ -995,4 +1120,10 @@ progress[value="100"]::-moz-progress-bar {
 /* ---------- Dialog footer sits flush inside the body padding ---------- */
 .dialog-body > .dialog-footer {
   margin: var(--sp-5) calc(var(--sp-5) * -1) calc(var(--sp-5) * -1);
+}
+
+@media (forced-colors: active) {
+  .record-status-pill {
+    border-color: CanvasText;
+  }
 }

@@ -1,22 +1,18 @@
 "use client";
 import Link from "next/link";
+import { WorkflowHandoff } from "../components/WorkflowHandoff";
+
 import {
   Activity,
   ArrowRight,
   Building2,
   CalendarCheck,
   CheckCircle2,
-  ClipboardList,
   FilePenLine,
-  FileCheck2,
   FileText,
-  GraduationCap,
-  Settings,
   UserPlus,
-  UserRound,
   Users,
   Briefcase,
-  MapPinned,
 } from "lucide-react";
 import {
   MetricLink,
@@ -39,6 +35,7 @@ import {
   canReviewStudent,
 } from "../lib/rules";
 import { useData } from "./shared";
+import { StudentJourney } from "./StudentJourney";
 
 export function RoleDashboard() {
   const { db, account, prefs } = useData(),
@@ -421,12 +418,30 @@ export function RoleDashboard() {
                 strip: true,
               },
             ];
+  const assignedReport =
+    account.role === "Intern Supervisor"
+      ? pendingReports.find((report) =>
+          ps.some(
+            (p) =>
+              p.id === report.placementId && p.supervisorId === profile?.id,
+          ),
+        )
+      : undefined;
+  const document =
+    account.role === "Faculty Adviser"
+      ? currentSubs.find((submission) => submission.status === "Pending")
+      : undefined;
+  const companyPosting =
+    account.role === "Company Supervisor"
+      ? opps.find((posting) => posting.status === "Pending Approval - Company")
+      : undefined;
+  const assessment = pendingEvals.find(
+    (item) => item.evaluatorId === account.id,
+  );
   type Action = [string, string, typeof Users];
   const actions: Action[] = [
     ...(account.role === "Student"
       ? ([
-          ["My Profile", `/dashboard/students/${student?.id}`, GraduationCap],
-          ["Internship Requirements", "/dashboard/requirements", FileCheck2],
           ["Daily Attendance Record", "/dashboard/attendance", CalendarCheck],
           ["Weekly Report", "/dashboard/progress/weekly/create", FilePenLine],
         ] as Action[])
@@ -459,11 +474,6 @@ export function RoleDashboard() {
     ...(account.role === "Intern Supervisor" && profile
       ? ([
           [
-            "Supervisor Profile",
-            `/dashboard/partners/${profile.companyId}/supervisors/${profile.id}`,
-            UserRound,
-          ],
-          [
             "Application Management",
             "/dashboard/applications?assigned=true",
             FileText,
@@ -471,9 +481,6 @@ export function RoleDashboard() {
           ["My Interns", "/dashboard/students?interns=true", Users],
         ] as Action[])
       : []),
-    ["Internship Placements", "/dashboard/placements", MapPinned],
-    ["Internship Evaluation", "/dashboard/evaluations", ClipboardList],
-    ["Account Settings", "/dashboard/settings", Settings],
   ];
   return (
     <>
@@ -481,19 +488,64 @@ export function RoleDashboard() {
         title={`${roleLabel(account.role)} dashboard`}
         description={`${account.name} / Academic year ${year} / Authorized shared browser-local records`}
       />
+      {account.role === "Student" && <StudentJourney />}
+      {assignedReport ? (
+        <WorkflowHandoff
+          title="Assigned report awaiting review"
+          action={{
+            href: `/dashboard/progress/reports/${assignedReport.id}`,
+            label: "Review report",
+          }}
+        >
+          Record your decision on the submitted work and hours.
+        </WorkflowHandoff>
+      ) : document ? (
+        <WorkflowHandoff
+          title="Assigned document awaiting verification"
+          action={{
+            href: `/dashboard/requirements/submissions/${document.id}`,
+            label: "Review document",
+          }}
+        >
+          Open the latest submission to view the stored document and record a
+          decision.
+        </WorkflowHandoff>
+      ) : companyPosting ? (
+        <WorkflowHandoff
+          title="Posting awaiting company approval"
+          action={{
+            href: `/dashboard/internships/${companyPosting.id}`,
+            label: "Review posting",
+          }}
+        >
+          {companyPosting.title} is at the company review step.
+        </WorkflowHandoff>
+      ) : assessment ? (
+        <WorkflowHandoff
+          title="Assigned evaluation pending"
+          action={{
+            href: `/dashboard/evaluations/${assessment.id}`,
+            label: "Open evaluation",
+          }}
+        >
+          Your assessment is required to complete this placement.
+        </WorkflowHandoff>
+      ) : null}
       <section className="attention-summary">
         <h2>Needs attention</h2>
         {reminders.length ? (
           <div className="metric-links metric-links--urgent">
-            {reminders.map((item, index) => (
-              <MetricLink
-                key={item.key}
-                href={item.href}
-                count={item.count}
-                label={item.label}
-                tone={index === 0 ? "urgent" : undefined}
-              />
-            ))}
+            {[...reminders]
+              .sort((a, b) => b.count - a.count)
+              .map((item) => (
+                <MetricLink
+                  key={item.key}
+                  href={item.href}
+                  count={item.count}
+                  label={item.label}
+                  tone={item.count > 0 ? "urgent" : undefined}
+                />
+              ))}
           </div>
         ) : (
           <p className="all-clear">
@@ -505,7 +557,15 @@ export function RoleDashboard() {
       <div className="dashboard-grid">
         <div className="dashboard-main">
           <section>
-            <h2>Overview</h2>
+            <h2>
+              {account.role === "Student"
+                ? "Your internship records"
+                : account.role === "Faculty Adviser"
+                  ? "Caseload"
+                  : account.role === "Company Supervisor"
+                    ? "Company operations"
+                    : "Assigned work"}
+            </h2>
             <div className="summary-groups">
               {groups.map((group) => (
                 <div
@@ -513,9 +573,7 @@ export function RoleDashboard() {
                   key={group.title}
                 >
                   <h3>{group.title}</h3>
-                  <div
-                    className={`metric-links${group.strip ? " metric-links--strip" : ""}`}
-                  >
+                  <div className="metric-links metric-links--ledger">
                     {tiles(group.labels)}
                   </div>
                 </div>
@@ -547,7 +605,11 @@ export function RoleDashboard() {
           aria-label="Shortcuts and recent activity"
         >
           <section>
-            <h2>Workspace actions</h2>
+            <h2>
+              {account.role === "Student"
+                ? "Log internship work"
+                : "Manage records"}
+            </h2>
             <ul className="quick-actions">
               {actions.map(([label, href, Icon]) => (
                 <li key={label}>
@@ -568,7 +630,7 @@ export function RoleDashboard() {
             <h2>Recent activity</h2>
             <div className="panel panel-flush">
               <ul className="activity-list">
-                {db.activities.slice(0, 8).map((a) => (
+                {db.activities.slice(0, 4).map((a) => (
                   <li key={a.id}>
                     <span className="activity-dot" aria-hidden="true" />
                     <div className="activity-body">

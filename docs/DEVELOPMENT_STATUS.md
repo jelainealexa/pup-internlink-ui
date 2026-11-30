@@ -1,5 +1,17 @@
 # Final development and handover status
 
+INtrack Phase 5 consolidates theme customization and completes the planned browser-local frontend refinement. [Design reference and verification](INTRACK_DESIGN.md)
+
+INtrack Phase 4 integrates cross-role handoffs and contextual record navigation. [Phase 4 design and verification](INTRACK_DESIGN.md#phase-4-cross-role-workflows)
+
+INtrack Phase 3 updates the supporting modules and administrative experience. [Phase 3 design and verification](INTRACK_DESIGN.md#phase-3-supporting-modules)
+
+INtrack Phase 2 updates the seven core workflow screens on `frontend/intrack-phase1`. See the [design and verification reference](INTRACK_DESIGN.md#phase-2-workflow-screens).
+
+The `frontend/intrack-phase1` working branch now includes the role dashboards, student journey, and directory redesign. See the [INtrack design reference](INTRACK_DESIGN.md) for scope and verification.
+
+The INtrack working branch has a separate [Phase 1A and 1B milestone record](INTRACK_PHASE1_FOUNDATION.md) for the visual audit, changes, and verification.
+
 Current presentation candidate: **PASS for targeted refinement and regression checks**, `frontend/reference-refinement`, tested application/test commit `ceb64b7fc8647155993ada3ec67b42548dadf6b7`, based on preserved `frontend/interface-update` at `e9028f9`. Lint, TypeScript, production build, 132 native and 52 browser tests pass. See [UI_REFERENCE_REFINEMENT.md](UI_REFERENCE_REFINEMENT.md) for targeted visual/password changes and newly executed regression evidence. Localhost:3000 serves this refinement; optimized localhost:3001 remains untouched. The original functional certification/history below retains its original scope and commit attribution.
 
 **PASS for verified browser-local front-end handover.** Final tested application/test candidate 59a5a5f5210c5803f14bda7fca9a0499cbd4ff0e, branch frontend/interface-update. Final repository HEAD is a later documentation/evidence commit. Originally reviewed 3698d8d; first findingsa3e370f; first repairs 54e9a11/test correctionfef06b8; additional report finding656b7b0; report repair 59a5a5f. Six medium findings Fixed, none open; no critical/high found. All original 16 findings VERIFIED FIXED at tested boundaries.

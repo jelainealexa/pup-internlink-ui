@@ -1,84 +1,103 @@
-/* =========================================================
-   PUP INTERNLINK — DESIGN TOKENS + BASE
-   Single source of truth for colour, type, space, radius,
-   elevation and motion. Every other stylesheet consumes these
-   variables; nothing downstream should hard-code a colour.
-   ========================================================= */
+/* INtrack design tokens and document defaults */
 
 :root {
-  /* ---- Brand: PUP maroon (accent, never a wash) ---- */
-  --maroon-950: #2b0b12;
-  --maroon-900: #4b1220;
-  --maroon-800: #611827;
-  --maroon-700: #7a1f31;
-  --maroon-600: #942a3e;
-  --maroon-200: #e8c9d0;
-  --maroon-100: #f4e4e8;
-  --maroon-50: #faf2f4;
+  /* Brand: edit the Rose primary and Petrol accent ramps to recolor INtrack. */
+  --rose-900: #602039;
+  --rose-800: #82304f;
+  --rose-700: #a23763;
+  --rose-600: #b74372;
+  --rose-400: #d57d9e;
+  --rose-300: #e8a5ba;
+  --rose-200: #edc3d3;
+  --rose-100: #f7dfe8;
+  --rose-50: #fcf0f5;
+  --petrol-900: #16464c;
+  --petrol-800: #1c5960;
+  --petrol-700: #236e75;
+  --petrol-300: #8fc4c5;
+  --petrol-100: #c7e4e3;
+  --petrol-50: #eaf5f4;
 
-  /* ---- Secondary accent: PUP gold (used sparingly for meaning) ---- */
-  --gold-500: #c08a24;
-  --gold-400: #e3b24f;
-  --gold-700: #8a5c0d;
-  --gold-100: #f8ecd2;
+  /* Brand roles: these aliases feed controls, links and selected surfaces. */
+  --primary: var(--rose-600);
+  --primary-hover: var(--rose-700);
+  --primary-active: var(--rose-800);
+  --primary-soft: var(--rose-100);
+  --primary-soft-line: var(--rose-200);
+  --on-primary: #fff;
+  --accent: var(--petrol-700);
+  --accent-hover: var(--petrol-800);
+  --accent-active: var(--petrol-900);
+  --accent-ink: var(--petrol-900);
+  --accent-soft: var(--petrol-50);
+  --accent-highlight: var(--petrol-100);
+  --on-accent: var(--on-primary);
+  --primary-tint: var(--rose-50);
+  --primary-ink: var(--rose-800);
+  --focus: var(--accent);
 
-  /* ---- Warm neutrals ---- */
-  --canvas: #f6f3ee;
-  --surface: #ffffff;
-  --surface-muted: #faf8f4;
-  --sunken: #ede8e0;
-  --line: #e3ddd3;
-  --line-strong: #cfc7bb;
-  --control-border: #8a8178;
+  /* Neutrals and navigation */
+  --canvas: #fbf7f9;
+  --surface: #fff;
+  --surface-muted: #f8f4f7;
+  --sunken: #f0e9ee;
+  --line: #e6dfe5;
+  --line-strong: #cfc4cd;
+  --control-border: #8c7e89;
+  --text: #30232d;
+  --text-muted: #62545f;
+  --text-subtle: #746a72;
 
-  --text: #1b1715;
-  --text-muted: #5f5851;
-  --text-subtle: #6b635b;
-  --text-on-dark: #e6dfd6;
-  --text-on-dark-muted: #a99f94;
-
-  /* ---- Semantic roles ---- */
-  --primary: var(--maroon-700);
-  --primary-hover: var(--maroon-800);
-  --primary-active: var(--maroon-900);
-  --primary-soft: var(--maroon-100);
-  --primary-soft-line: var(--maroon-200);
-  --on-primary: #ffffff;
-  --focus: #2457a6;
-
-  --success: #1b6a40;
-  --success-soft: #e4f2ea;
+  /* Semantic states: independent of the brand ramps. */
+  --success: #256b4a;
+  --success-soft: #e1f2e7;
   --success-line: #b9dcc7;
-  --warning: #85500a;
-  --warning-soft: #fbefd3;
+  --warning: #80500f;
+  --warning-soft: #fff0d2;
   --warning-line: #ecd29a;
-  --danger: #a3241b;
-  --danger-soft: #fae6e3;
-  --danger-line: #efbdb7;
-  --info: #1f4e7a;
-  --info-soft: #e5edf6;
-  --info-line: #b8cde3;
-  --neutral: #4a443e;
-  --neutral-soft: #ece7df;
-  --neutral-line: #d6cec2;
+  --danger: #c32f43;
+  --danger-hover: #a82235;
+  --danger-active: #8d1b2b;
+  --danger-soft: #fbe5ea;
+  --danger-line: #efb9c3;
+  --info: #365ca4;
+  --info-soft: #e7edfc;
+  --info-line: #b8c9e8;
+  --review: #484577;
+  --review-soft: #efedf9;
+  --review-line: #d5cde8;
+  --on-success: #fff;
+  --on-danger: #fff;
+  --neutral: #62545f;
+  --neutral-soft: #f0edf2;
+  --neutral-line: #d9d0da;
 
-  /* ---- Sidebar (dark charcoal rail) ---- */
-  --rail-bg: #1f1a18;
-  --rail-raised: #2a2321;
-  --rail-line: #3a312e;
-  --rail-hover: rgba(255, 255, 255, 0.06);
-  --rail-active: #3a2f2b;
+  /* Navigation surfaces and states */
+  --rail-bg: #f8f5f7;
+  --rail-raised: #fff;
+  --rail-line: var(--line);
+  --rail-hover: #f0e9ee;
+  --rail-active: var(--primary-soft);
+  --rail-text: var(--text);
+  --rail-muted: var(--text-muted);
 
-  /* ---- Typography ---- */
-  --font-display:
-    "Bricolage Grotesque Variable", "Public Sans Variable", system-ui,
-    -apple-system, "Segoe UI", sans-serif;
-  --font-ui:
-    "Public Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
-  --font-mono:
-    ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  /* Typography: display, interface and record identifiers. */
+  --font-display: "Sora Variable", system-ui, sans-serif;
+  --font-ui: "Geist Variable", system-ui, sans-serif;
+  --danger-text: #a5283d;
+  --danger-emphasis: #f8d7df;
+  --warning-text: #5c3f08;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-medium-strong: 550;
+  --weight-semibold: 600;
+  --weight-heading: 620;
+  --weight-emphasis: 650;
+  --weight-bold: 700;
+  --tracking-title: -0.022em;
+  --tracking-heading: -0.012em;
   --fs-2xs: 0.6875rem; /* 11 */
   --fs-xs: 0.75rem; /* 12 */
   --fs-sm: 0.8125rem; /* 13 */
@@ -92,6 +111,38 @@
   --lh-tight: 1.2;
   --lh-snug: 1.4;
   --lh-body: 1.6;
+
+  /* Feature surfaces: tune the mesh, texture and glass here. */
+  --feature-mesh:
+    radial-gradient(ellipse at 96% 4%, var(--accent-highlight), transparent 57%),
+    radial-gradient(ellipse at 7% 95%, color-mix(in srgb, var(--rose-300) 72%, transparent), transparent 64%),
+    linear-gradient(135deg, var(--primary-tint), var(--primary-soft));
+  --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  --grain-opacity: 0.045;
+  --glass-opacity: 87%;
+  --glass-fill: color-mix(in srgb, var(--surface) var(--glass-opacity), transparent);
+  --glass-line: color-mix(in srgb, var(--surface) 65%, var(--line));
+  --glass-blur: 8px;
+  --dialog-blur: 2px;
+  --shadow-ink: var(--text);
+  --shadow-xs: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 4%, transparent);
+  --shadow-sm: 0 2px 6px color-mix(in srgb, var(--shadow-ink) 7%, transparent);
+  --shadow-md: 0 8px 24px -8px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
+  --shadow-lg: 0 24px 48px -12px color-mix(in srgb, var(--shadow-ink) 24%, transparent);
+  --scrim: color-mix(in srgb, var(--shadow-ink) 55%, transparent);
+
+  /* Data visualization and print */
+  --chart-accent: var(--accent);
+  --chart-primary: var(--primary);
+  --chart-success: var(--success);
+  --chart-warning: var(--warning);
+  --chart-error: var(--danger);
+  --chart-grid: var(--line);
+  --chart-label: var(--text-muted);
+  --chart-surface: var(--surface);
+  --chart-track: var(--accent-soft);
+  --print-surface: #fff;
+  --print-ink: #000;
 
   /* ---- Spacing (4px base) ---- */
   --sp-1: 0.25rem;
@@ -111,27 +162,24 @@
   --radius-lg: 12px;
   --radius-pill: 999px;
 
-  /* ---- Elevation (warm-tinted, low) ---- */
-  --shadow-xs: 0 1px 0 rgba(43, 11, 18, 0.04);
-  --shadow-sm:
-    0 1px 2px rgba(43, 11, 18, 0.06), 0 1px 1px rgba(43, 11, 18, 0.04);
-  --shadow-md:
-    0 6px 16px -4px rgba(43, 11, 18, 0.12), 0 2px 4px rgba(43, 11, 18, 0.05);
-  --shadow-lg: 0 24px 48px -12px rgba(43, 11, 18, 0.28);
-
   /* ---- Motion ---- */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --t-fast: 120ms;
   --t-base: 180ms;
 
   /* ---- Layout ---- */
-  --rail-width: 268px;
+  --rail-width: 248px;
+  --rail-width-tablet: 232px;
   --rail-width-collapsed: 76px;
   --topbar-height: 60px;
   --content-max: 1280px;
   --control-height: 2.5rem; /* 40 */
   --control-height-sm: 2.25rem; /* 36 */
-  --row-pad-y: 0.8125rem;
+  --row-pad-y: 0.75rem;
+  --row-pad-compact: 0.4375rem;
+  --target-touch: 2.75rem;
+  --auth-max: 34rem;
+  --dialog-max: 34rem;
 }
 
 /* Preference: larger interface text. Tokens scale, components follow. */
@@ -143,7 +191,7 @@
 }
 /* Preference: compact table density. */
 .compact-tables {
-  --row-pad-y: 0.4375rem;
+  --row-pad-y: var(--row-pad-compact);
 }
 
 /* ---------- Reset ---------- */
@@ -187,19 +235,19 @@ h4 {
 }
 h1 {
   font-size: var(--fs-3xl);
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   line-height: var(--lh-tight);
-  letter-spacing: -0.022em;
+  letter-spacing: var(--tracking-title);
 }
 h2 {
   font-size: var(--fs-xl);
-  font-weight: 620;
+  font-weight: var(--weight-heading);
   line-height: var(--lh-tight);
-  letter-spacing: -0.012em;
+  letter-spacing: var(--tracking-heading);
 }
 h3 {
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: var(--lh-snug);
 }
 p {
@@ -240,8 +288,8 @@ progress {
   accent-color: var(--primary);
 }
 ::selection {
-  background: var(--maroon-200);
-  color: var(--maroon-950);
+  background: var(--primary-soft-line);
+  color: var(--rose-900);
 }
 
 /* ---------- Accessibility ---------- */
@@ -271,7 +319,7 @@ progress {
   color: var(--text);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .skip-link:focus {
   top: var(--sp-3);

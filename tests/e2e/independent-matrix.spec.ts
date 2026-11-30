@@ -288,6 +288,7 @@ for (const section of [
         els.map((el, index) => ({
           index,
           label: el.parentElement!.querySelector("label")!.textContent!,
+          secondary: Boolean(el.closest(".filter-disclosure")),
           options: Array.from((el as HTMLSelectElement).options)
             .map((o) => o.value)
             .filter(Boolean),
@@ -297,6 +298,7 @@ for (const section of [
     for (const select of selectors) {
       for (const value of select.options) {
         await page.goto(base);
+        if (select.secondary) await page.getByText("More filters", { exact: true }).click();
         await page
           .locator(".filter-panel select")
           .nth(select.index)

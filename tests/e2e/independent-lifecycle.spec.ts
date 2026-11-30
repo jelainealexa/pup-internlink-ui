@@ -386,11 +386,11 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
     .getByRole("button", { name: "Submit Evaluation", exact: true })
     .click();
   await page.reload();
-  await expect(page.locator("dl")).toContainText(csvComment);
+  await expect(page.locator(".record-list")).toContainText(csvComment);
   await auditLogout(page);
   await auditLogin(page);
   await page.goto(`/dashboard/placements/${placementId}`);
-  await expect(page.locator("dl")).toContainText("100%");
+  await expect(page.getByRole("region", { name: "Placement progress" })).toContainText("100%");
   await page
     .getByRole("button", { name: "Confirm completion", exact: true })
     .click();
@@ -409,6 +409,7 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   );
   await page.goto("/dashboard/reports");
   await page.locator("[name=category]").selectOption("Evaluations");
+  await page.getByText("More report filters", { exact: true }).click();
   await page.locator("[name=companyId]").selectOption(companyId);
   await page
     .getByRole("button", { name: "Generate Report", exact: true })
@@ -439,7 +440,7 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
     snapshot.certificates.filter((c) => c.placementId === placementId),
   ).toHaveLength(1);
   await page.goto(`/dashboard/progress/${placementId}`);
-  await expect(page.locator("dl")).toContainText("100%");
+  await expect(page.getByRole("region", { name: "Approved internship progress" })).toContainText("100%");
   await page.goto(`/dashboard/students/${studentId}`);
   await expect(page.locator("h1")).toContainText('Audit, "CSV" Revised');
   await expect(page.locator("#main-content")).toContainText("Completed");

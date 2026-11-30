@@ -1,15 +1,17 @@
-import "@fontsource-variable/public-sans";
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/sora";
+import "@fontsource-variable/geist";
 import "./styles/tokens.css";
 import "./styles/shell.css";
 import "./styles/components.css";
 import "./styles/pages.css";
+import "./styles/intrack-phase1.css";
 import { Suspense } from "react";
 import { AppProvider } from "./components/AppProvider";
 
 export const metadata = {
   title: "INtrack",
-  description: "Academic internship management — browser-local demonstration",
+  description:
+    "Academic internship management — browser-local demonstration",
 };
 
 export default function RootLayout({

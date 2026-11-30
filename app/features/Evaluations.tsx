@@ -7,6 +7,7 @@ import {
   Filter,
   Filters,
   PageHeader,
+  Status,
   RecordState,
   SaveForm,
   Search,
@@ -51,6 +52,27 @@ export function Evaluations({ id }: FeatureProps) {
           title="Evaluation details"
           description={`${nameOf(student)} · ${evaluator.role} · ${e.status}`}
         />
+        <section
+          className="workflow-overview"
+          aria-labelledby="assessment-title"
+        >
+          <h2 id="assessment-title">Assessment record</h2>
+          <Status>{e.status}</Status>
+          {e.grade !== undefined && (
+            <p>
+              <strong>{e.grade} / 100</strong> demonstration score
+            </p>
+          )}
+          <p>
+            {e.status === "Submitted"
+              ? "Read-only submission"
+              : p.status !== "Ongoing"
+                ? "This placement is closed to new evaluations."
+                : e.evaluatorId === account.id
+                  ? "Your assessment is due for this placement."
+                  : `Awaiting assessment from ${evaluator.name}.`}
+          </p>
+        </section>
         <Details
           items={[
             ["Evaluation ID", e.id],
@@ -79,9 +101,7 @@ export function Evaluations({ id }: FeatureProps) {
               "Submission date",
               e.submittedAt ? new Date(e.submittedAt).toLocaleString() : "—",
             ],
-            ["Demonstration score", e.grade ?? "Not submitted"],
             ["Comments", e.comments],
-            ["Status", e.status],
           ]}
         />
         <p className="scope-note">
@@ -149,7 +169,7 @@ export function Evaluations({ id }: FeatureProps) {
             .map((x) => [
               accountName(db, x.evaluatorId),
               get(db.accounts, x.evaluatorId).role,
-              x.status,
+              <Status key="status">{x.status}</Status>,
               <Link href={`/dashboard/evaluations/${x.id}`} key={2636}>
                 Open obligation
               </Link>,
@@ -182,7 +202,7 @@ export function Evaluations({ id }: FeatureProps) {
         title="Evaluations"
         description={`${rows.length} individual obligations · ${year}. Completion depends on both required submissions, not a hardcoded placement label.`}
       />
-      <Filters>
+      <Filters count={rows.length}>
         <Search placeholder="Student, placement or evaluator" />
         <Filter
           name="placementStatus"

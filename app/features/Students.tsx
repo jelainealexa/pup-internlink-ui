@@ -8,6 +8,7 @@ import {
   Filter,
   Filters,
   Identity,
+  HoursMeter,
   MetricLink,
   Mono,
   PageHeader,
@@ -194,6 +195,9 @@ export function Students({ id, action }: FeatureProps) {
         ? "Incomplete — approval needed"
         : "Eligible under demo policy";
     const currentPlacement = ps.find((p) => p.status === "Ongoing") ?? ps[0];
+    const currentHours = currentPlacement
+      ? hours(db, currentPlacement.id)
+      : undefined;
     return (
       <>
         <Back href="/dashboard/students">Student directory</Back>
@@ -238,6 +242,17 @@ export function Students({ id, action }: FeatureProps) {
           </div>
         </div>
         <nav className="record-links" aria-label="Student records">
+          {currentPlacement && (
+            <Link
+              href={`/dashboard/attendance?placement=${currentPlacement.id}`}
+            >
+              Attendance
+            </Link>
+          )}
+          {documentAccess && (
+            <a href="#student-checklist">Compliance checklist</a>
+          )}
+          <a href="#student-placement-history">Placement history</a>
           {documentAccess && (
             <Link
               href={`/dashboard/requirements?student=${id}&view=submissions`}
@@ -259,8 +274,34 @@ export function Students({ id, action }: FeatureProps) {
         </nav>
         <div className="record-layout">
           <div className="record-main">
+            {currentPlacement && currentHours && (
+              <section
+                className="workflow-overview"
+                aria-labelledby="student-placement-title"
+              >
+                <h2 id="student-placement-title">Placement progress</h2>
+                <HoursMeter
+                  approved={currentHours.reviewed}
+                  required={currentPlacement.requiredHours}
+                />
+                <p>
+                  {currentHours.submitted} rendered hours.{" "}
+                  {currentHours.remaining} approved hours remaining
+                </p>
+                <p>
+                  Placement ends{" "}
+                  <time dateTime={currentPlacement.endDate}>{currentPlacement.endDate}</time>
+                </p>
+                <Link
+                  className="accent-action"
+                  href={`/dashboard/progress/${currentPlacement.id}`}
+                >
+                  View placement progress
+                </Link>
+              </section>
+            )}
             {documentAccess && (
-              <section>
+              <section id="student-checklist">
                 <h2>Requirement checklist</h2>
                 <RequirementChecklist studentId={student.id} />
               </section>
@@ -269,7 +310,7 @@ export function Students({ id, action }: FeatureProps) {
               <h2>Applications</h2>
               <ApplicationRows studentId={id} />
             </section>
-            <section>
+            <section id="student-placement-history">
               <h2>Placements and supervision</h2>
               <PlacementRows placements={ps} />
             </section>
@@ -407,6 +448,12 @@ export function Students({ id, action }: FeatureProps) {
     sumHours(
       placementsForStudent(db, studentId).map((p) => hours(db, p.id)[kind]),
     );
+  const sort = filters.value("sort") || "name";
+  const sortColumn = (key: string, direction: "ascending" | "descending") => ({
+    selected: sort === key,
+    direction,
+    onSelect: () => filters.set("sort", key),
+  });
   const rows = db.students
     .filter(
       (s) =>
@@ -451,7 +498,7 @@ export function Students({ id, action }: FeatureProps) {
               ? "Assigned Interns"
               : "Assigned students"
         }
-        description={`Academic year ${year} · ${rows.length} records`}
+        description={`Academic year ${year}`}
       >
         {registrar && (
           <Link className="primary-action" href="/dashboard/students/create">
@@ -481,7 +528,7 @@ export function Students({ id, action }: FeatureProps) {
           />
         </div>
       )}
-      <Filters>
+      <Filters count={rows.length}>
         <Search placeholder="Student name or ID" />
         <Filter
           name="program"
@@ -495,6 +542,7 @@ export function Students({ id, action }: FeatureProps) {
         />
         <Filter
           name="adviser"
+          secondary
           label="Assigned adviser"
           choices={db.faculty.map((f) => ({
             value: f.id,
@@ -503,16 +551,19 @@ export function Students({ id, action }: FeatureProps) {
         />
         <Filter
           name="company"
+          secondary
           label="Company"
           choices={db.companies.map((c) => ({ value: c.id, label: c.name }))}
         />
         <Filter
           name="yearLevel"
+          secondary
           label="Year level"
           choices={options(db.students.map((s) => s.yearLevel))}
         />
         <Filter
           name="section"
+          secondary
           label="Section"
           choices={options(db.students.map((s) => s.section))}
         />
@@ -540,6 +591,13 @@ export function Students({ id, action }: FeatureProps) {
         />
       </Filters>
       <Table
+        caption="Student directory"
+        sortColumns={{
+          0: sortColumn("id", "ascending"),
+          1: sortColumn("name", "ascending"),
+          6: sortColumn("hours", "descending"),
+          7: sortColumn("approvedHours", "descending"),
+        }}
         headers={[
           "Student ID",
           "Student",

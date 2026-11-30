@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, ReactNode, useEffect, useState } from "react";
+import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
@@ -89,6 +89,7 @@ export function Workspace({ children }: { children: ReactNode }) {
     typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
   );
   const [logoutError, setLogoutError] = useState("");
+  const navigationToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!loading && !error && !account)
       router.replace(
@@ -105,12 +106,14 @@ export function Workspace({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !window.matchMedia(DESKTOP).matches)
+      if (!event.defaultPrevented && open && event.key === "Escape" && !window.matchMedia(DESKTOP).matches) {
         setOpen(false);
+        navigationToggle.current?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [open]);
   if (loading)
     return (
       <main className="page state-page">
@@ -258,7 +261,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       >
         <div className="sidebar-brand">
           <span className="brand-mark" aria-hidden="true">
-            IL
+            IN
           </span>
           <div className="brand-copy">
             <Link className="brand-title" href="/dashboard">
@@ -324,6 +327,7 @@ export function Workspace({ children }: { children: ReactNode }) {
             type="button"
             className="nav-toggle"
             aria-label={open ? "Collapse navigation" : "Open navigation"}
+            ref={navigationToggle}
             aria-expanded={open}
             aria-controls="module-navigation"
             onClick={() => setOpen(!open)}
@@ -332,7 +336,7 @@ export function Workspace({ children }: { children: ReactNode }) {
           </button>
           <Link href="/dashboard" className="topbar-brand">
             <span className="brand-mark" aria-hidden="true">
-              IL
+              IN
             </span>
             INtrack
           </Link>

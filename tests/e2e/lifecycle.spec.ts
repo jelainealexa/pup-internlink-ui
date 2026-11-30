@@ -322,7 +322,7 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
   await logout(page);
   await login(page);
   await page.goto(`/dashboard/progress/${placementId}`);
-  await expect(page.locator("dl")).toContainText("100%");
+  await expect(page.getByRole("region", { name: "Approved internship progress" })).toContainText("100%");
   await expect(
     page.locator("dl > div").filter({ hasText: "Approved hours" }),
   ).toContainText("8");
@@ -360,6 +360,7 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
   ).toBeVisible();
   await page.goto("/dashboard/reports");
   await page.getByLabel("Report category").selectOption("Progress");
+  await page.getByText("More report filters", { exact: true }).click();
   await page.getByLabel("Company", { exact: true }).selectOption(companyId);
   await page.getByRole("button", { name: "Generate Report" }).click();
   await expect(page.locator(".generated-report tbody")).toContainText(

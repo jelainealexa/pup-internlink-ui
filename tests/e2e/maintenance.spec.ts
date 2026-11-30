@@ -114,7 +114,7 @@ test("company, supervisor, opportunity and requirement edits persist and propaga
     page.getByRole("heading", { name: "Updated Demo Supervisor", exact: true }),
   ).toBeVisible();
   await page.goto("/dashboard/placements/PL-001");
-  await expect(page.locator("dl")).toContainText("Updated Demo Supervisor");
+  await expect(page.locator(".record-list")).toContainText("Updated Demo Supervisor");
   await page.goto("/dashboard/internships/opp-1/edit");
   await page.getByLabel("Position title").fill("Updated Synthetic Opportunity");
   await page.getByRole("button", { name: "Save Opportunity" }).click();
@@ -174,13 +174,19 @@ test("directory controls, URL back/forward and filtered dashboard destinations",
     .selectOption("BS Information Technology");
   await expect(page.locator("tbody tr")).toHaveCount(2);
   await page.getByRole("button", { name: "Reset filters" }).click();
+  await page.getByText("More filters", { exact: true }).click();
   await page.getByLabel("Year level", { exact: true }).selectOption("3rd Year");
   await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove Year level: 3rd Year" }).click();
+  await expect(page.getByLabel("Year level", { exact: true })).toHaveValue("");
   await page.getByRole("button", { name: "Reset filters" }).click();
   await page.getByLabel("Sort by", { exact: true }).selectOption("hours");
   await expect(page.locator("tbody tr").first()).toContainText("Mira Demo");
   await page.getByLabel("Sort by", { exact: true }).selectOption("approvedHours");
   await expect(page.locator("tbody tr").first()).toContainText("Theo Sample");
+  await page.getByRole("button", { name: "Sort by Rendered Hours" }).click();
+  await expect(page.getByRole("columnheader", { name: "Rendered Hours", exact: true })).toHaveAttribute("aria-sort", "descending");
+  await expect(page.locator("tbody tr").first()).toContainText("Mira Demo");
   await page.goto("/dashboard/partners?status=Expiring%20Soon");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.locator("tbody")).toContainText("Riverstone Studio");

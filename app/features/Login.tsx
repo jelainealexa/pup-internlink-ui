@@ -53,13 +53,13 @@ export function Login() {
           </SaveForm>
         )}
       </section>
-      <nav className="record-links">
+      <nav className="record-links" aria-label="Account access">
         <Link href="/">Login</Link>
         <Link href="/activate">Activate Account</Link>
         <Link href="/forgot-password">Forgot Password</Link>
       </nav>
-      <section className="demo-accounts">
-        <h2>Demonstration accounts</h2>
+      <details className="demo-accounts">
+        <summary>Demonstration accounts</summary>
         <p>
           Seeded accounts use public demo password: <code>{DEMO_PASSWORD}</code>
           . New students activate an invitation with a chosen demonstration
@@ -88,7 +88,7 @@ export function Login() {
           Independent profiles/devices do not share data. Sessions expire after
           eight hours.
         </p>
-      </section>
+      </details>
       {
         <section>
           <button
@@ -106,6 +106,7 @@ export function Login() {
                 synthetic records and files from this browser.
               </p>
               <SaveForm
+                destructive
                 submit="Reset damaged demo data"
                 save={async (data) => {
                   await service.reset(text(data, "confirmation"));

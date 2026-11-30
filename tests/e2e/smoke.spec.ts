@@ -164,6 +164,7 @@ test("I: all seven generated reports, CSV, empty result and print presentation",
       await page.locator(".generated-report tbody tr").count(),
     ).toBeGreaterThan(0);
   }
+  await page.getByText("More report filters", { exact: true }).click();
   await page.getByLabel("Status", { exact: true }).selectOption("Expired");
   await page.getByRole("button", { name: "Generate Report" }).click();
   await expect(page.locator(".generated-report")).toContainText(

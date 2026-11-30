@@ -420,6 +420,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await auditConfirm(page);
   await changeRole(page, "student4@example.test");
   await page.goto("/dashboard/internships");
+  await page.getByText("More filters", { exact: true }).click();
   await page
     .getByLabel("Location", { exact: true })
     .selectOption("Synthetic Town");

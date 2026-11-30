@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { WorkflowHandoff } from "../components/WorkflowHandoff";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -72,9 +74,15 @@ export function Applications({ id, action }: FeatureProps) {
           back="/dashboard/internships"
         />
       );
+    const source = db.opportunities.find(
+      (posting) => posting.id === filters.value("opportunity"),
+    );
+    const returnHref = source
+      ? `/dashboard/internships/${source.id}`
+      : "/dashboard/applications";
     return (
       <>
-        <Back href="/dashboard/applications">Applications</Back>
+        <Back href={returnHref}>{source ? source.title : "Applications"}</Back>
         <PageHeader
           title="Submit internship application"
           description="Only approved, eligible postings with remaining placement capacity can receive new applications. Mandatory documents must be approved before acceptance."
@@ -82,7 +90,7 @@ export function Applications({ id, action }: FeatureProps) {
         <SaveForm
           revision={db.revision}
           submit="Submit Application"
-          cancel="/dashboard/applications"
+          cancel={returnHref}
           save={async (data, revision) => {
             const result = await mutate(
               {
@@ -172,6 +180,34 @@ export function Applications({ id, action }: FeatureProps) {
             </span>
           </div>
         </div>
+        {application.status === "Pending" && !mayDecide && (
+          <WorkflowHandoff title="Awaiting application review">
+            A coordinator or an Intern Supervisor assigned to this posting can
+            record the decision.
+          </WorkflowHandoff>
+        )}
+        {application.status === "Accepted" && !placement && !coordinator && (
+          <WorkflowHandoff title="Awaiting placement assignment">
+            The coordinator creates the placement after checking eligibility,
+            capacity, and supervision assignments.
+          </WorkflowHandoff>
+        )}
+        {mayDecide && (
+          <div className="workflow-overview">
+            <strong>
+              {missingRequirements(db, student.id).length
+                ? "Mandatory approvals outstanding"
+                : "Ready for review"}
+            </strong>
+            <p>
+              Check mandatory documents and available capacity before recording
+              a decision.
+            </p>
+            <a className="accent-action" href="#application-decision">
+              Review decision options
+            </a>
+          </div>
+        )}
         <div className="record-layout">
           <div className="record-main">
             {showChecklist && (
@@ -191,7 +227,7 @@ export function Applications({ id, action }: FeatureProps) {
               </section>
             )}
             {mayDecide && (
-              <section>
+              <section id="application-decision">
                 <h2>Application decision</h2>
                 <div className="decision-grid">
                   <div className="panel decision-accept">
@@ -410,7 +446,7 @@ export function Applications({ id, action }: FeatureProps) {
           />
         ))}
       </div>
-      <Filters>
+      <Filters count={rows.length}>
         <Search placeholder="Student name or number" />
         <Filter
           name="student"

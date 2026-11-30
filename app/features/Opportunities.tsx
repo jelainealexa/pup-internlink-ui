@@ -93,87 +93,95 @@ export function Opportunities({ id, action }: FeatureProps) {
             router.push(`/dashboard/internships/${result}`);
           }}
         >
-          <div className="form-grid">
-            <Field
-              label="Company"
-              name="companyId"
-              value={opportunity?.companyId ?? filters.value("company")}
-              options={db.companies.map((c) => ({
-                value: c.id,
-                label: c.name,
-              }))}
-            />
-            <Field
-              label="Position title"
-              name="title"
-              value={opportunity?.title}
-            />
-            <Field
-              label="Description"
-              name="description"
-              type="textarea"
-              value={opportunity?.description}
-            />
-            <Field
-              label="Total capacity"
-              name="capacity"
-              type="number"
-              min={1}
-              max={10000}
-              step={1}
-              value={opportunity?.capacity}
-            />
-            <Field
-              label="Academic year"
-              name="academicYear"
-              value={opportunity?.academicYear ?? prefs.academicYear}
-            />
-            <Field
-              label="Location"
-              name="location"
-              value={opportunity?.location}
-            />
-            <Field
-              label="Modality"
-              name="modality"
-              value={opportunity?.modality}
-              options={options([
-                ...(opportunity?.modality === "Not specified"
-                  ? ["Not specified"]
-                  : []),
-                "On-site",
-                "Remote",
-                "Hybrid",
-              ])}
-            />
-            <Field
-              label="Required internship hours"
-              name="requiredHours"
-              type="number"
-              min={0}
-              max={10000}
-              step="any"
-              value={opportunity?.requiredHours}
-            />
-            <Field
-              label="Required qualifications"
-              name="qualifications"
-              type="textarea"
-              value={opportunity?.qualifications}
-            />
-            <Field
-              label="Required skills"
-              name="skills"
-              type="textarea"
-              value={opportunity?.skills}
-            />
-            <Field
-              label="Internship responsibilities"
-              name="responsibilities"
-              type="textarea"
-              value={opportunity?.responsibilities}
-            />
-          </div>
+          <fieldset className="report-fields">
+            <legend>Position and capacity</legend>
+            <div className="form-grid">
+              <Field
+                label="Company"
+                name="companyId"
+                value={opportunity?.companyId ?? filters.value("company")}
+                options={db.companies.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                }))}
+              />
+              <Field
+                label="Position title"
+                name="title"
+                value={opportunity?.title}
+              />
+              <Field
+                label="Description"
+                name="description"
+                type="textarea"
+                value={opportunity?.description}
+              />
+              <Field
+                label="Total capacity"
+                name="capacity"
+                type="number"
+                min={1}
+                max={10000}
+                step={1}
+                value={opportunity?.capacity}
+              />
+              <Field
+                label="Academic year"
+                name="academicYear"
+                value={opportunity?.academicYear ?? prefs.academicYear}
+              />
+              <Field
+                label="Location"
+                name="location"
+                value={opportunity?.location}
+              />
+              <Field
+                label="Modality"
+                name="modality"
+                value={opportunity?.modality}
+                options={options([
+                  ...(opportunity?.modality === "Not specified"
+                    ? ["Not specified"]
+                    : []),
+                  "On-site",
+                  "Remote",
+                  "Hybrid",
+                ])}
+              />
+              <Field
+                label="Required internship hours"
+                name="requiredHours"
+                type="number"
+                min={0}
+                max={10000}
+                step="any"
+                value={opportunity?.requiredHours}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="report-fields">
+            <legend>Candidate expectations</legend>
+            <div className="form-grid">
+              <Field
+                label="Required qualifications"
+                name="qualifications"
+                type="textarea"
+                value={opportunity?.qualifications}
+              />
+              <Field
+                label="Required skills"
+                name="skills"
+                type="textarea"
+                value={opportunity?.skills}
+              />
+              <Field
+                label="Internship responsibilities"
+                name="responsibilities"
+                type="textarea"
+                value={opportunity?.responsibilities}
+              />
+            </div>
+          </fieldset>
         </SaveForm>
       </>
     );
@@ -197,6 +205,49 @@ export function Opportunities({ id, action }: FeatureProps) {
             </Link>
           )}
         </PageHeader>
+        <section
+          className="workflow-overview"
+          aria-labelledby="recruitment-title"
+        >
+          <h2 id="recruitment-title">
+            {account.role === "Student"
+              ? "Application availability"
+              : "Recruitment and capacity"}
+          </h2>
+          <dl className="stat-row">
+            <div>
+              <dt>Posting status</dt>
+              <dd>
+                <Status>{postingStatus(db, opportunity.id)}</Status>
+              </dd>
+            </div>
+            <div>
+              <dt>Filled slots</dt>
+              <dd>
+                {opportunity.capacity - remainingSlots(db, opportunity.id)}
+              </dd>
+            </div>
+            <div>
+              <dt>Available to applicants</dt>
+              <dd>
+                {available(db, opportunity.id)
+                  ? remainingSlots(db, opportunity.id)
+                  : 0}
+              </dd>
+            </div>
+          </dl>
+          {["Coordinator", "Student"].includes(account.role) &&
+            available(db, opportunity.id) && (
+              <div className="action-bar">
+                <Link
+                  className="accent-action"
+                  href={`/dashboard/applications/create?opportunity=${opportunity.id}`}
+                >
+                  Submit application
+                </Link>
+              </div>
+            )}
+        </section>
         <Details
           items={[
             [
@@ -234,17 +285,6 @@ export function Opportunities({ id, action }: FeatureProps) {
           ]}
         />
         <PostingControls opportunity={opportunity} />
-        <div className="action-bar">
-          {["Coordinator", "Student"].includes(account.role) &&
-            available(db, opportunity.id) && (
-              <Link
-                href={`/dashboard/applications/create?opportunity=${opportunity.id}`}
-                className="primary-action"
-              >
-                Submit application
-              </Link>
-            )}
-        </div>
         {account.role !== "Company Supervisor" && (
           <section>
             <h2>Applicants</h2>
@@ -307,7 +347,15 @@ export function Opportunities({ id, action }: FeatureProps) {
           </Link>
         )}
       </PageHeader>
-      <Filters>
+      {account.role === "Student" && (
+        <nav className="record-links" aria-label="Opportunity discovery">
+          <Link href="/dashboard/internships?available=true">
+            Available opportunities
+          </Link>
+          <Link href="/dashboard/applications">My applications</Link>
+        </nav>
+      )}
+      <Filters count={rows.length}>
         <Search placeholder="Position or company" />
         <Filter
           name="company"
@@ -330,6 +378,7 @@ export function Opportunities({ id, action }: FeatureProps) {
         />
         <Filter
           name="location"
+          secondary
           label="Location"
           choices={options(
             db.opportunities.map((o) => o.location ?? "Not specified"),
@@ -344,6 +393,7 @@ export function Opportunities({ id, action }: FeatureProps) {
         />
         <Filter
           name="hours"
+          secondary
           label="Required hours"
           choices={options(
             db.opportunities

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { WorkflowHandoff } from "../components/WorkflowHandoff";
+
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +17,7 @@ import {
   SaveForm,
   Search,
   Table,
+  Status,
   options,
   text,
   useFilters,
@@ -47,8 +50,38 @@ export function RequirementChecklist({
     (r) => !phase || (r.phase ?? "Before Internship") === phase,
   );
   const mandatory = definitions.filter((r) => r.classification === "Mandatory");
+  const latest = definitions.map((requirement) =>
+    latestSubmission(db, studentId, requirement.id),
+  );
   return (
     <>
+      <dl
+        className="workflow-overview stat-row"
+        aria-label="Checklist progress"
+      >
+        <div>
+          <dt>Not submitted</dt>
+          <dd>{latest.filter((entry) => !entry).length}</dd>
+        </div>
+        <div>
+          <dt>Awaiting verification</dt>
+          <dd>
+            {latest.filter((entry) => entry?.status === "Pending").length}
+          </dd>
+        </div>
+        <div>
+          <dt>Approved</dt>
+          <dd>
+            {latest.filter((entry) => entry?.status === "Approved").length}
+          </dd>
+        </div>
+        <div>
+          <dt>Returned for correction</dt>
+          <dd>
+            {latest.filter((entry) => entry?.status === "Rejected").length}
+          </dd>
+        </div>
+      </dl>
       <p>
         {missingRequirements(db, studentId).length
           ? `${missingRequirements(db, studentId).length} mandatory requirement(s) still need approval.`
@@ -81,7 +114,7 @@ export function RequirementChecklist({
             r.name,
             r.classification,
             r.phase ?? "Before Internship",
-            s?.status ?? "Not Submitted",
+            <Status key="status">{s?.status ?? "Not Submitted"}</Status>,
             s?.submittedAt.slice(0, 10) ?? "—",
             s ? (
               <>
@@ -299,6 +332,10 @@ export function Requirements({ id, action }: FeatureProps) {
       requirement = get(db.requirements, s.requirementId);
     const isLatest =
       latestSubmission(db, s.studentId, s.requirementId)?.id === s.id;
+    const mayReview =
+      s.status === "Pending" &&
+      isLatest &&
+      canReviewStudent(db, account, student.id);
     return (
       <>
         <Back
@@ -334,57 +371,81 @@ export function Requirements({ id, action }: FeatureProps) {
             ],
           ]}
         />
+        <WorkflowHandoff
+          title={
+            !isLatest
+              ? "Historical attempt"
+              : s.status === "Pending"
+                ? "Document awaiting verification"
+                : s.status === "Rejected"
+                  ? "Correction requested"
+                  : "Document verified"
+          }
+          action={
+            mayReview
+              ? { href: "#submission-decision", label: "Open review form" }
+              : undefined
+          }
+        >
+          {!isLatest
+            ? "For the current decision, open the latest attempt in Student submissions."
+            : s.status === "Pending"
+              ? mayReview
+                ? "Review the stored document and record its decision."
+                : "A coordinator or an authorized faculty adviser will verify the document."
+              : s.status === "Rejected"
+                ? "Review the remarks before sending a replacement."
+                : "This attempt has a saved approval decision."}
+        </WorkflowHandoff>
         <AttachmentPreview key={s.fileId} fileId={s.fileId} />
-        {s.status === "Pending" &&
-          isLatest &&
-          canReviewStudent(db, account, student.id) && (
-            <section>
-              <h2>Review submission</h2>
-              <label className="field">
-                Faculty approval remarks (optional)
-                <textarea
-                  value={approvalRemarks}
-                  onChange={(e) => setApprovalRemarks(e.target.value)}
-                  maxLength={2000}
-                />
-              </label>
-              <div className="action-bar">
-                <ActionButton
-                  confirm="Approve this stored document? Your identity and review time will be recorded."
-                  action={async () => {
-                    await mutate({
-                      type: "submission.review",
-                      id: s.id,
-                      decision: "Approved",
-                      reason: approvalRemarks,
-                    });
-                    setNotice("Submission approved.");
-                  }}
-                >
-                  Approve submission
-                </ActionButton>
-              </div>
-              <SaveForm
-                revision={db.revision}
-                submit="Reject submission"
-                save={async (data, revision) => {
-                  await mutate(
-                    {
-                      type: "submission.review",
-                      id: s.id,
-                      decision: "Rejected",
-                      reason: text(data, "reason"),
-                    },
-                    undefined,
-                    revision,
-                  );
-                  setNotice("Submission rejected; reason retained.");
+        {mayReview && (
+          <section id="submission-decision">
+            <h2>Review submission</h2>
+            <label className="field">
+              Faculty approval remarks (optional)
+              <textarea
+                value={approvalRemarks}
+                onChange={(e) => setApprovalRemarks(e.target.value)}
+                maxLength={2000}
+              />
+            </label>
+            <div className="action-bar">
+              <ActionButton
+                confirm="Approve this stored document? Your identity and review time will be recorded."
+                action={async () => {
+                  await mutate({
+                    type: "submission.review",
+                    id: s.id,
+                    decision: "Approved",
+                    reason: approvalRemarks,
+                  });
+                  setNotice("Submission approved.");
                 }}
               >
-                <Field label="Rejection reason" name="reason" type="textarea" />
-              </SaveForm>
-            </section>
-          )}
+                Approve submission
+              </ActionButton>
+            </div>
+            <SaveForm
+              revision={db.revision}
+              submit="Reject submission"
+              save={async (data, revision) => {
+                await mutate(
+                  {
+                    type: "submission.review",
+                    id: s.id,
+                    decision: "Rejected",
+                    reason: text(data, "reason"),
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice("Submission rejected; reason retained.");
+              }}
+            >
+              <Field label="Rejection reason" name="reason" type="textarea" />
+            </SaveForm>
+          </section>
+        )}
         {s.status === "Rejected" &&
           isLatest &&
           ["Student", "Coordinator"].includes(account.role) && (
@@ -601,7 +662,7 @@ export function Requirements({ id, action }: FeatureProps) {
           <RequirementChecklist studentId={studentId} phase={phase} />
         </section>
       )}
-      <Filters>
+      <Filters count={submissionsView ? submissions.length : undefined}>
         <Search placeholder="Student or requirement" />
         {submissionsView && (
           <Filter
@@ -626,6 +687,8 @@ export function Requirements({ id, action }: FeatureProps) {
       </Filters>
       {submissionsView ? (
         <Table
+          caption="Submission review queue"
+          numeric={[3]}
           headers={[
             "Submission",
             "Student",
@@ -642,7 +705,7 @@ export function Requirements({ id, action }: FeatureProps) {
             get(db.requirements, s.requirementId).name,
             s.attempt,
             s.submittedAt.slice(0, 10),
-            s.status,
+            <Status key="status">{s.status}</Status>,
             accountName(db, s.reviewerId),
             <Link
               href={`/dashboard/requirements/submissions/${s.id}`}
