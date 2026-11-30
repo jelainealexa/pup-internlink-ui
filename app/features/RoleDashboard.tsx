@@ -491,7 +491,7 @@ function StaffDashboard() {
     <>
       <PageHeader
         title={`${roleLabel(account.role)} dashboard`}
-        description={`${account.name} / Academic year ${year} / Authorized shared browser-local records`}
+        description={`${account.name} · Academic year ${year}`}
       />
       {assignedReport ? (
         <WorkflowHandoff
@@ -538,7 +538,7 @@ function StaffDashboard() {
       <section className="attention-summary">
         <h2>Needs attention</h2>
         {reminders.length ? (
-          <div className="metric-links metric-links--urgent">
+          <div className="metric-links metric-links--ledger">
             {[...reminders]
               .sort((a, b) => b.count - a.count)
               .map((item) => (
@@ -547,7 +547,7 @@ function StaffDashboard() {
                   href={item.href}
                   count={item.count}
                   label={item.label}
-                  tone={item.count > 0 ? "urgent" : undefined}
+                  tone={item.key === "partnership" && item.count > 0 ? "warning" : undefined}
                 />
               ))}
           </div>

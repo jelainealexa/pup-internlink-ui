@@ -1,22 +1,22 @@
 /* INtrack design tokens and document defaults */
 
 :root {
-  /* Brand: Neon Bloom primary, teal accent, and violet atmosphere. */
+  /* Brand: Neon Bloom primary, cornflower blue accent, and violet atmosphere. */
   --rose-900: #ffd5e8;
   --rose-800: #ff80b8;
-  --rose-700: #ff6cab;
-  --rose-600: #f83d91;
+  --rose-700: #ff66b5;
+  --rose-600: #ff389b;
   --rose-400: #d12676;
   --rose-300: #882456;
   --rose-200: #71304f;
   --rose-100: #37182e;
   --rose-50: #211226;
-  --petrol-900: #a7f5ec;
-  --petrol-800: #76f0e0;
-  --petrol-700: #52dfce;
-  --petrol-300: #347c76;
-  --petrol-100: #214b48;
-  --petrol-50: #132b30;
+  --blue-900: #d6e6ff;
+  --blue-800: #9bc3ff;
+  --blue-700: #79adff;
+  --blue-300: #4f72bd;
+  --blue-100: #283a61;
+  --blue-50: #192640;
 
   /* Brand roles: these aliases feed controls, links and selected surfaces. */
   --primary: var(--rose-600);
@@ -25,39 +25,39 @@
   --primary-soft: var(--rose-100);
   --primary-soft-line: var(--rose-200);
   --on-primary: #190a15;
-  --accent: var(--petrol-700);
-  --accent-hover: var(--petrol-800);
-  --accent-active: var(--petrol-900);
-  --accent-ink: var(--petrol-900);
-  --accent-soft: var(--petrol-50);
-  --accent-highlight: var(--petrol-100);
-  --on-accent: #092321;
+  --accent: var(--blue-700);
+  --accent-hover: var(--blue-800);
+  --accent-active: var(--blue-900);
+  --accent-ink: var(--blue-900);
+  --accent-soft: var(--blue-50);
+  --accent-highlight: var(--blue-100);
+  --on-accent: #0d1830;
   --primary-tint: var(--rose-50);
   --primary-ink: var(--rose-800);
-  --violet: #a879ff;
-  --plum: #21112d;
+  --violet: #a078ff;
+  --plum: #231531;
   --link: var(--rose-800);
   --link-hover: var(--rose-900);
   --focus: var(--accent);
 
   /* Neutrals and navigation */
-  --canvas: #0c0812;
-  --surface: #181120;
-  --surface-muted: #1f1629;
-  --sunken: #24192e;
+  --canvas: #0d0a14;
+  --surface: #1b1526;
+  --surface-muted: #21192c;
+  --sunken: #291e34;
   --line: #392c46;
   --line-strong: #5c496a;
   --select-indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbbbd4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --search-indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbbbd4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
   --control-border: #786586;
-  --text: #f8effb;
-  --text-muted: #cbbbd4;
-  --text-subtle: #aa97b7;
+  --text: #f4f0ff;
+  --text-muted: #d6c8e5;
+  --text-subtle: #b6a5c8;
 
   /* Semantic states: independent of the brand ramps. */
-  --success: #8de7a9;
-  --success-soft: #172f25;
-  --success-line: #38684d;
+  --success: #adcfff;
+  --success-soft: #1a2945;
+  --success-line: #435f90;
   --warning: #ffce85;
   --warning-soft: #332619;
   --warning-line: #745733;
@@ -72,7 +72,7 @@
   --review: #dbc4ff;
   --review-soft: #2e2046;
   --review-line: #604781;
-  --on-success: #10251a;
+  --on-success: #0d1830;
   --on-danger: #fff;
   --neutral: #d5c6df;
   --neutral-soft: #2a2035;
@@ -119,21 +119,51 @@
   --lh-body: 1.6;
 
   /* Feature surfaces: tune the mesh, texture and glass here. */
+  --violet-light: color-mix(in srgb, var(--violet) 36%, transparent);
+  --pink-light: color-mix(in srgb, var(--primary) 32%, transparent);
+  --blue-light: color-mix(in srgb, var(--accent) 13%, transparent);
+  --ambient-mesh:
+    radial-gradient(ellipse at 83% 0%, var(--violet-light), transparent 51%),
+    radial-gradient(ellipse at 5% 20%, var(--pink-light), transparent 46%),
+    radial-gradient(ellipse at 90% 88%, var(--blue-light), transparent 42%);
   --feature-mesh:
-    radial-gradient(ellipse at 88% 115%, color-mix(in srgb, var(--accent) 29%, transparent), transparent 46%),
-    radial-gradient(ellipse at 76% 10%, color-mix(in srgb, var(--violet) 38%, transparent), transparent 48%),
-    radial-gradient(ellipse at 12% -15%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 55%),
-    linear-gradient(126deg, var(--canvas), var(--plum));
+    radial-gradient(ellipse at 80% 35%, var(--pink-light), transparent 56%),
+    radial-gradient(ellipse at 65% 85%, var(--violet-light), transparent 68%),
+    radial-gradient(ellipse at 100% 110%, var(--blue-light), transparent 40%),
+    linear-gradient(120deg, var(--surface), var(--plum));
   --bloom-arc: color-mix(in srgb, var(--primary) 72%, var(--violet));
   --bloom-glow: color-mix(in srgb, var(--primary) 46%, transparent);
   --bloom-inner-glow: color-mix(in srgb, var(--violet) 36%, transparent);
   --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
-  --grain-opacity: .13;
-  --glass-opacity: 78%;
-  --glass-fill: color-mix(in srgb, var(--surface) var(--glass-opacity), transparent);
-  --glass-line: color-mix(in srgb, var(--surface) 65%, var(--line));
-  --glass-blur: 14px;
-  --dialog-blur: 2px;
+  --grain-opacity: .23;
+  --ambient-grain-opacity: .10;
+  --glass-grain-opacity: .04;
+  --glass-opacity: 63%;
+  --smoke-opacity: 72%;
+  --edge-light: color-mix(in srgb, var(--violet) 32%, var(--line));
+  --inner-light: color-mix(in srgb, var(--text) 14%, transparent);
+  --glass-fill: color-mix(in srgb, var(--plum) var(--glass-opacity), transparent);
+  --smoke-fill: color-mix(in srgb, var(--surface) var(--smoke-opacity), transparent);
+  --glass-line: color-mix(in srgb, var(--text) 13%, var(--line));
+  --glass-blur: 22px;
+  --dialog-blur: 8px;
+  --glass-sheen: linear-gradient(150deg, var(--inner-light), transparent 42%);
+  --glass-shadow: inset 0 1px var(--inner-light), 0 15px 40px -24px var(--canvas);
+  --primary-glass: linear-gradient(150deg, var(--primary-hover), var(--primary));
+  --primary-glass-hover: linear-gradient(150deg, var(--primary-active), var(--primary-hover));
+  --primary-glass-ink: var(--on-primary);
+  --primary-edge: color-mix(in srgb, var(--primary) 66%, var(--line));
+  --primary-glow: inset 0 1px var(--inner-light), 0 0 20px -5px var(--bloom-glow);
+  --selection-fill: linear-gradient(90deg, var(--primary-soft), var(--glass-fill));
+  --secondary-glass: linear-gradient(155deg, var(--accent-hover), var(--accent));
+  --secondary-glass-hover: linear-gradient(155deg, var(--accent-active), var(--accent-hover));
+  --secondary-glow: inset 0 1px var(--inner-light), 0 0 12px var(--blue-light);
+  --table-heading: color-mix(in srgb, var(--text) 5%, var(--smoke-fill));
+  --table-divider: color-mix(in srgb, var(--text) 12%, transparent);
+  --progress-fill: var(--text);
+  --progress-track: color-mix(in srgb, var(--text) 13%, transparent);
+  --progress-glow: 0 0 8px color-mix(in srgb, var(--progress-fill) 34%, transparent);
+  --row-highlight: color-mix(in srgb, var(--violet) 10%, transparent);
   --shadow-ink: var(--canvas);
   --shadow-xs: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 4%, transparent);
   --shadow-sm: 0 2px 6px color-mix(in srgb, var(--shadow-ink) 7%, transparent);
@@ -150,7 +180,7 @@
   --chart-grid: var(--line);
   --chart-label: var(--text-muted);
   --chart-surface: var(--surface);
-  --chart-track: var(--accent-soft);
+  --chart-track: var(--progress-track);
   --print-surface: #fff;
   --print-ink: #000;
   --print-secondary: #ece7ef;

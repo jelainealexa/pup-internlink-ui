@@ -173,37 +173,59 @@ export function Dashboard() {
     <>
       <PageHeader
         title="Coordinator overview"
-        description={`${account.name} · Academic year ${year} · Shared browser-local records`}
+        description={`${account.name} · Academic year ${year}`}
       />
-      <section className="attention-summary signature-surface">
-        <h2>Needs attention</h2>
-        {attention.length ? (
-          <div className="metric-links metric-links--urgent">
-            {[...attention]
-              .sort((a, b) => b.count - a.count)
-              .map((item) => (
-                <MetricLink
-                  key={item.key}
-                  href={item.href}
-                  count={item.count}
-                  label={item.label}
-                  tone={
-                    item.key === "rejected-sub" && item.count
-                      ? "urgent"
-                      : undefined
-                  }
-                />
-              ))}
-          </div>
-        ) : (
-          <p className="all-clear">
-            <CheckCircle2 size={16} aria-hidden="true" />
-            Alert reminders are switched off in Settings.
+      <section className="program-hero signature-surface">
+        <div>
+          <h2>Placement coverage</h2>
+          <strong className="program-percentage">{placedShare}%</strong>
+          <p>
+            Registered students with a non-terminated placement this academic
+            year
           </p>
-        )}
+          <progress
+            value={placedShare}
+            max={100}
+            aria-label="Registered students with a non-terminated placement"
+          />
+        </div>
+        <div className="program-hero-metrics metric-links metric-links--ledger">
+          {[
+            "Registered students",
+            "Ongoing placements",
+            "Completed placements",
+          ].map(metric)}
+        </div>
       </section>
-      <div className="dashboard-grid">
+      <div className="dashboard-grid coordinator-grid">
         <div className="dashboard-main">
+          <section className="attention-summary coordinator-queue">
+            <h2>Needs attention</h2>
+            {attention.length ? (
+              <div className="metric-links metric-links--ledger">
+                {[...attention]
+                  .sort((a, b) => b.count - a.count)
+                  .map((item) => (
+                    <MetricLink
+                      key={item.key}
+                      href={item.href}
+                      count={item.count}
+                      label={item.label}
+                      tone={
+                        item.key === "expiring" && item.count
+                          ? "warning"
+                          : undefined
+                      }
+                    />
+                  ))}
+              </div>
+            ) : (
+              <p className="all-clear">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                Alert reminders are switched off in Settings.
+              </p>
+            )}
+          </section>
           <section className="program-summary">
             <h2>Program summary</h2>
             <div className="summary-groups">
@@ -220,11 +242,7 @@ export function Dashboard() {
               <div className="summary-group">
                 <h3>Placements</h3>
                 <div className="metric-links metric-links--ledger">
-                  {[
-                    "Ongoing placements",
-                    "Completed placements",
-                    "Terminated placements",
-                  ].map(metric)}
+                  {["Terminated placements"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
@@ -240,7 +258,6 @@ export function Dashboard() {
                 <h3>Registry and partnerships</h3>
                 <div className="metric-links metric-links--ledger">
                   {[
-                    "Registered students",
                     "Industry partners",
                     "Active companies",
                     "Expired MOAs",
@@ -289,17 +306,6 @@ export function Dashboard() {
                   <dd>{exceptions.length}</dd>
                 </div>
               </dl>
-              <div className="coverage">
-                <p>
-                  {placedShare}% of registered students have a non-terminated
-                  placement in this academic year.
-                </p>
-                <progress
-                  value={placedShare}
-                  max={100}
-                  aria-label="Registered students with a non-terminated placement"
-                />
-              </div>
             </div>
           </section>
           {ready.length > 0 && (

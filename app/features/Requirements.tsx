@@ -95,7 +95,7 @@ export function RequirementChecklist({
     );
     return (
       <div className="requirements-workspace">
-        <div className="compliance-summary">
+        <div className="compliance-summary panel">
           <span>Mandatory documents approved</span>
           <strong>
             {approved} / {mandatory.length}

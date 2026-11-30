@@ -294,11 +294,11 @@ export const options = (values: string[]) =>
 type Tone = "success" | "warning" | "danger" | "info" | "review" | "neutral";
 const TONES: [RegExp, Tone][] = [
   [
-    /^(rejected|terminated|expired|deactivated|inactive|revoked|failed)/i,
+    /^(rejected|terminated|expired|deactivated|inactive|revoked|blocked|failed)/i,
     "danger",
   ],
   [
-    /^(pending|expiring|awaiting|delayed|overdue|missing|incomplete|needs)/i,
+    /^(expiring|delayed|overdue|missing|incomplete|needs)/i,
     "warning",
   ],
   [/^(ongoing|applying|in progress|submitted|open|under review)/i, "info"],
@@ -309,8 +309,7 @@ const TONES: [RegExp, Tone][] = [
 ];
 export function toneOf(label: string): Tone {
   const value = label.trim();
-  if (/^pending activation/i.test(value)) return "warning";
-  if (/^(pending review|under review)/i.test(value)) return "review";
+  if (/^(pending|awaiting|under review)/i.test(value)) return "review";
   if (/^not yet|^no\b|^none/i.test(value)) return "neutral";
   return TONES.find(([pattern]) => pattern.test(value))?.[1] ?? "neutral";
 }
@@ -331,6 +330,8 @@ export function Status({
 }) {
   const label = typeof children === "string" ? children : "";
   const resolved = tone ?? (label ? toneOf(label) : "neutral");
+  const emphasis = /^(terminated|expired|deactivated|inactive|revoked|blocked|overdue|failed)/i.test(label);
+  const treatment = emphasis ? " status-emphasis" : label === "Active" ? " status-quiet" : "";
   const Icon = /^completed/i.test(label)
     ? BadgeCheck
     : /^(terminated|deactivated|inactive)/i.test(label)
@@ -339,7 +340,7 @@ export function Status({
         ? AlertTriangle
         : TONE_ICON[resolved];
   return (
-    <span className={`record-status-pill tone-${resolved}`}>
+    <span className={`record-status-pill tone-${resolved}${treatment}`}>
       <Icon size={13} strokeWidth={2.25} aria-hidden="true" />
       {children}
     </span>
@@ -644,7 +645,12 @@ export function useFilters() {
     },
   };
 }
-export function Filters({ children, count, retainOnReset }: { children: ReactNode; count?: number; retainOnReset?: readonly string[] }) {
+export function Filters({ children, count, retainOnReset, className }: {
+  children: ReactNode;
+  count?: number;
+  retainOnReset?: readonly string[];
+  className?: string;
+}) {
   const filters = useFilters();
   const controls = Children.toArray(children);
   const secondary = controls.filter((child) => isValidElement<{ secondary?: boolean }>(child) && child.type === Filter && child.props.secondary);
@@ -659,7 +665,7 @@ export function Filters({ children, count, retainOnReset }: { children: ReactNod
     return `${key.replace(/([A-Z])/g, " $1")}: ${value}`;
   };
   return (
-    <section className="filter-panel" aria-label="Record filters">
+    <section className={className ? `filter-panel ${className}` : "filter-panel"} aria-label="Record filters">
       <div className={secondary.length ? "filter-grid filter-grid--toolbar" : "filter-grid"}>{main}</div>
       {secondary.length > 0 && (
         <details className="filter-disclosure">
@@ -676,6 +682,7 @@ export function Filters({ children, count, retainOnReset }: { children: ReactNod
         <button
           className="secondary-action btn-sm"
           type="button"
+          disabled={active.length === 0}
           onClick={() => filters.reset(retainOnReset)}
         >
           Reset filters
@@ -686,7 +693,8 @@ export function Filters({ children, count, retainOnReset }: { children: ReactNod
           {active.map(([key, value]) => {
             const label = filterLabel(key, value);
             return <li key={key}><button className="filter-chip" type="button" aria-label={`Remove ${label}`} onClick={(event) => {
-              event.currentTarget.closest("section")?.querySelector<HTMLButtonElement>(".filter-footer button")?.focus();
+              const panel = event.currentTarget.closest("section");
+              panel?.querySelector<HTMLElement>(active.length === 1 ? ".filter-grid input, .filter-grid select" : ".filter-footer button")?.focus();
               filters.set(key, "");
             }}>{label}<X size={14} aria-hidden="true" /></button></li>;
           })}
@@ -925,7 +933,7 @@ export function MetricLink({
   href: string;
   count: number | string;
   label: string;
-  tone?: "urgent" | "quiet";
+  tone?: "urgent" | "quiet" | "warning";
 }) {
   const zero = Number(count) === 0;
   return (

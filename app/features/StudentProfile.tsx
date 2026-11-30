@@ -16,7 +16,7 @@ import { accountName, useData } from "./shared";
 const sections = [
   ["overview", "Overview"],
   ["requirements", "Requirements"],
-  ["placement", "Placement"],
+  ["placement", "Placement history"],
   ["records", "Records"],
 ] as const;
 
@@ -68,7 +68,7 @@ export function StudentProfile({ student }: { student: Student }) {
           className="profile-overview"
           aria-labelledby="student-placement-title"
         >
-          <div>
+          <div className="panel">
             <h2 id="student-placement-title">Placement progress</h2>
             {current && progress ? (
               <>
@@ -81,15 +81,14 @@ export function StudentProfile({ student }: { student: Student }) {
                   required={current.requiredHours}
                 />
                 <p className="editorial-muted">
-                  {progress.submitted} rendered hours. {progress.remaining}{" "}
-                  hours still need approval.
+                  {progress.submitted} rendered hours · {progress.remaining} approved hours remaining
                 </p>
-                <Link
-                  className="accent-action"
-                  href={`/dashboard/progress/${current.id}`}
-                >
-                  View placement progress
-                </Link>
+                <div className="profile-actions">
+                  <Link className="accent-action" href={`/dashboard/progress/${current.id}`}>
+                    View placement progress
+                  </Link>
+                  <Link href={`/dashboard/attendance?placement=${current.id}`}>Attendance records</Link>
+                </div>
               </>
             ) : (
               <p className="editorial-muted">
@@ -97,7 +96,8 @@ export function StudentProfile({ student }: { student: Student }) {
               </p>
             )}
           </div>
-          <div>
+          <div className="panel">
+            <h2>Academic and contact details</h2>
             <dl className="profile-facts">
               <div>
                 <dt>Academic year</dt>
@@ -114,14 +114,9 @@ export function StudentProfile({ student }: { student: Student }) {
                 </div>
               )}
             </dl>
-            <nav className="profile-links" aria-label="Student records">
-              {current && (
-                <Link href={`/dashboard/attendance?placement=${current.id}`}>
-                  Attendance
-                </Link>
-              )}
+            <div className="profile-links">
               <Link href="/dashboard/settings">Account settings</Link>
-            </nav>
+            </div>
           </div>
         </section>
       )}

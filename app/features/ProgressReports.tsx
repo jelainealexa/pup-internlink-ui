@@ -68,7 +68,7 @@ export function ProgressReports() {
           )}
         <Link href="/dashboard/progress">Placement progress</Link>
       </PageHeader>
-      <Filters count={rows.length} retainOnReset={["view", "year"]}>
+      <Filters count={rows.length} retainOnReset={["view", "year"]} className="progress-filters">
         <Search
           placeholder={
             studentView

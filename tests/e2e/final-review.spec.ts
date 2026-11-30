@@ -306,14 +306,14 @@ test("FR-05 the original student directory retains rendered hours and rendered-h
     .filter({
       hasText: db.students.find((s) => s.id === "2024-0001")!.studentNumber,
     });
-  await expect(target.locator("td").nth(6)).toHaveText(
+  await expect(target.locator('td[data-label="Rendered Hours"]')).toHaveText(
     String(total("2024-0001")),
   );
   await page.getByLabel("Sort by", { exact: true }).selectOption("hours");
   const expected = [...db.students]
     .sort((a, b) => total(b.id) - total(a.id))
     .map((s) => s.studentNumber);
-  await expect(page.locator("tbody td:first-child")).toHaveText(expected);
+  await expect(page.locator("tbody .directory-identity .cell-mono")).toHaveText(expected);
   await expect(
     page.getByLabel("Sort by").locator("option[value=approvedHours]"),
   ).toHaveText("Approved Hours");

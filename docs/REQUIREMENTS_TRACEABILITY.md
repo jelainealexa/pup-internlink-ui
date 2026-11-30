@@ -1,5 +1,7 @@
 # Current requirements traceability
 
+The [atmospheric refinement](INTRACK_DESIGN.md#atmospheric-refinement) updates the presentation of existing program metrics, credentials, settings and directory fields under their existing workflow contracts.
+
 The [Neon Bloom redesign](INTRACK_DESIGN.md#neon-bloom) changes the student information hierarchy and shared presentation while retaining the existing workflow contracts and scoped records.
 
 The [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement) covers the final theme and interaction changes alongside both existing browser lifecycle scenarios.

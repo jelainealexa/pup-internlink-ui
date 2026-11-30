@@ -185,7 +185,7 @@ export function Faculty({ id, action }: FeatureProps) {
           Register Faculty Account
         </Link>
       </PageHeader>
-      <Filters count={rows.length}>
+      <Filters count={rows.length} className="search-toolbar">
         <Search placeholder="Faculty name or email" />
       </Filters>
       <Table

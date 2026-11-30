@@ -1,5 +1,7 @@
 # Final development and handover status
 
+Atmospheric refinement continues Neon Bloom on `frontend/intrack-phase1`, with a new sign-in composition and refined coordinator overview, student directory, and settings. [Design and verification](INTRACK_DESIGN.md#atmospheric-refinement)
+
 Neon Bloom is the current design on `frontend/intrack-phase1`. The accepted Phase 1–5 implementation is preserved in local checkpoint `3716678`. [Design and verification](INTRACK_DESIGN.md#neon-bloom)
 
 INtrack Phase 5 consolidates theme customization and completes the planned browser-local frontend refinement. [Design reference and verification](INTRACK_DESIGN.md)

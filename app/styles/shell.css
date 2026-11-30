@@ -308,16 +308,6 @@
   margin-inline: auto;
   padding: var(--sp-6) var(--sp-8) var(--sp-12);
 }
-.demo-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-4);
-  color: var(--text-subtle);
-  font-size: var(--fs-xs);
-  line-height: var(--lh-snug);
-}
-.demo-banner svg { color: var(--accent); }
 .scope-note {
   display: flex;
   align-items: flex-start;
@@ -375,7 +365,6 @@
   font-size: var(--fs-xs);
   font-weight: var(--weight-emphasis);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .content-header h1 {
   overflow-wrap: anywhere;

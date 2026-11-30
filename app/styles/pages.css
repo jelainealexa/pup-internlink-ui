@@ -429,17 +429,13 @@
   color: var(--text);
 }
 .section-switcher button:hover { color: var(--text); }
-.profile-overview {
-  padding: clamp(1rem, 3vw, 2rem);
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-}
 .profile-position { margin-block: var(--sp-3); }
 .profile-facts { margin: 0; }
 .profile-facts > div { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
 .profile-facts dt { color: var(--text-muted); font-size: var(--fs-sm); }
 .profile-facts dd { margin: 0; overflow-wrap: anywhere; }
 .profile-links { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin-top: var(--sp-4); }
+.profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 .compliance-summary {
   display: flex;
   flex-wrap: wrap;
@@ -970,7 +966,7 @@
   .no-print,
   .saved-notice,
   .scope-note,
-  .demo-banner,
+  .workspace-environment,
   .skip-link,
   .feature-header {
     display: none !important;

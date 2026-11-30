@@ -1,5 +1,9 @@
 # Final updated-release test report
 
+See [Hot-pink, blue and frost refinement](INTRACK_DESIGN.md#hot-pink-blue-and-frost-refinement) for the current presentation checks.
+
+See [Atmospheric refinement](INTRACK_DESIGN.md#atmospheric-refinement) for current design verification.
+
 See [Neon Bloom verification](INTRACK_DESIGN.md#neon-bloom) for the current redesign evidence.
 
 The [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement) records the current branch checks separately from the historical release results.

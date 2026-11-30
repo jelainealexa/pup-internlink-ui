@@ -531,7 +531,7 @@ export function Students({ id, action }: FeatureProps) {
           />
         </div>
       )}
-      <Filters count={rows.length}>
+      <Filters count={rows.length} className="directory-filters">
         <Search placeholder="Student name or ID" />
         <Filter
           name="program"
@@ -596,13 +596,11 @@ export function Students({ id, action }: FeatureProps) {
       <Table
         caption="Student directory"
         sortColumns={{
-          0: sortColumn("id", "ascending"),
-          1: sortColumn("name", "ascending"),
-          6: sortColumn("hours", "descending"),
-          7: sortColumn("approvedHours", "descending"),
+          0: sortColumn("name", "ascending"),
+          5: sortColumn("hours", "descending"),
+          6: sortColumn("approvedHours", "descending"),
         }}
         headers={[
-          "Student ID",
           "Student",
           "Program",
           "Placement",
@@ -612,13 +610,17 @@ export function Students({ id, action }: FeatureProps) {
           "Approved Hours",
           "Actions",
         ]}
-        numeric={[6, 7]}
+        numeric={[5, 6]}
         hrefs={rows.map((s) => `/dashboard/students/${s.id}`)}
         rows={rows.map((s) => {
           const p = placementsForStudent(db, s.id)[0];
           return [
-            <Mono key="id">{s.studentNumber}</Mono>,
-            <Identity key="who" name={nameOf(s)} meta={s.email} />,
+            <Identity key="who" name={nameOf(s)} meta={
+              <span className="directory-identity">
+                <span>{s.email}</span>
+                <Mono>{s.studentNumber}</Mono>
+              </span>
+            } />,
             <Stack
               key="program"
               primary={s.program}

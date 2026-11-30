@@ -536,7 +536,7 @@ export function Progress({ id, action }: FeatureProps) {
           label="Near completion (75%+ approved)"
         />
       </div>
-      <Filters count={ps.length}>
+      <Filters count={ps.length} retainOnReset={["view", "year"]} className="progress-filters">
         <Search placeholder="Student name or number" />
         <Filter
           name="near"
@@ -547,16 +547,19 @@ export function Progress({ id, action }: FeatureProps) {
         />
         <Filter
           name="student"
+          secondary
           label="Student"
           choices={db.students.map((s) => ({ value: s.id, label: nameOf(s) }))}
         />
         <Filter
           name="company"
+          secondary
           label="Company"
           choices={db.companies.map((c) => ({ value: c.id, label: c.name }))}
         />
         <Filter
           name="adviser"
+          secondary
           label="Faculty adviser"
           choices={db.faculty.map((f) => ({
             value: f.id,
@@ -570,6 +573,7 @@ export function Progress({ id, action }: FeatureProps) {
         />
         <Filter
           name="review"
+          secondary
           label="Review queue"
           choices={[{ value: "pending", label: "Has pending reports" }]}
         />

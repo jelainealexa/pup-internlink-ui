@@ -721,26 +721,20 @@ progress {
   appearance: none;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--sunken);
+  background: var(--progress-track);
   overflow: hidden;
 }
 progress::-webkit-progress-bar {
-  background: var(--sunken);
+  background: var(--progress-track);
   border-radius: var(--radius-pill);
 }
 progress::-webkit-progress-value {
-  background: var(--chart-accent);
+  background: var(--progress-fill);
   border-radius: var(--radius-pill);
 }
 progress::-moz-progress-bar {
-  background: var(--chart-accent);
+  background: var(--progress-fill);
   border-radius: var(--radius-pill);
-}
-progress[value="100"]::-webkit-progress-value {
-  background: var(--success);
-}
-progress[value="100"]::-moz-progress-bar {
-  background: var(--success);
 }
 
 /* ---------- Status badges ---------- */

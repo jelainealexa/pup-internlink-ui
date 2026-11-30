@@ -1,6 +1,25 @@
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
+test("workspace atmosphere stays fixed and demo disclosure stays in the shell", async ({ page }) => {
+  await login(page);
+  await page.goto("/dashboard/progress");
+  await expect(page.locator(".workspace-header .workspace-environment")).toBeVisible();
+  await expect(page.locator("main .workspace-environment")).toHaveCount(0);
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 420 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const atmosphere = page.locator(".workspace-atmosphere");
+    await expect(atmosphere).toHaveCSS("position", "fixed");
+    await expect(atmosphere).toHaveCSS("background-repeat", /^no-repeat(?:,\s*no-repeat)*$/);
+    const before = await atmosphere.boundingBox();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect(await atmosphere.boundingBox()).toEqual(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
 test("student workspace separates tasks and uses role-specific profile and report views", async ({ page }) => {
   await login(page, "student@example.test");
   await expect(page.getByRole("heading", { name: "Your internship journey" })).toBeVisible();

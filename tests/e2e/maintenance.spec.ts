@@ -18,7 +18,7 @@ test("every dashboard summary opens the matching filtered records", async ({
   }
   await page.goto("/dashboard/progress");
   await page.getByRole("link", { name: /Near completion/ }).click();
-  await expect(page.getByLabel("Completion focus")).toHaveValue("true");
+  await expect(page.getByLabel("Completion focus", { exact: true })).toHaveValue("true");
   await expect(page.getByText("No records match these filters.")).toBeVisible();
 });
 test("dashboard document alerts exclude superseded rejected attempts while retaining history", async ({
@@ -47,9 +47,9 @@ test("dashboard document alerts exclude superseded rejected attempts while retai
   const rejected = page.getByRole("link", { name: /Rejected submissions/ });
   await expect(rejected.locator("strong")).toHaveText("0");
   await rejected.click();
-  await expect(page.getByLabel("Submission attempts")).toHaveValue("latest");
+  await expect(page.getByLabel("Submission attempts", { exact: true })).toHaveValue("latest");
   await expect(page.getByText("No records match these filters.")).toBeVisible();
-  await page.getByLabel("Submission attempts").selectOption("");
+  await page.getByLabel("Submission attempts", { exact: true }).selectOption("");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.locator("tbody")).toContainText("Rejected");
 });
@@ -179,7 +179,7 @@ test("directory controls, URL back/forward and filtered dashboard destinations",
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByRole("button", { name: "Remove Year level: 3rd Year" }).click();
   await expect(page.getByLabel("Year level", { exact: true })).toHaveValue("");
-  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(page.getByRole("button", { name: "Reset filters" })).toBeDisabled();
   await page.getByLabel("Sort by", { exact: true }).selectOption("hours");
   await expect(page.locator("tbody tr").first()).toContainText("Mira Demo");
   await page.getByLabel("Sort by", { exact: true }).selectOption("approvedHours");

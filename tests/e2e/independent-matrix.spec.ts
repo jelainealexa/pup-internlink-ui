@@ -221,6 +221,8 @@ function oracle(db: Database, section: string): Row[] {
   }));
 }
 async function labels(page: Page) {
+  if (new URL(page.url()).pathname === "/dashboard/students")
+    return page.locator("tbody .directory-identity .cell-mono").allTextContents();
   return page.locator("tbody tr td:first-child").allTextContents();
 }
 async function assertSet(page: Page, rows: Row[]) {

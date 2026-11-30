@@ -1,5 +1,21 @@
 # INtrack design reference
 
+## Hot-pink, blue and frost refinement
+
+The current palette and surface controls are in `app/styles/tokens.css`. The workspace atmosphere is a viewport-fixed decorative layer in `app/styles/intrack-phase1.css`. The workspace header derives its demonstration indicator from the configured service mode.
+
+The initial verification passed lint, TypeScript, the production build, and 130 native tests. An isolated password component rerun passed the two cases whose worker timed out. Browser verification passed the progress filter matrix, five-portal accessibility and navigation checks, and the student workspace. The directory test dropped one keystroke in the combined run and passed in isolation.
+
+The final production build passed the fixed-background regression at 390, 768, and 1440 px and the student workspace test. Visual checks covered sign-in, the coordinator overview, Faculty Management, the student profile, and Progress Monitoring before and after scrolling.
+
+## Atmospheric refinement
+
+The refined Neon Bloom palette and effects live in `app/styles/tokens.css`. The ambient and feature meshes provide light for the frosted and smoked surfaces. Adjust the brand ramps, light colors, `--grain-opacity`, `--glass-opacity`, `--smoke-opacity`, and `--glass-blur` there. The previous Neon Bloom implementation is preserved in local checkpoint `b394617`.
+
+Self-verification passed lint, TypeScript, the production build and 132 native tests. Targeted Chromium checks covered coordinator metric destinations and reminders, independent student directory filtering and both hour sorts, settings, account access, the student workspace, and desktop and mobile report exports and print. Rendered sign-in, overview, directory and settings were reviewed at desktop or mobile widths from 390 to 1440 px.
+
+The five-portal axe, responsive navigation and keyboard test timed out in the combined run and passed in isolation on the final build.
+
 ## Neon Bloom
 
 The current visual direction uses a near-black canvas, plum surfaces, luminous pink, violet atmosphere, and teal progress. Edit the primary and accent ramps, `--plum`, `--violet`, and `--feature-mesh` in `app/styles/tokens.css`. Semantic colors remain separate. Glass, grain, and the luminous curve are reserved for signature surfaces. The student workspace separates next actions from other people's reviews, the profile groups records into four sections, and student report lists summarize the work with full remarks available inside each record.
@@ -8,12 +24,12 @@ Self-verification passed lint, TypeScript, production build, and all 132 native 
 
 ## Customize the theme
 
-Edit `app/styles/tokens.css` to change the brand. Replace the `--rose-*` ramp in the **Brand** section for the primary palette. `--rose-600`, `--rose-700`, and `--rose-800` are the default, hover, and pressed shades. Replace the `--petrol-*` ramp for the accent palette. `--petrol-700`, `--petrol-800`, and `--petrol-900` drive default, hover, and pressed emphasis. Match the light ramp shades to the new colors for selected surfaces, filters, mesh gradients, and charts. Check `--on-primary` and `--on-accent` against the new fills and verify focus and text contrast.
+Edit `app/styles/tokens.css` to change the brand. The `--rose-*` ramp sets the hot-pink primary colors and the `--blue-*` ramp sets the secondary colors. The glass gradients use these ramps. The progress fill and glass reflections use frost-white tokens. Check the action foregrounds against the new fills and verify focus and text contrast.
 
 The **Feature surfaces** group controls the mesh, grain, glass, and overlays. The **Typography**, **Layout**, and **Data visualization** groups control the remaining appearance. Success, warning, review, error, and destructive actions have their own semantic tokens.
 
-- Use Rose for primary actions, Petrol for contrasting actions and focus, and solid red for destructive confirmation. Use Sora for headings and important numbers and Geist for controls and records.
-- Keep tables, filters, forms, and navigation opaque. Use the signature mesh on sign-in, the student journey, and the coordinator attention surface. Glass belongs inside those feature surfaces.
+- Use hot pink for primary actions, blue for secondary calls to action and focus, and solid red for destructive confirmation. Use Sora for headings and important numbers and Geist for controls and records.
+- Use smoked surfaces for tables, filters, and forms, frosted surfaces for selected summaries, and the signature mesh for sign-in, the student journey, and coordinator placement coverage. The shared styles provide opaque fallbacks.
 - Use shared status labels with icons and semantic tones. Keep the original workflow label visible. Use a record link for actions on a table row and preserve the table's numeric alignment.
 - Keep the directory search, program, activation, status, and sort controls available. Put occasional filters behind the native disclosure and retain removable URL-backed filters. Desktop headers and the responsive sort field write the same sort parameter.
 - Lead dashboards with the role's responsibilities and link counts to the filtered records. The student journey presents Preparation, Application, Placement, Internship, and Completion from scoped records. It uses the shared approved-hour selector and the recorded placement status. These stages are display labels.
