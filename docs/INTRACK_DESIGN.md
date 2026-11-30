@@ -1,5 +1,11 @@
 # INtrack design reference
 
+## Neon Bloom
+
+The current visual direction uses a near-black canvas, plum surfaces, luminous pink, violet atmosphere, and teal progress. Edit the primary and accent ramps, `--plum`, `--violet`, and `--feature-mesh` in `app/styles/tokens.css`. Semantic colors remain separate. Glass, grain, and the luminous curve are reserved for signature surfaces. The student workspace separates next actions from other people's reviews, the profile groups records into four sections, and student report lists summarize the work with full remarks available inside each record.
+
+Self-verification passed lint, TypeScript, production build, and all 132 native tests. Browser coverage included five-portal axe and keyboard checks, the student workspace regression, the independent fractional lifecycle, and desktop and mobile reporting with CSV and print. Visual review covered the student dashboard, profile, requirements, and reports at representative widths between 390 and 1440 px. The five-role lifecycle exceeded the combined run's timeout and passed in isolation on the final build in 3.6 minutes.
+
 ## Customize the theme
 
 Edit `app/styles/tokens.css` to change the brand. Replace the `--rose-*` ramp in the **Brand** section for the primary palette. `--rose-600`, `--rose-700`, and `--rose-800` are the default, hover, and pressed shades. Replace the `--petrol-*` ramp for the accent palette. `--petrol-700`, `--petrol-800`, and `--petrol-900` drive default, hover, and pressed emphasis. Match the light ramp shades to the new colors for selected surfaces, filters, mesh gradients, and charts. Check `--on-primary` and `--on-accent` against the new fills and verify focus and text contrast.

@@ -1,5 +1,7 @@
 # Current requirements traceability
 
+The [Neon Bloom redesign](INTRACK_DESIGN.md#neon-bloom) changes the student information hierarchy and shared presentation while retaining the existing workflow contracts and scoped records.
+
 The [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement) covers the final theme and interaction changes alongside both existing browser lifecycle scenarios.
 
 The [Phase 4 cross-role update](INTRACK_DESIGN.md#phase-4-cross-role-workflows) exercises existing application, placement, attendance, report, requirement, evaluation, and completion guards through their normal routes.

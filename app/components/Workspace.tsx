@@ -22,7 +22,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  ShieldCheck,
   UserCog,
   UserRound,
   Users,
@@ -106,7 +105,12 @@ export function Workspace({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!event.defaultPrevented && open && event.key === "Escape" && !window.matchMedia(DESKTOP).matches) {
+      if (
+        !event.defaultPrevented &&
+        open &&
+        event.key === "Escape" &&
+        !window.matchMedia(DESKTOP).matches
+      ) {
         setOpen(false);
         navigationToggle.current?.focus();
       }
@@ -176,9 +180,9 @@ export function Workspace({ children }: { children: ReactNode }) {
             ? [
                 ["My profile", `/dashboard/students/${studentId}`],
                 ["My requirements", "/dashboard/requirements?view=submissions"],
-                ["Available opportunities", "/dashboard/internships"],
+                ["Find opportunities", "/dashboard/internships"],
                 ["My applications", "/dashboard/applications"],
-                ["Daily Attendance", "/dashboard/attendance"],
+                ["Log attendance", "/dashboard/attendance"],
               ]
             : []),
           ...(account.role === "Faculty Adviser"
@@ -217,7 +221,12 @@ export function Workspace({ children }: { children: ReactNode }) {
                 ["My Interns", "/dashboard/students?interns=true"],
               ]
             : []),
-          ["Assigned placements", "/dashboard/placements"],
+          [
+            account.role === "Student"
+              ? "My placements"
+              : "Assigned placements",
+            "/dashboard/placements",
+          ],
           ["Progress reports", "/dashboard/progress?view=reports"],
           ["Evaluations", "/dashboard/evaluations"],
           ["Settings", "/dashboard/settings"],
@@ -228,15 +237,23 @@ export function Workspace({ children }: { children: ReactNode }) {
     icon: iconFor(label, href, index),
   }));
   const navigationGroup = (href: string) =>
-    /\/(reports|settings)([?#]|$)/.test(href)
-      ? "System"
-      : /\/(applications|placements|progress|attendance|evaluations)([?#]|$)/.test(
-            href,
-          ) ||
-          (account.role === "Intern Supervisor" &&
-            href.startsWith("/dashboard/students"))
-        ? "Internship operations"
-        : "Management";
+    account.role === "Student"
+      ? /\/settings([?#]|$)/.test(href)
+        ? "Account"
+        : /\/(students|requirements|internships|applications)([/?#]|$)/.test(
+              href,
+            )
+          ? "Your records"
+          : "Internship"
+      : /\/(reports|settings)([?#]|$)/.test(href)
+        ? "System"
+        : /\/(applications|placements|progress|attendance|evaluations)([?#]|$)/.test(
+              href,
+            ) ||
+            (account.role === "Intern Supervisor" &&
+              href.startsWith("/dashboard/students"))
+          ? "Internship operations"
+          : "Management";
   const isActive = (href: string) => {
     const base = href.split(/[?#]/)[0];
     return (
@@ -267,15 +284,7 @@ export function Workspace({ children }: { children: ReactNode }) {
             <Link className="brand-title" href="/dashboard">
               INtrack
             </Link>
-            <p className="brand-subtitle">Internship coordination</p>
           </div>
-        </div>
-        <div className="sidebar-context">
-          <span className="context-label">Signed in as</span>
-          <strong>{roleLabel(account.role)}</strong>
-          <span className="context-year">
-            Academic year {prefs.academicYear}
-          </span>
         </div>
         <nav
           className="sidebar-nav"
@@ -385,16 +394,8 @@ export function Workspace({ children }: { children: ReactNode }) {
           <div className="demo-banner">
             <FlaskConical size={15} aria-hidden="true" />
             <span>
-              Demonstration mode · Synthetic data stored in this browser only ·
-              Simulated access controls
+              Browser-local demo · Synthetic records · Simulated access
             </span>
-            {account.role !== "Coordinator" && (
-              <span className="scope-note">
-                <ShieldCheck size={15} aria-hidden="true" />
-                Browser-local role portal · Only permitted own, assigned or
-                associated company records
-              </span>
-            )}
           </div>
           <SavedNotice />
           <ModuleLabelContext.Provider value={moduleLabel}>

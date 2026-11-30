@@ -47,6 +47,7 @@ import {
   useYear,
 } from "./shared";
 import { RequirementChecklist } from "./Requirements";
+import { StudentProfile } from "./StudentProfile";
 
 export function Students({ id, action }: FeatureProps) {
   const { db, account, mutate, prefs, setNotice } = useData();
@@ -163,6 +164,8 @@ export function Students({ id, action }: FeatureProps) {
   }
   if (id) {
     if (!student) return <RecordState back="/dashboard/students" />;
+    if (account.role === "Student" && student.accountId === account.id)
+      return <StudentProfile student={student} />;
     const ps = placementsForStudent(db, student.id);
     const reviewed = sumHours(ps.map((p) => hours(db, p.id).reviewed));
     const documentAccess =

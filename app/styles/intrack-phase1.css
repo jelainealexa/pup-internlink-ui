@@ -4,6 +4,21 @@
   position: relative;
   isolation: isolate;
   background: var(--feature-mesh);
+  overflow: clip;
+}
+.signature-surface::after,
+.login-page .prototype-box::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  width: clamp(19rem, 60vw, 52rem);
+  aspect-ratio: 1;
+  inset: -74% -5% auto auto;
+  border: 1px solid var(--bloom-arc);
+  border-radius: 48%;
+  box-shadow: 0 0 38px var(--bloom-glow), inset 0 0 28px var(--bloom-inner-glow);
+  transform: rotate(-16deg);
+  pointer-events: none;
 }
 .signature-surface::before,
 .login-page .prototype-box::before {
@@ -15,7 +30,7 @@
   pointer-events: none;
   background-image: var(--grain-image);
   opacity: var(--grain-opacity);
-  mix-blend-mode: multiply;
+  mix-blend-mode: soft-light;
 }
 
 @supports (backdrop-filter: blur(12px)) {
@@ -37,7 +52,9 @@
     box-shadow: none;
   }
   .signature-surface::before,
-  .login-page .prototype-box::before {
+  .login-page .prototype-box::before,
+  .signature-surface::after,
+  .login-page .prototype-box::after {
     display: none;
   }
   .functional-dialog::backdrop {

@@ -4,6 +4,10 @@ import {
   PageHeader,
   Search,
   Filter,
+  Filters,
+  RowLink,
+  Stack,
+  Status,
   Table,
   options,
   useFilters,
@@ -17,9 +21,16 @@ import {
   useYear,
 } from "./shared";
 export function ProgressReports() {
-  const { db } = useData(),
+  const { db, account } = useData(),
     filters = useFilters(),
     year = useYear();
+  const studentView = account.role === "Student";
+  const date = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
   const rows = db.reports.filter((r) => {
     const p = get(db.placements, r.placementId),
       s = studentFor(db, p);
@@ -27,6 +38,7 @@ export function ProgressReports() {
       p.academicYear === year &&
       searchMatches(filters.value("q"), nameOf(s), s.studentNumber, r.tasks) &&
       matches(filters.value("student"), s.id) &&
+      matches(filters.value("placement"), p.id) &&
       matches(filters.value("company"), companyFor(db, p).id) &&
       matches(filters.value("adviser"), p.adviserId) &&
       matches(filters.value("status"), p.status) &&
@@ -34,80 +46,121 @@ export function ProgressReports() {
     );
   });
   return (
-    <>
+    <div className="report-workspace">
       <PageHeader
-        title="Submitted Progress Reports"
-        description="Company-based monitoring of reported work, supervisor decisions and separate faculty remarks"
+        title={
+          studentView ? "My progress reports" : "Submitted progress reports"
+        }
+        description={
+          studentView
+            ? "Review your reported work and check which hours have been approved."
+            : "Review submitted work and supervisor decisions."
+        }
       >
-        <Link href="/dashboard/progress">Placement progress summary</Link>
+        {["Coordinator", "Student"].includes(account.role) &&
+          db.placements.some((p) => p.status === "Ongoing") && (
+            <Link
+              className="primary-action"
+              href={`/dashboard/progress/weekly/create${filters.value("placement") ? `?placement=${encodeURIComponent(filters.value("placement"))}` : ""}`}
+            >
+              Submit weekly report
+            </Link>
+          )}
+        <Link href="/dashboard/progress">Placement progress</Link>
       </PageHeader>
-      <div className="filter-panel">
-        <Search placeholder="Student, ID or reported activities" />
-        <Filter
-          name="company"
-          label="Company"
-          choices={db.companies.map((c) => ({ value: c.id, label: c.name }))}
+      <Filters count={rows.length} retainOnReset={["view", "year"]}>
+        <Search
+          placeholder={
+            studentView
+              ? "Search reported activities"
+              : "Student, ID or reported activities"
+          }
         />
-        <Filter
-          name="adviser"
-          label="Faculty adviser"
-          choices={db.faculty.map((f) => ({
-            value: f.id,
-            label: accountName(db, f.accountId),
-          }))}
-        />
+        {!studentView && [
+          <Filter
+            key="company"
+            name="company"
+            secondary
+            label="Company"
+            choices={db.companies.map((c) => ({ value: c.id, label: c.name }))}
+          />,
+          <Filter
+            key="adviser"
+            name="adviser"
+            secondary
+            label="Faculty adviser"
+            choices={db.faculty.map((f) => ({
+              value: f.id,
+              label: accountName(db, f.accountId),
+            }))}
+          />,
+        ]}
         <Filter
           name="reportStatus"
           label="Report approval status"
           choices={options(["Pending", "Approved", "Rejected"])}
         />
-        <Filter
-          name="status"
-          label="Placement status"
-          choices={options(["Ongoing", "Completed", "Terminated"])}
-        />
-        <Link
-          className="secondary-action"
-          href="/dashboard/progress?view=reports"
-        >
-          Reset filters
-        </Link>
-      </div>
+        {!studentView && (
+          <Filter
+            name="status"
+            secondary
+            label="Placement status"
+            choices={options(["Ongoing", "Completed", "Terminated"])}
+          />
+        )}
+      </Filters>
       <Table
-        headers={[
-          "Report",
-          "Student",
-          "Company",
-          "Period",
-          "Tasks / activities",
-          "Rendered report hours",
-          "Submitted",
-          "Supervisor approval",
-          "Supervisor remarks",
-          "Faculty monitoring remarks",
-          "Actions",
-        ]}
+        headers={
+          studentView
+            ? [
+                "Period",
+                "Work summary",
+                "Reported hours",
+                "Review status",
+                "Actions",
+              ]
+            : [
+                "Report",
+                "Student / Company",
+                "Period",
+                "Work summary",
+                "Reported hours",
+                "Review status",
+                "Actions",
+              ]
+        }
+        numeric={[studentView ? 2 : 4]}
+        hrefs={rows.map((report) => `/dashboard/progress/reports/${report.id}`)}
         rows={rows.map((r) => {
           const p = get(db.placements, r.placementId);
-          return [
-            r.id,
-            nameOf(studentFor(db, p)),
-            companyFor(db, p).name,
-            `${r.workDate}${r.periodEnd ? ` – ${r.periodEnd}` : ""}`,
-            r.tasks,
+          const period =
+            r.periodEnd && r.periodEnd !== r.workDate
+              ? date.formatRange(new Date(r.workDate), new Date(r.periodEnd))
+              : date.format(new Date(r.workDate));
+          const common = [
+            period,
+            <span className="report-excerpt" key="summary">
+              {r.tasks}
+            </span>,
             r.hours,
-            r.submittedAt,
-            reviewState(r.status),
-            r.remarks,
-            (r.facultyRemarks ?? [])
-              .map((m) => `${accountName(db, m.actorId)}: ${m.text}`)
-              .join("; "),
-            <Link key={r.id} href={`/dashboard/progress/reports/${r.id}`}>
-              View / Review report
-            </Link>,
+            <Status key="status">{reviewState(r.status)}</Status>,
+            <RowLink key={r.id} href={`/dashboard/progress/reports/${r.id}`}>
+              View report
+            </RowLink>,
           ];
+          return studentView
+            ? common
+            : [
+                r.id,
+                <Stack
+                  key="identity"
+                  primary={nameOf(studentFor(db, p))}
+                  secondary={companyFor(db, p).name}
+                />,
+                ...common,
+              ];
         })}
       />
-    </>
+    </div>
   );
 }

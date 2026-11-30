@@ -1,5 +1,7 @@
 # Final development and handover status
 
+Neon Bloom is the current design on `frontend/intrack-phase1`. The accepted Phase 1–5 implementation is preserved in local checkpoint `3716678`. [Design and verification](INTRACK_DESIGN.md#neon-bloom)
+
 INtrack Phase 5 consolidates theme customization and completes the planned browser-local frontend refinement. [Design reference and verification](INTRACK_DESIGN.md)
 
 INtrack Phase 4 integrates cross-role handoffs and contextual record navigation. [Phase 4 design and verification](INTRACK_DESIGN.md#phase-4-cross-role-workflows)

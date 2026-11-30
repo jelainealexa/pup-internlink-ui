@@ -1,5 +1,7 @@
 # Final updated-release test report
 
+See [Neon Bloom verification](INTRACK_DESIGN.md#neon-bloom) for the current redesign evidence.
+
 The [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement) records the current branch checks separately from the historical release results.
 
 See [Phase 4 verification](INTRACK_DESIGN.md#phase-4-cross-role-workflows) for current cross-role and lifecycle evidence.

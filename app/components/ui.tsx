@@ -636,13 +636,15 @@ export function useFilters() {
       );
       window.dispatchEvent(new Event("internlink-filter-change"));
     },
-    reset: () => {
-      window.history.replaceState(null, "", window.location.pathname);
+    reset: (retain: readonly string[] = []) => {
+      const params = new URLSearchParams(window.location.search);
+      for (const key of [...params.keys()]) if (!retain.includes(key)) params.delete(key);
+      window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}`);
       window.dispatchEvent(new Event("internlink-filter-change"));
     },
   };
 }
-export function Filters({ children, count }: { children: ReactNode; count?: number }) {
+export function Filters({ children, count, retainOnReset }: { children: ReactNode; count?: number; retainOnReset?: readonly string[] }) {
   const filters = useFilters();
   const controls = Children.toArray(children);
   const secondary = controls.filter((child) => isValidElement<{ secondary?: boolean }>(child) && child.type === Filter && child.props.secondary);
@@ -674,7 +676,7 @@ export function Filters({ children, count }: { children: ReactNode; count?: numb
         <button
           className="secondary-action btn-sm"
           type="button"
-          onClick={filters.reset}
+          onClick={() => filters.reset(retainOnReset)}
         >
           Reset filters
         </button>

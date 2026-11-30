@@ -38,6 +38,11 @@ import { useData } from "./shared";
 import { StudentJourney } from "./StudentJourney";
 
 export function RoleDashboard() {
+  const { account } = useData();
+  return account.role === "Student" ? <StudentJourney /> : <StaffDashboard />;
+}
+
+function StaffDashboard() {
   const { db, account, prefs } = useData(),
     year = prefs.academicYear;
   const profile = db.supervisors.find((s) => s.accountId === account.id),
@@ -488,7 +493,6 @@ export function RoleDashboard() {
         title={`${roleLabel(account.role)} dashboard`}
         description={`${account.name} / Academic year ${year} / Authorized shared browser-local records`}
       />
-      {account.role === "Student" && <StudentJourney />}
       {assignedReport ? (
         <WorkflowHandoff
           title="Assigned report awaiting review"

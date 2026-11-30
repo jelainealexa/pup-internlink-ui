@@ -1,5 +1,7 @@
 # Known issues and final operating limits
 
+The Neon Bloom five-role lifecycle exceeded the combined browser run's timeout and passed in isolation on the final build. [Neon Bloom verification](INTRACK_DESIGN.md#neon-bloom)
+
 Both browser lifecycle scenarios passed in Phase 5, including the previously intermittent independent fractional run. Earlier findings remain attributed to their tested builds. Full accessibility conformance and production backend readiness remain open. [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement)
 
 Phase 4 passed the five-role interface-update lifecycle. The distinct independent fractional lifecycle remains outside the current targeted browser run. [Phase 4 evidence](INTRACK_DESIGN.md#phase-4-cross-role-workflows)

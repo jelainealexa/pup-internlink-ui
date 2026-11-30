@@ -10,14 +10,16 @@ import {
   GraduationCap,
   MapPin,
 } from "lucide-react";
-import { Status } from "../components/ui";
+import { PageHeader } from "../components/ui";
 import {
   completionProblems,
   companyFor,
   hours,
   latestSubmission,
   missingRequirements,
+  opportunityFor,
   placementsForStudent,
+  reviewState,
 } from "../lib/rules";
 import { useData } from "./shared";
 
@@ -175,89 +177,208 @@ export function StudentJourney() {
   })();
   const milestoneComplete =
     stage === 4 && documents.length === 0 && evaluationCount === 0;
+  const actionableDocuments = documents.filter((requirement) => {
+    const submission = latestSubmission(db, student.id, requirement.id);
+    return !submission || submission.status === "Rejected";
+  });
+  const pendingDocuments = documents.length - actionableDocuments.length;
+  const pendingReports = ongoing
+    ? db.reports.filter(
+        (report) =>
+          report.placementId === ongoing.id &&
+          reviewState(report.status) === "Pending",
+      ).length
+    : 0;
+  const returnedReport =
+    ongoing &&
+    db.reports.find(
+      (report) =>
+        report.placementId === ongoing.id &&
+        reviewState(report.status) === "Rejected" &&
+        !db.reports.some(
+          (later) =>
+            later.placementId === report.placementId &&
+            later.kind === report.kind &&
+            later.workDate === report.workDate &&
+            later.periodEnd === report.periodEnd &&
+            later.submittedAt > report.submittedAt,
+        ),
+    );
   return (
-    <section
-      className="journey signature-surface"
-      aria-labelledby="journey-title"
-    >
-      <div className="journey-intro">
-        <div>
-          <h2 id="journey-title">Your internship journey</h2>
-          <p>{message}</p>
-        </div>
-        <Link className="accent-action" href={href}>
-          {action}
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </div>
-      <ol className="journey-stages">
-        {stages.map(({ label, Icon }, index) => {
-          const state =
-            index < stage || (index === stage && milestoneComplete)
-              ? "Complete"
-              : index === stage
-                ? "Current"
-                : "Ahead";
-          return (
-            <li
-              key={label}
-              data-state={state}
-              aria-current={index === stage ? "step" : undefined}
-            >
-              <span className="journey-stage-icon">
-                {state === "Complete" ? (
-                  <Check size={18} aria-hidden="true" />
-                ) : (
-                  <Icon size={18} aria-hidden="true" />
-                )}
-              </span>
-              <span>
-                <strong>{label}</strong>
-                <small>{state}</small>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="journey-details">
-        {placement && progress && (
+    <div className="student-workspace">
+      <PageHeader title={`Welcome, ${student.firstName}`} />
+      <section
+        className="journey signature-surface"
+        aria-labelledby="journey-title"
+      >
+        <div className="journey-intro">
           <div>
-            <div className="journey-progress-label">
-              <strong>
-                {progress.reviewed} / {placement.requiredHours} approved hours
-              </strong>
-              <Status>{placement.status}</Status>
+            <span className="journey-kicker">Internship workspace</span>
+            <h2 id="journey-title">Your internship journey</h2>
+            {placement && (
+              <p className="journey-position">
+                {opportunityFor(db, placement).title}
+                <span>{companyFor(db, placement).name}</span>
+              </p>
+            )}
+            <p>{message}</p>
+          </div>
+          <Link className="primary-action" href={href}>
+            {action}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+        <ol className="journey-stages">
+          {stages.map(({ label, Icon }, index) => {
+            const state =
+              index < stage || (index === stage && milestoneComplete)
+                ? "Complete"
+                : index === stage
+                  ? "Current"
+                  : "Ahead";
+            return (
+              <li
+                key={label}
+                data-state={state}
+                aria-current={index === stage ? "step" : undefined}
+              >
+                <span className="journey-stage-icon">
+                  {state === "Complete" ? (
+                    <Check size={18} aria-hidden="true" />
+                  ) : (
+                    <Icon size={18} aria-hidden="true" />
+                  )}
+                </span>
+                <span>
+                  <strong>{label}</strong>
+                  <small>{state}</small>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="journey-details">
+          {placement && progress && (
+            <div>
+              <div className="journey-progress-label">
+                <strong>
+                  {progress.reviewed} / {placement.requiredHours} approved hours
+                </strong>
+              </div>
+              <progress
+                aria-label="Approved internship hours"
+                aria-valuetext={`${progress.reviewed} of ${placement.requiredHours} hours approved`}
+                max={100}
+                value={Math.min(progress.percent, 100)}
+              />
+              <small>
+                Placement ends{" "}
+                <time dateTime={placement.endDate}>{placement.endDate}</time>
+              </small>
             </div>
-            <progress
-              aria-label="Approved internship hours"
-              aria-valuetext={`${progress.reviewed} of ${placement.requiredHours} hours approved`}
-              max={100}
-              value={Math.min(progress.percent, 100)}
-            />
-            <small>
-              {companyFor(db, placement).name} · Ends {placement.endDate}
-            </small>
-          </div>
-        )}
-        <div>
-          <Link href={requirementsHref}>{phase} requirements</Link>
-          <small>
-            {documents.length
-              ? `${documents.length} mandatory document${documents.length === 1 ? "" : "s"} awaiting approval`
-              : "Mandatory documents approved"}
-          </small>
+          )}
         </div>
-        {evaluationCount > 0 && (
-          <div>
-            <Link
-              href={`/dashboard/evaluations?status=Pending&placement=${placement?.id}`}
-            >
-              {evaluationCount} pending evaluations
-            </Link>
-            <small>Awaiting evaluator submission</small>
-          </div>
+      </section>
+      <div className="student-task-layout">
+        <section aria-labelledby="student-tasks">
+          <h2 id="student-tasks">Your next steps</h2>
+          {actionableDocuments.length || returnedReport ? (
+            <ul className="editorial-list">
+              {actionableDocuments.map((requirement) => (
+                <li key={requirement.id}>
+                  <span>
+                    <strong>{requirement.name}</strong>
+                    <small>
+                      {latestSubmission(db, student.id, requirement.id)
+                        ?.status === "Rejected"
+                        ? "Needs correction"
+                        : "Mandatory document"}
+                    </small>
+                  </span>
+                  <Link
+                    href={`/dashboard/requirements/submissions/create?student=${student.id}&requirement=${requirement.id}`}
+                  >
+                    Open document task
+                  </Link>
+                </li>
+              ))}
+              {returnedReport && (
+                <li>
+                  <span>
+                    <strong>Revise your report</strong>
+                    <small>
+                      Read the supervisor feedback before resubmitting.
+                    </small>
+                  </span>
+                  <Link
+                    href={`/dashboard/progress/reports/${returnedReport.id}`}
+                  >
+                    Open report
+                  </Link>
+                </li>
+              )}
+            </ul>
+          ) : (
+            <p className="editorial-muted">
+              No documents or reports need your attention right now.
+            </p>
+          )}
+        </section>
+        {(pendingDocuments > 0 ||
+          pendingReports > 0 ||
+          evaluationCount > 0 ||
+          stage === 1 ||
+          (stage === 2 && !ongoing) ||
+          readyForCompletion) && (
+          <section aria-labelledby="student-waiting">
+            <h2 id="student-waiting">Waiting on others</h2>
+            <ul className="editorial-list">
+              {pendingDocuments > 0 && (
+                <li>
+                  <span>
+                    <strong>Document verification</strong>
+                    <small>Faculty or coordinator review</small>
+                  </span>
+                  <Link href={requirementsHref}>
+                    {pendingDocuments} waiting
+                  </Link>
+                </li>
+              )}
+              {pendingReports > 0 && (
+                <li>
+                  <span>
+                    <strong>Hours approval</strong>
+                    <small>Intern Supervisor review</small>
+                  </span>
+                  <Link href="/dashboard/progress?view=reports&reportStatus=Pending">
+                    {pendingReports} waiting
+                  </Link>
+                </li>
+              )}
+              {evaluationCount > 0 && (
+                <li>
+                  <span>
+                    <strong>Evaluations</strong>
+                    <small>Assigned evaluators</small>
+                  </span>
+                  <Link
+                    href={`/dashboard/evaluations?status=Pending&placement=${placement?.id}`}
+                  >
+                    {evaluationCount} waiting
+                  </Link>
+                </li>
+              )}
+              {stage === 1 && <li>Application decision</li>}
+              {stage === 2 && !ongoing && (
+                <li>Placement assignment by the coordinator</li>
+              )}
+              {readyForCompletion && (
+                <li>Completion confirmation by the coordinator</li>
+              )}
+            </ul>
+          </section>
         )}
       </div>
-    </section>
+    </div>
   );
 }
