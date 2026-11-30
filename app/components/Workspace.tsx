@@ -13,7 +13,6 @@ import {
   ClipboardList,
   FileCheck2,
   FileText,
-  FlaskConical,
   GraduationCap,
   LayoutDashboard,
   Loader2,
@@ -80,7 +79,7 @@ function iconFor(label: string, href: string, index: number): LucideIcon {
 }
 
 export function Workspace({ children }: { children: ReactNode }) {
-  const { account, db, loading, error, refresh, logout, service } = useApp();
+  const { account, db, loading, error, refresh, logout } = useApp();
   const pathname = usePathname(),
     router = useRouter(),
     query = useSearchParams();
@@ -123,7 +122,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       <main className="page state-page">
         <p role="status">
           <Loader2 className="spin" size={18} aria-hidden="true" /> Loading
-          browser-local demonstration records…
+          workspace records…
         </p>
       </main>
     );
@@ -151,7 +150,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       <main className="page state-page">
         <p role="status">
           <Loader2 className="spin" size={18} aria-hidden="true" /> Redirecting
-          to demonstration sign in…
+          to sign in…
         </p>
       </main>
     );
@@ -356,13 +355,6 @@ export function Workspace({ children }: { children: ReactNode }) {
             <strong>{moduleLabel}</strong>
           </div>
           <div className="topbar-spacer" />
-          {service.mode === "demo" && (
-            <span className="workspace-environment" title="Synthetic records are stored in this browser. Authentication and access are simulated.">
-              <FlaskConical size={14} aria-hidden="true" />
-              <span>Demo</span>
-              <span className="visually-hidden"> environment with browser-local synthetic records and simulated access</span>
-            </span>
-          )}
           <div className="session-info">
             <span className="avatar" aria-hidden="true">
               {initials(account.name)}
@@ -383,7 +375,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                   setLogoutError(
                     error instanceof Error
                       ? error.message
-                      : "Could not end the demonstration session.",
+                      : "Could not sign out.",
                   );
                 }
               }}

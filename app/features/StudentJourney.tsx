@@ -257,27 +257,29 @@ export function StudentJourney() {
             );
           })}
         </ol>
-        <div className="journey-details">
-          {placement && progress && (
-            <div>
-              <div className="journey-progress-label">
-                <strong>
-                  {progress.reviewed} / {placement.requiredHours} approved hours
-                </strong>
-              </div>
-              <progress
-                aria-label="Approved internship hours"
-                aria-valuetext={`${progress.reviewed} of ${placement.requiredHours} hours approved`}
-                max={100}
-                value={Math.min(progress.percent, 100)}
-              />
+        {placement && progress && (
+          <div className="journey-details">
+            <div className="journey-progress-label">
+              <strong>
+                {progress.reviewed} / {placement.requiredHours} approved hours
+              </strong>
+              <span>{progress.percent}% complete</span>
+            </div>
+            <progress
+              aria-label="Approved internship hours"
+              aria-valuetext={`${progress.reviewed} of ${placement.requiredHours} hours approved`}
+              max={100}
+              value={Math.min(progress.percent, 100)}
+            />
+            <div className="journey-progress-label">
+              <small>{progress.remaining} approved hours remaining</small>
               <small>
                 Placement ends{" "}
                 <time dateTime={placement.endDate}>{placement.endDate}</time>
               </small>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
       <div className="student-task-layout">
         <section aria-labelledby="student-tasks">

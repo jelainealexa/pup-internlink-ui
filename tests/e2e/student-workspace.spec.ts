@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
-test("workspace atmosphere stays fixed and demo disclosure stays in the shell", async ({ page }) => {
+test("workspace atmosphere stays fixed and regular workspace omits developer controls", async ({ page }) => {
   await login(page);
   await page.goto("/dashboard/progress");
-  await expect(page.locator(".workspace-header .workspace-environment")).toBeVisible();
-  await expect(page.locator("main .workspace-environment")).toHaveCount(0);
+  await expect(page.locator(".workspace-header").getByText("Demo", { exact: true })).toHaveCount(0);
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 420 });
     await page.evaluate(() => window.scrollTo(0, 0));

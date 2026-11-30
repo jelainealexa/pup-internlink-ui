@@ -98,7 +98,7 @@
   align-items: center;
   gap: var(--sp-3);
   min-height: 2.5rem;
-  padding: 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   color: var(--rail-text);
@@ -112,6 +112,7 @@
     color var(--t-fast) var(--ease);
 }
 .sidebar-link svg {
+  flex: none;
   color: var(--rail-muted);
   transition: color var(--t-fast) var(--ease);
 }
@@ -467,7 +468,7 @@
   }
   .sidebar-collapsed .sidebar-link {
     justify-content: flex-start;
-    padding: 0 var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
   }
   .workspace-content {
     padding: var(--sp-5) var(--sp-4) var(--sp-10);

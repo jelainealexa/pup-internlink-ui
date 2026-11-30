@@ -189,23 +189,23 @@ test("I: all seven generated reports, CSV, empty result and print presentation",
 });
 test("intentional reset and keyboard accessible login", async ({ page }) => {
   await login(page);
-  await page.goto("/dashboard/settings");
+  await page.goto("/developer");
   await page
-    .getByRole("button", { name: "Prepare demonstration reset" })
+    .getByRole("button", { name: "Storage recovery and seed reset" })
     .click();
   await page.getByLabel("Type RESET DEMO").fill("wrong");
   await page
-    .getByRole("button", { name: "Permanently reset this browser's demo" })
+    .getByRole("button", { name: "Reset demonstration data" })
     .click();
   await expect(page.locator(".error-message[role=alert]")).toContainText(
     "RESET DEMO",
   );
   await page.getByLabel("Type RESET DEMO").fill("RESET DEMO");
   await page
-    .getByRole("button", { name: "Permanently reset this browser's demo" })
+    .getByRole("button", { name: "Reset demonstration data" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
   await expect(page.getByLabel("Password", { exact: false })).toHaveValue("");
   const result = await new AxeBuilder({ page }).analyze();

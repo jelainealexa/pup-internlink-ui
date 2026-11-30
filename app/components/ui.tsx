@@ -112,6 +112,7 @@ export function Field({
   hint,
   children,
   onChange,
+  autoComplete,
 }: {
   label: string;
   name: string;
@@ -126,6 +127,7 @@ export function Field({
   hint?: string;
   children?: ReactNode;
   onChange?: (value: string) => void;
+  autoComplete?: string;
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -168,6 +170,7 @@ export function Field({
             name={name}
             defaultValue={value}
             type={type}
+            autoComplete={autoComplete}
             required={required}
             readOnly={readOnly}
             onChange={(e) => onChange?.(e.target.value)}
@@ -190,6 +193,10 @@ export function SaveForm({
   success,
   revision,
   destructive = false,
+  authentication = false,
+  pendingLabel = "Saving…",
+  footer,
+  unavailable = false,
 }: {
   children: ReactNode;
   save: (data: FormData, expectedRevision?: number) => Promise<void>;
@@ -198,6 +205,10 @@ export function SaveForm({
   success?: string;
   revision?: number;
   destructive?: boolean;
+  authentication?: boolean;
+  pendingLabel?: string;
+  footer?: ReactNode;
+  unavailable?: boolean;
 }) {
   const [pending, setPending] = useState(false),
     [error, setError] = useState(""),
@@ -209,7 +220,7 @@ export function SaveForm({
   const feedbackId = useId();
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (locked.current) return;
+    if (locked.current || unavailable) return;
     locked.current = true;
     setPending(true);
     setError("");
@@ -219,7 +230,7 @@ export function SaveForm({
     try {
       await save(data, formRevision.current);
       if (formRevision.current !== undefined) formRevision.current++;
-      setDone(success ?? "Changes saved.");
+      if (!authentication) setDone(success ?? "Changes saved.");
     } catch (e) {
       setReloadOffered(e instanceof AppError && e.code === "CONFLICT");
       setError(
@@ -240,7 +251,7 @@ export function SaveForm({
       {children}
       {error && (
         <div
-          className="prototype-message error-message"
+          className={`prototype-message error-message${authentication ? " auth-feedback" : ""}`}
           role="alert"
           tabIndex={-1}
           ref={feedback}
@@ -278,11 +289,12 @@ export function SaveForm({
             Cancel
           </Link>
         )}
-        <button type="submit" disabled={pending} className={destructive ? "danger-action" : "primary-action"}>
+        <button type="submit" disabled={pending || unavailable} className={destructive ? "danger-action" : "primary-action"}>
           {pending && <Loader2 size={16} className="spin" aria-hidden="true" />}
-          {pending ? "Saving…" : submit}
+          {pending ? pendingLabel : submit}
         </button>
       </div>
+      {footer}
     </form>
   );
 }
@@ -603,8 +615,8 @@ export function Details({ items }: { items: [string, ReactNode][] }) {
 export function RecordState({
   title = "Record not found",
   message = title === "Access denied"
-    ? "Your demonstration role does not have access to this action."
-    : "This record is missing or unavailable to your demonstration account.",
+    ? "Your role does not have access to this action."
+    : "This record is missing or unavailable to your account.",
   back = "/dashboard",
 }: {
   title?: string;

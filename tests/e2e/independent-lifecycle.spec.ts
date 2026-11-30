@@ -237,7 +237,7 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   await page.goto(`/dashboard/students/${studentId}`);
   await expect(
     page.getByText(
-      "All Before Internship mandatory requirements are approved under the demonstration policy.",
+      "All Before Internship mandatory requirements are approved.",
     ),
   ).toBeVisible();
   await auditLogout(page);
@@ -399,7 +399,7 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   await page.locator("[name=issueDate]").fill(auditDay());
   await page
     .getByRole("button", {
-      name: "Record demonstration certificate",
+      name: "Record certificate information",
       exact: true,
     })
     .click();

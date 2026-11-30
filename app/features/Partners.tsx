@@ -120,7 +120,7 @@ export function Partners({ id, action, parentId }: FeatureProps) {
                 ? "Add supervisor account"
                 : "Add Intern Supervisor"
           }
-          description="The supervisor belongs to this company and receives a linked synthetic account."
+          description="The supervisor belongs to this company and receives a linked account."
         />
         <SaveForm
           revision={db.revision}
@@ -393,7 +393,7 @@ export function Partners({ id, action, parentId }: FeatureProps) {
           ]}
         />
         <p className="scope-note">
-          Demo policy: approved MOAs ending within 30 days are Expiring Soon.
+          Approved MOAs ending within 30 days are Expiring Soon.
           Expired/pending partnerships cannot receive new placements.
         </p>
         <section id="supervisors">

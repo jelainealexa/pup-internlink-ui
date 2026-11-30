@@ -30,7 +30,7 @@ export interface FeatureProps {
 export function useData() {
   const app = useApp();
   if (!app.db || !app.account)
-    throw new Error("A loaded demonstration session is required.");
+    throw new Error("Sign in to open this page.");
   return {
     ...app,
     db: app.db,
@@ -40,6 +40,21 @@ export function useData() {
 }
 export const accountName = (db: Database, id?: string) =>
   db.accounts.find((a) => a.id === id)?.name ?? "—";
+const historicalActivityLabels: Record<string, string> = {
+  "Placement marked complete under demonstration policy": "Placement marked complete",
+  "Demonstration certificate information recorded (not an official issuance)": "Certificate information recorded",
+  "Personal browser-local preferences saved": "Preferences saved",
+  "Local demonstration password reset": "Password reset",
+};
+export function recentActivities(db: Database) {
+  return db.activities
+    .filter((activity) => activity.id !== "activity-seed")
+    .slice(0, 4)
+    .map((activity) => ({
+      ...activity,
+      message: historicalActivityLabels[activity.message] ?? activity.message,
+    }));
+}
 export const matches = (filter: string, value: string) =>
   !filter || value.toLowerCase() === filter.toLowerCase();
 export const searchMatches = (query: string, ...values: string[]) =>

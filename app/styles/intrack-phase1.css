@@ -91,22 +91,9 @@
   .sidebar-link {
     column-gap: var(--sp-2);
   }
-  .sidebar-link-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .workspace-environment {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-1);
-    color: var(--text-subtle);
-    font-size: var(--fs-xs);
-    white-space: nowrap;
-  }
 
   .panel,
-  .functional-form,
+  .functional-form:not(:where(.login-page *)),
   .table-shell,
   .filter-panel,
   .workflow-overview,
@@ -129,7 +116,7 @@
       backdrop-filter: blur(var(--glass-blur));
     }
     .panel,
-    .functional-form,
+    .functional-form:not(:where(.login-page *)),
     .table-shell,
     .filter-panel,
     .workflow-overview,
@@ -195,7 +182,7 @@
   .row-action {
     background: var(--smoke-fill);
   }
-  .program-hero progress, .journey-details progress, .profile-overview progress {
+  .program-hero progress, .profile-overview progress {
     box-shadow: var(--progress-glow);
     max-width: 24rem;
   }
@@ -268,14 +255,6 @@
     border: 1px solid var(--glass-line);
     border-radius: var(--radius-lg);
   }
-  .program-hero-metrics .metric-card,
-  .coordinator-queue .metric-card {
-    background: transparent;
-  }
-  .program-hero-metrics .metric-card:hover,
-  .coordinator-queue .metric-card:hover {
-    background: var(--row-highlight);
-  }
   .attention-summary.coordinator-queue {
     padding: var(--sp-4);
     margin-bottom: 0 !important;
@@ -316,18 +295,88 @@
   .login-page .prototype-box {
     padding: clamp(1.25rem, 3vw, 2.5rem);
   }
-  .login-page .functional-form {
-    background: transparent;
-    padding: 0;
+  .login-page .functional-form input {
+    background: var(--smoke-fill);
+  }
+  .login-page .functional-form input:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: var(--text);
+    box-shadow: inset 0 0 0 100vmax var(--surface-muted);
+    caret-color: var(--text);
   }
   .login-page--studio .form-actions > .primary-action {
     width: 100%;
+    white-space: nowrap;
+  }
+  .auth-recovery,
+  .auth-secondary {
+    font-size: var(--fs-sm);
+  }
+  .auth-recovery {
+    margin: var(--sp-2) 0 0;
+    text-align: end;
+  }
+  .auth-secondary {
+    margin: var(--sp-4) 0 0;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .login-page .auth-feedback {
+    position: fixed;
+    z-index: 2;
+    inset: auto var(--sp-4) max(var(--sp-4), env(safe-area-inset-bottom)) auto;
+    width: min(calc(100% - 2 * var(--sp-4)), 28rem);
+    margin: 0;
+    color: var(--danger-text);
+    box-shadow: var(--shadow-lg);
+  }
+  .login-page--studio .demo-account-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .demo-account {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr) auto;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    min-height: 38px;
+    padding-block: 3px;
+    border-top: 1px solid var(--line);
+  }
+  .demo-account strong {
+    font-weight: var(--weight-semibold);
+  }
+  .demo-account-email,
+  .demo-account-password {
+    color: var(--text-muted);
+  }
+  .demo-account-password {
+    margin: 0 0 var(--sp-2);
+  }
+  .demo-account .secondary-action {
+    min-height: 28px;
+    padding: var(--sp-1) var(--sp-2);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  @media (max-width: 480px) {
+    .demo-account {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .demo-account-email {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .demo-account .secondary-action {
+      grid-area: 1 / 2;
+    }
   }
   .login-page--studio .record-links {
     margin-bottom: 0;
   }
   .login-page--studio .demo-accounts {
     margin: var(--sp-4) 0;
+    padding: var(--sp-2) var(--sp-3);
     overflow-wrap: anywhere;
   }
 
@@ -434,9 +483,6 @@
       flex-shrink: 0;
       white-space: nowrap;
     }
-    .workspace-environment {
-      gap: 2px;
-    }
     .program-hero,
     .settings-layout {
       grid-template-columns: minmax(0, 1fr);
@@ -460,7 +506,7 @@
     .coordinator-queue,
     .settings-nav,
     .panel,
-    .functional-form,
+    .functional-form:not(:where(.login-page *)),
     .table-shell,
     .filter-panel,
     .workflow-overview,
@@ -479,6 +525,7 @@
       display: none;
     }
     .table-shell thead th { background: var(--surface-muted); }
+    .login-page .functional-form input { background: var(--surface); }
     .functional-dialog::backdrop {
       backdrop-filter: none;
     }

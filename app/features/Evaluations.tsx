@@ -60,7 +60,7 @@ export function Evaluations({ id }: FeatureProps) {
           <Status>{e.status}</Status>
           {e.grade !== undefined && (
             <p>
-              <strong>{e.grade} / 100</strong> demonstration score
+              <strong>{e.grade} / 100</strong> score
             </p>
           )}
           <p>
@@ -105,7 +105,7 @@ export function Evaluations({ id }: FeatureProps) {
           ]}
         />
         <p className="scope-note">
-          Demo score scale: 0–100. This is not an approved PUP grading rubric.
+          Enter a score from 0 to 100.
           Exactly two assigned obligations exist per placement, one per
           evaluator role.
         </p>
@@ -140,7 +140,7 @@ export function Evaluations({ id }: FeatureProps) {
                 max={new Date().toISOString().slice(0, 10)}
               />
               <Field
-                label="Demonstration score (0–100)"
+                label="Score (0–100)"
                 name="grade"
                 type="number"
                 min={0}

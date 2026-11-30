@@ -17,7 +17,7 @@ button:not([class]) {
   justify-content: center;
   gap: var(--sp-2);
   min-height: var(--control-height);
-  padding: 0 var(--sp-4);
+  padding: var(--sp-2) var(--sp-4);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   font-family: var(--font-ui);

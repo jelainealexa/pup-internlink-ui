@@ -1,5 +1,19 @@
 # INtrack design reference
 
+## Authentication refinement
+
+Sign-in, account activation, and password recovery share the Neon Bloom authentication shell. Authentication forms use task-specific feedback without the general record-save confirmation. The sign-in account picker reads the existing seed and is available in browser-local development or an opt-in demo build with `NEXT_PUBLIC_ENABLE_DEVELOPER_TOOLS=true`. API mode excludes the picker and the seed password.
+
+Self-verification passed lint, TypeScript, both production builds, 134 native tests and five browser regressions on the final demo build. Browser checks covered clipboard and form fill, the pending button and card dimensions, focused failure feedback, role restrictions, activation and password recovery. A separate API-mode browser check confirmed both account lists were absent, and the seed password was absent from its client assets. All four authentication screens were reviewed at 390, 768 and 1440 px.
+
+## Component correction
+
+Regular portals use task and account terminology. To access seed accounts or recover stored fixtures, enable `NEXT_PUBLIC_ENABLE_DEVELOPER_TOOLS=true` before building and open `/developer` in demonstration mode. Reset still requires the confirmation phrase and retains the service's coordinator and damaged-storage safeguards.
+
+Metric ledgers use transparent rounded rows with a bounded hover fill. Account access forms use one outer glass surface, with separate input styling for Chromium autofill. The student journey shows approved hours, completion percentage, remaining hours and the placement end date beneath the timeline. The manually adjusted grain settings are preserved.
+
+Self-verification passed lint, TypeScript, the production build, all 132 native cases across the initial run and focused retries, and eight targeted browser cases. Chromium rendering checks covered all five portals at 1440, 768 and 390 px, including keyboard focus, hover, active sign-in and forced autofill.
+
 ## Hot-pink, blue and frost refinement
 
 The current palette and surface controls are in `app/styles/tokens.css`. The workspace atmosphere is a viewport-fixed decorative layer in `app/styles/intrack-phase1.css`. The workspace header derives its demonstration indicator from the configured service mode.

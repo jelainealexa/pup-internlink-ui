@@ -147,7 +147,6 @@ export function Reports() {
               ?.name ?? "All"}{" "}
             · Status: {report.filters.status || "All"}
           </p>
-          <p>Synthetic browser-local demonstration data</p>
           <div className="report-totals">
             {Object.entries(report.totals).map(([label, value]) => (
               <span key={label}>

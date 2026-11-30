@@ -135,9 +135,9 @@
   --bloom-glow: color-mix(in srgb, var(--primary) 46%, transparent);
   --bloom-inner-glow: color-mix(in srgb, var(--violet) 36%, transparent);
   --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
-  --grain-opacity: .23;
-  --ambient-grain-opacity: .10;
-  --glass-grain-opacity: .04;
+  --grain-opacity: .85;
+  --ambient-grain-opacity: .15;
+  --glass-grain-opacity: .12;
   --glass-opacity: 63%;
   --smoke-opacity: 72%;
   --edge-light: color-mix(in srgb, var(--violet) 32%, var(--line));

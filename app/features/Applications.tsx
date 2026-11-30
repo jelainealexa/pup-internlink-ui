@@ -221,7 +221,7 @@ export function Applications({ id, action }: FeatureProps) {
                   className={`gate-note ${missingRequirements(db, student.id).length ? "is-blocked" : "is-clear"}`}
                 >
                   {missingRequirements(db, student.id).length
-                    ? "Acceptance is blocked until all mandatory requirements are approved (demonstration policy)."
+                    ? "Acceptance is blocked until all mandatory requirements are approved."
                     : "Mandatory requirement eligibility satisfied."}
                 </p>
               </section>

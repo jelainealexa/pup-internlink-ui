@@ -11,7 +11,7 @@ import { AppProvider } from "./components/AppProvider";
 export const metadata = {
   title: "INtrack",
   description:
-    "Academic internship management — browser-local demonstration",
+    "Academic internship management",
 };
 
 export default function RootLayout({

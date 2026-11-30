@@ -33,7 +33,7 @@ function check(value: unknown): asserts value is Database {
   )
     throw new AppError(
       "STORAGE_UNAVAILABLE",
-      "Saved demonstration data has an unsupported or damaged format. It has not been overwritten. Use the deliberate recovery reset if you want to discard it.",
+      "Saved records are in an unsupported or damaged format. They have been preserved.",
     );
 }
 export class IndexedDbStore implements DataStore {
@@ -47,7 +47,7 @@ export class IndexedDbStore implements DataStore {
           return reject(
             new AppError(
               "STORAGE_UNAVAILABLE",
-              "This browser does not provide IndexedDB. Enable browser storage to use demonstration mode.",
+              "Browser storage is unavailable. Enable it and try again.",
             ),
           );
         let request: IDBOpenDBRequest;
@@ -79,7 +79,7 @@ export class IndexedDbStore implements DataStore {
           reject(
             new AppError(
               "STORAGE_UNAVAILABLE",
-              "Could not open browser-local demonstration storage.",
+              "Could not open saved records.",
             ),
           );
         };
@@ -88,7 +88,7 @@ export class IndexedDbStore implements DataStore {
           reject(
             new AppError(
               "STORAGE_UNAVAILABLE",
-              "Another tab is blocking the demonstration storage update. Close it and retry.",
+              "Another tab is blocking the storage update. Close it and retry.",
             ),
           );
         };
@@ -126,7 +126,7 @@ export class IndexedDbStore implements DataStore {
             failure ??
               new AppError(
                 "STORAGE_UNAVAILABLE",
-                "Saved demonstration records could not be read. They have not been overwritten.",
+                "Saved records could not be read. They have not been overwritten.",
               ),
           );
       },

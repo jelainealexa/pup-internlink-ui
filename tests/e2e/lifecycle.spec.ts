@@ -289,7 +289,7 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
     .getByRole("link", { name: "Open evaluation" })
     .getAttribute("href");
   await page.goto(facultyEvalHref!);
-  await page.getByLabel("Demonstration score").fill("93");
+  await page.getByLabel("Score").fill("93");
   await page
     .getByLabel("Evaluation comments")
     .fill("Synthetic faculty evaluation completed.");
@@ -310,7 +310,7 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
     .getByRole("link", { name: "Open evaluation" })
     .getAttribute("href");
   await page.goto(companyEvalHref!);
-  await page.getByLabel("Demonstration score").fill("95");
+  await page.getByLabel("Score").fill("95");
   await page
     .getByLabel("Evaluation comments")
     .fill("Synthetic company evaluation completed.");
@@ -335,11 +335,11 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
     page.getByRole("heading", { name: "Required evaluations" }),
   ).toBeVisible();
   await page
-    .getByLabel("Demonstration certificate number", { exact: false })
+    .getByLabel("Certificate number", { exact: false })
     .fill("DEMO-E2E-CERT");
   await page.getByLabel("Issue date", { exact: false }).fill(today());
   await page
-    .getByRole("button", { name: "Record demonstration certificate" })
+    .getByRole("button", { name: "Record certificate information" })
     .click();
   await expect(page.getByText("DEMO-E2E-CERT", { exact: true })).toBeVisible();
   await page.reload();

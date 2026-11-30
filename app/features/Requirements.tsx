@@ -156,7 +156,7 @@ export function RequirementChecklist({
       <p>
         {missingRequirements(db, studentId).length
           ? `${missingRequirements(db, studentId).length} mandatory requirement(s) still need approval.`
-          : "All Before Internship mandatory requirements are approved under the demonstration policy."}
+          : "All Before Internship mandatory requirements are approved."}
       </p>
       <p>
         Mandatory requirement completion
@@ -275,7 +275,7 @@ export function AttachmentPreview({ fileId }: { fileId: string }) {
           className="document-frame"
         />
       )}
-      <p>Browser-local attachment. If preview is unsupported, use Download.</p>
+      <p>If the preview is unavailable, use Download.</p>
     </section>
   );
 }
@@ -333,7 +333,7 @@ export function Requirements({ id, action }: FeatureProps) {
         </Back>
         <PageHeader
           title="Submit requirement"
-          description="TXT, PDF, PNG or JPEG, up to 5 MB. The actual file is stored in this browser. Only missing or rejected requirements may be submitted again."
+          description="TXT, PDF, PNG or JPEG, up to 5 MB. Only missing or rejected requirements may be submitted again."
         />
         <SaveForm
           revision={db.revision}
@@ -358,7 +358,7 @@ export function Requirements({ id, action }: FeatureProps) {
               undefined,
               revision,
             );
-            setNotice("The file and submission were saved in this browser.");
+            setNotice("Document submitted.");
             router.push(`/dashboard/requirements/submissions/${result}`);
           }}
         >

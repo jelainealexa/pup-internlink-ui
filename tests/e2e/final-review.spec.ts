@@ -256,17 +256,17 @@ test("final H: supported same-account tabs revoke together after a password chan
     .getByRole("button", { name: "Change Password", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
   await other.bringToFront();
   await expect(
-    other.getByRole("heading", { name: "Demonstration sign in" }),
+    other.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
   await other.getByLabel("Email address").fill("student@example.test");
   await other.getByLabel("Password", { exact: false }).fill(auditPassword);
   await other.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(other.locator(".error-message")).toContainText(
-    "Invalid demonstration",
+    "Invalid email or password",
   );
   await other.getByLabel("Password", { exact: false }).fill("Revoked!2026");
   await other.getByRole("button", { name: "Sign in", exact: true }).click();

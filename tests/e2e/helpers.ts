@@ -12,7 +12,7 @@ export async function login(page: Page, email = "coordinator@example.test") {
 export async function logout(page: Page) {
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
 }
 export async function fillStudent(

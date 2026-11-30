@@ -448,17 +448,12 @@ export function Placements({ id, action }: FeatureProps) {
               can confirm completion.
             </p>
           )}
-          <p className="scope-note">
-            Demonstration policy only: scores use a 0–100 example scale, with no
-            invented institutional passing threshold. Completion is a
-            coordinator confirmation after all obligations are met.
-          </p>
           {coordinator && p.status === "Ongoing" && (
             <ActionButton
-              confirm="Confirm demonstration completion? This preserves the placement and its capacity allocation."
+              confirm="Confirm placement completion? This preserves the placement and its capacity allocation."
               action={async () => {
                 await mutate({ type: "placement.complete", id: p.id });
-                setNotice("Placement completed under demonstration policy.");
+                setNotice("Placement completed.");
               }}
             >
               Confirm completion
@@ -470,7 +465,7 @@ export function Placements({ id, action }: FeatureProps) {
           {cert ? (
             <Details
               items={[
-                ["Demonstration certificate number", cert.number],
+                ["Certificate number", cert.number],
                 ["Issue date", cert.issueDate],
                 ["Recorded by", accountName(db, cert.recordedBy)],
               ]}
@@ -484,7 +479,7 @@ export function Placements({ id, action }: FeatureProps) {
           {coordinator && p.status === "Completed" && !cert && (
             <SaveForm
               revision={db.revision}
-              submit="Record demonstration certificate"
+              submit="Record certificate information"
               save={async (data, revision) => {
                 await mutate(
                   {
@@ -497,16 +492,15 @@ export function Placements({ id, action }: FeatureProps) {
                   revision,
                 );
                 setNotice(
-                  "Demonstration certificate information saved; no official certificate was issued.",
+                  "Certificate information saved. No certificate was issued.",
                 );
               }}
             >
               <p>
-                This records synthetic certificate metadata only; it does not
-                issue an official PUP certificate.
+                Record the certificate number and issue date. This form does not issue certificates.
               </p>
               <div className="form-grid">
-                <Field label="Demonstration certificate number" name="number" />
+                <Field label="Certificate number" name="number" />
                 <Field label="Issue date" name="issueDate" type="date" />
               </div>
             </SaveForm>
@@ -578,7 +572,7 @@ export function Placements({ id, action }: FeatureProps) {
     <>
       <PageHeader
         title="Placements"
-        description={`${rows.length} official demonstration assignments · ${year}`}
+        description={`${rows.length} placement assignments · ${year}`}
       />
       <div className="metric-links metric-links--strip">
         {["Ongoing", "Completed", "Terminated"].map((status) => (

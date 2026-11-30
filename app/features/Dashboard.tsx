@@ -21,7 +21,7 @@ import {
   sumHours,
   postingStatus,
 } from "../lib/rules";
-import { useData } from "./shared";
+import { recentActivities, useData } from "./shared";
 
 export function Dashboard() {
   const { db, account, prefs } = useData();
@@ -169,6 +169,7 @@ export function Dashboard() {
   const upcoming = companies
     .filter((company) => partnership(db, company.id) === "Expiring Soon")
     .sort((a, b) => a.moaEnd.localeCompare(b.moaEnd));
+  const activity = recentActivities(db);
   return (
     <>
       <PageHeader
@@ -390,27 +391,31 @@ export function Dashboard() {
           </section>
           <section>
             <h2>Recent activity</h2>
-            <div className="panel panel-flush">
-              <ul className="activity-list">
-                {db.activities.slice(0, 4).map((a) => (
-                  <li key={a.id}>
-                    <span className="activity-dot" aria-hidden="true" />
-                    <div className="activity-body">
-                      <p>{a.message}</p>
-                      <time dateTime={a.at}>
-                        {new Date(a.at).toLocaleString([], {
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
-                      </time>
-                    </div>
-                    <RowLink href={a.href}>Open related record</RowLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {activity.length ? (
+              <div className="panel panel-flush">
+                <ul className="activity-list">
+                  {activity.map((a) => (
+                    <li key={a.id}>
+                      <span className="activity-dot" aria-hidden="true" />
+                      <div className="activity-body">
+                        <p>{a.message}</p>
+                        <time dateTime={a.at}>
+                          {new Date(a.at).toLocaleString([], {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </div>
+                      <RowLink href={a.href}>Open related record</RowLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="dashboard-muted">No recent activity.</p>
+            )}
           </section>
         </aside>
       </div>

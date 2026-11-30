@@ -76,7 +76,7 @@ export function Faculty({ id, action }: FeatureProps) {
             ]}
           />
           <p>
-            New faculty accounts use the public demonstration password.
+            New faculty can change their initial password in Settings.
             Deactivation requires resolving active assignments.
           </p>
         </SaveForm>

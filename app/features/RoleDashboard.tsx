@@ -34,7 +34,7 @@ import {
   studentFor,
   canReviewStudent,
 } from "../lib/rules";
-import { useData } from "./shared";
+import { recentActivities, useData } from "./shared";
 import { StudentJourney } from "./StudentJourney";
 
 export function RoleDashboard() {
@@ -266,21 +266,21 @@ function StaffDashboard() {
       key: "progress",
       href: "/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing",
       count: pendingReports.length,
-      label: "Local progress reminders",
+      label: "Progress reports awaiting review",
     });
   if (prefs.evaluationAlerts)
     reminders.push({
       key: "evaluation",
       href: `/dashboard/evaluations?status=Pending&placementStatus=Ongoing${["Faculty Adviser", "Intern Supervisor"].includes(account.role) ? `&evaluator=${account.id}` : ""}`,
       count: pendingEvals.length,
-      label: "Local evaluation reminders",
+      label: "Pending evaluations",
     });
   if (prefs.requirementAlerts && account.role === "Faculty Adviser")
     reminders.push({
       key: "requirements",
       href: "/dashboard/requirements?view=submissions&status=Pending&attempt=latest",
       count: currentSubs.filter((s) => s.status === "Pending").length,
-      label: "Local requirement reminders",
+      label: "Requirements awaiting review",
     });
   if (prefs.requirementAlerts && account.role === "Student")
     for (const phase of [
@@ -308,7 +308,7 @@ function StaffDashboard() {
       key: "partnership",
       href: `/dashboard/partners/${company.id}`,
       count: partnership(db, company.id) === "Expiring Soon" ? 1 : 0,
-      label: "Local partnership expiration reminder",
+      label: "Partnerships expiring soon",
     });
   /* ---- KPI grouping: pipelines render as connected strips, the rest as tiles ---- */
   const byLabel = (label: string) => metrics.find(([name]) => name === label);
@@ -443,7 +443,7 @@ function StaffDashboard() {
   const assessment = pendingEvals.find(
     (item) => item.evaluatorId === account.id,
   );
-  type Action = [string, string, typeof Users];
+  type Action = [string, string, typeof Users, string?];
   const actions: Action[] = [
     ...(account.role === "Student"
       ? ([
@@ -465,9 +465,10 @@ function StaffDashboard() {
     ...(account.role === "Company Supervisor" && company
       ? ([
           [
-            "Company Profile and Intern Supervisor Management",
+            "Manage company",
             `/dashboard/partners/${company.id}`,
             Building2,
+            "Company profile and intern supervisor management",
           ],
           [
             "Create Internship Posting",
@@ -487,6 +488,7 @@ function StaffDashboard() {
         ] as Action[])
       : []),
   ];
+  const activity = recentActivities(db);
   return (
     <>
       <PageHeader
@@ -547,7 +549,11 @@ function StaffDashboard() {
                   href={item.href}
                   count={item.count}
                   label={item.label}
-                  tone={item.key === "partnership" && item.count > 0 ? "warning" : undefined}
+                  tone={
+                    item.key === "partnership" && item.count > 0
+                      ? "warning"
+                      : undefined
+                  }
                 />
               ))}
           </div>
@@ -615,11 +621,14 @@ function StaffDashboard() {
                 : "Manage records"}
             </h2>
             <ul className="quick-actions">
-              {actions.map(([label, href, Icon]) => (
+              {actions.map(([label, href, Icon, detail]) => (
                 <li key={label}>
                   <Link href={href}>
                     <Icon size={17} aria-hidden="true" />
-                    {label}
+                    <span>
+                      {label}
+                      {detail && <small>{detail}</small>}
+                    </span>
                     <ArrowRight
                       className="qa-go"
                       size={15}
@@ -632,27 +641,31 @@ function StaffDashboard() {
           </section>
           <section>
             <h2>Recent activity</h2>
-            <div className="panel panel-flush">
-              <ul className="activity-list">
-                {db.activities.slice(0, 4).map((a) => (
-                  <li key={a.id}>
-                    <span className="activity-dot" aria-hidden="true" />
-                    <div className="activity-body">
-                      <p>{a.message}</p>
-                      <time dateTime={a.at}>
-                        {new Date(a.at).toLocaleString([], {
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
-                      </time>
-                    </div>
-                    <RowLink href={a.href}>Open related record</RowLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {activity.length ? (
+              <div className="panel panel-flush">
+                <ul className="activity-list">
+                  {activity.map((a) => (
+                    <li key={a.id}>
+                      <span className="activity-dot" aria-hidden="true" />
+                      <div className="activity-body">
+                        <p>{a.message}</p>
+                        <time dateTime={a.at}>
+                          {new Date(a.at).toLocaleString([], {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </div>
+                      <RowLink href={a.href}>Open related record</RowLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="dashboard-muted">No recent activity.</p>
+            )}
           </section>
         </aside>
       </div>

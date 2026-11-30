@@ -145,7 +145,6 @@
 .metric-links--strip {
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: 0;
-  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -154,8 +153,9 @@
 .metric-links--strip > a {
   min-height: 5.25rem;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   box-shadow: none;
+  background: transparent;
 }
 .metric-links--strip > a + a {
   border-left: 1px solid var(--line);
@@ -186,22 +186,24 @@
   display: block;
   border-block: 1px solid var(--line);
 }
-.metric-links--ledger > a,
-.summary-group .metric-links.metric-links--ledger > a {
+.metric-links--ledger > a {
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) 1rem;
   align-items: center;
   min-height: 2.75rem;
   padding: var(--sp-2) var(--sp-3);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   box-shadow: none;
+  background: transparent;
 }
 .metric-links--ledger > a + a {
   border-top: 1px solid var(--line);
 }
-.metric-links--ledger > a:hover {
-  background: var(--primary-tint);
+.metric-links--ledger > a:hover,
+.metric-links--ledger > a:focus-visible {
+  background: var(--row-highlight);
+  box-shadow: none;
 }
 .metric-links--ledger > a strong {
   font-size: var(--fs-lg);
@@ -352,13 +354,10 @@
 }
 .journey-details {
   padding: var(--sp-4);
-  max-width: 38rem;
   border-radius: var(--radius-md);
   background: var(--surface);
 }
-.journey-details:empty {
-  display: none;
-}
+.journey-details .journey-progress-label { gap: var(--sp-1) var(--sp-4); }
 .journey-details progress {
   width: 100%;
   max-width: none;
@@ -593,7 +592,7 @@
   align-items: center;
   gap: var(--sp-3);
   min-height: 2.75rem;
-  padding: 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -608,6 +607,15 @@
 }
 .quick-actions a > svg:first-child {
   color: var(--primary);
+}
+.quick-actions a > svg { flex: none; }
+.quick-actions a > span { min-width: 0; overflow-wrap: anywhere; }
+.quick-actions a small {
+  display: block;
+  margin-top: var(--sp-1);
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+  line-height: var(--lh-snug);
 }
 .quick-actions a .qa-go {
   margin-left: auto;
@@ -966,7 +974,6 @@
   .no-print,
   .saved-notice,
   .scope-note,
-  .workspace-environment,
   .skip-link,
   .feature-header {
     display: none !important;
@@ -1066,9 +1073,9 @@
   font-size: var(--fs-sm);
 }
 .login-page .functional-form {
+  background: transparent;
   border: 0;
-  border-radius: var(--radius-md);
-  padding: var(--sp-3);
+  padding: 0;
   box-shadow: none;
 }
 .login-page .form-actions {

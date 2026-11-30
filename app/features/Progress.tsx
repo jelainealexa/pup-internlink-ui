@@ -489,7 +489,7 @@ export function Progress({ id, action }: FeatureProps) {
     <>
       <PageHeader
         title="Progress monitoring"
-        description="Rendered and supervisor-approved totals remain separate. Demonstration reporting policy: monitoring flags seven calendar days without a report during an ongoing placement."
+        description="Rendered and supervisor-approved totals remain separate. Monitoring flags seven calendar days without a report during an ongoing placement."
       >
         {canSubmit && (
           <>

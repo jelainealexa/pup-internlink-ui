@@ -74,7 +74,7 @@ export function Students({ id, action }: FeatureProps) {
         </Back>
         <PageHeader
           title={student ? "Edit student" : "Add student"}
-          description="Pre-registration creates a pending account. Generate a local invitation from the profile; the student chooses demonstration credentials at activation."
+          description="Pre-registration creates a pending account. Generate an invitation from the profile so the student can activate their account."
         />
         <SaveForm
           revision={db.revision}
@@ -103,7 +103,7 @@ export function Students({ id, action }: FeatureProps) {
               undefined,
               revision,
             );
-            setNotice("Student record saved in this browser.");
+            setNotice("Student record saved.");
             router.push(`/dashboard/students/${result}`);
           }}
         >
@@ -196,7 +196,7 @@ export function Students({ id, action }: FeatureProps) {
       ? "Document checklist is not shared with this role"
       : missingRequirements(db, student.id).length
         ? "Incomplete — approval needed"
-        : "Eligible under demo policy";
+        : "Eligible";
     const currentPlacement = ps.find((p) => p.status === "Ongoing") ?? ps[0];
     const currentHours = currentPlacement
       ? hours(db, currentPlacement.id)
@@ -397,7 +397,7 @@ export function Students({ id, action }: FeatureProps) {
                         <Link
                           href={`/activate?token=${encodeURIComponent(r.id)}&email=${encodeURIComponent(student.email)}`}
                         >
-                          Open demonstration activation link
+                          Open activation link
                         </Link>{" "}
                         · Invitation code: <code>{r.id}</code> · Expires{" "}
                         {r.expiresAt}
