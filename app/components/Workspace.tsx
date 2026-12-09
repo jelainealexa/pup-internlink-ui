@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -28,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useApp } from "./AppProvider";
+import { BrandLogo } from "./BrandLogo";
 import { preferencesOf, roleLabel } from "../lib/rules";
 import {
   ModuleLabelContext,
@@ -47,7 +49,9 @@ function iconFor(label: string, href: string, index: number): LucideIcon {
   if (/\/supervisors\//.test(href)) return UserRound;
   if (/interns=true/.test(href)) return Users;
   if (/^Assigned students$/.test(label)) return Users;
+
   const segment = href.split("?")[0].split("#")[0].split("/")[2];
+
   switch (segment) {
     case "students":
       return GraduationCap;
@@ -83,25 +87,31 @@ export function Workspace({ children }: { children: ReactNode }) {
   const pathname = usePathname(),
     router = useRouter(),
     query = useSearchParams();
+
   const [open, setOpen] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
+    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches
   );
+
   const [logoutError, setLogoutError] = useState("");
   const navigationToggle = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!loading && !error && !account)
       router.replace(
-        `/?next=${encodeURIComponent(pathname + (query.size ? `?${query}` : ""))}`,
+        `/?next=${encodeURIComponent(pathname + (query.size ? `?${query}` : ""))}`
       );
   }, [loading, error, account, pathname, router, query]);
+
   // On small screens the navigation is a drawer: close it after navigating
   // and when Escape is pressed.
   const [lastPath, setLastPath] = useState(pathname);
+
   if (lastPath !== pathname) {
     setLastPath(pathname);
     if (typeof window !== "undefined" && !window.matchMedia(DESKTOP).matches)
       setOpen(false);
   }
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
@@ -114,9 +124,11 @@ export function Workspace({ children }: { children: ReactNode }) {
         navigationToggle.current?.focus();
       }
     };
+
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
   if (loading)
     return (
       <main className="page state-page">
@@ -126,6 +138,7 @@ export function Workspace({ children }: { children: ReactNode }) {
         </p>
       </main>
     );
+
   if (error)
     return (
       <main className="page state-page">
@@ -145,6 +158,7 @@ export function Workspace({ children }: { children: ReactNode }) {
         </section>
       </main>
     );
+
   if (!account || !db)
     return (
       <main className="page state-page">
@@ -154,9 +168,11 @@ export function Workspace({ children }: { children: ReactNode }) {
         </p>
       </main>
     );
+
   const prefs = preferencesOf(db, account.id);
   const studentId = db.students.find((s) => s.accountId === account.id)?.id;
   const profile = db.supervisors.find((s) => s.accountId === account.id);
+
   const entries: string[][] =
     account.role === "Coordinator"
       ? [
@@ -230,29 +246,32 @@ export function Workspace({ children }: { children: ReactNode }) {
           ["Evaluations", "/dashboard/evaluations"],
           ["Settings", "/dashboard/settings"],
         ];
+
   const modules: NavItem[] = entries.map(([label, href], index) => ({
     label,
     href,
     icon: iconFor(label, href, index),
   }));
+
   const navigationGroup = (href: string) =>
     account.role === "Student"
       ? /\/settings([?#]|$)/.test(href)
         ? "Account"
         : /\/(students|requirements|internships|applications)([/?#]|$)/.test(
-              href,
+              href
             )
           ? "Your records"
           : "Internship"
       : /\/(reports|settings)([?#]|$)/.test(href)
         ? "System"
         : /\/(applications|placements|progress|attendance|evaluations)([?#]|$)/.test(
-              href,
+              href
             ) ||
             (account.role === "Intern Supervisor" &&
               href.startsWith("/dashboard/students"))
           ? "Internship operations"
           : "Management";
+
   const isActive = (href: string) => {
     const base = href.split(/[?#]/)[0];
     return (
@@ -260,11 +279,14 @@ export function Workspace({ children }: { children: ReactNode }) {
       (base !== "/dashboard" && pathname.startsWith(base + "/"))
     );
   };
+
   const moduleLabel = moduleLabelFor(pathname);
   const closeOnMobile = () => {
     if (!window.matchMedia(DESKTOP).matches) setOpen(false);
   };
+
   const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
+
   return (
     <div
       className={`workspace ${open ? "navigation-expanded" : "navigation-collapsed"}`}
@@ -273,19 +295,16 @@ export function Workspace({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
+
       <aside
         className={`sidebar-shell ${open ? "sidebar-open" : "sidebar-collapsed"}`}
       >
         <div className="sidebar-brand">
-          <span className="brand-mark" aria-hidden="true">
-            IN
-          </span>
-          <div className="brand-copy">
-            <Link className="brand-title" href="/dashboard">
-              INtrack
-            </Link>
-          </div>
+          <Link href="/dashboard" aria-label="INtrack dashboard">
+            <BrandLogo variant="dark" />
+          </Link>
         </div>
+
         <nav
           className="sidebar-nav"
           id="module-navigation"
@@ -307,6 +326,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                     </span>
                   </>
                 )}
+
               <Link
                 className={`sidebar-link ${isActive(href) ? "sidebar-link-active" : ""}`}
                 aria-current={
@@ -323,6 +343,7 @@ export function Workspace({ children }: { children: ReactNode }) {
           ))}
         </nav>
       </aside>
+
       {open && (
         <div
           className="nav-scrim"
@@ -330,6 +351,7 @@ export function Workspace({ children }: { children: ReactNode }) {
           onClick={() => setOpen(false)}
         />
       )}
+
       <div className="workspace-main">
         <header className="workspace-header">
           <button
@@ -343,17 +365,21 @@ export function Workspace({ children }: { children: ReactNode }) {
           >
             <ToggleIcon size={19} aria-hidden="true" />
           </button>
-          <Link href="/dashboard" className="topbar-brand">
-            <span className="brand-mark" aria-hidden="true">
-              IN
-            </span>
-            INtrack
+
+          <Link
+            href="/dashboard"
+            className="topbar-brand"
+            aria-label="INtrack dashboard"
+          >
+            <BrandLogo variant="dark" />
           </Link>
+
           <div className="topbar-context" aria-label="Current location">
             <span>{roleLabel(account.role)}</span>
             <ChevronRight size={14} aria-hidden="true" />
             <strong>{moduleLabel}</strong>
           </div>
+
           <div className="topbar-spacer" />
           <div className="session-info">
             <span className="avatar" aria-hidden="true">
@@ -375,7 +401,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                   setLogoutError(
                     error instanceof Error
                       ? error.message
-                      : "Could not sign out.",
+                      : "Could not sign out."
                   );
                 }
               }}
@@ -385,6 +411,7 @@ export function Workspace({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+
         <main className="workspace-content" id="main-content">
           {logoutError && (
             <p role="alert" className="error-message prototype-message">
