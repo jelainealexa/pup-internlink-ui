@@ -23,7 +23,7 @@ export async function activateRegisteredStudent(
     .getByRole("button", { name: "Generate Invitation", exact: true })
     .click();
   const link = page.getByRole("link", {
-    name: "Open demonstration activation link",
+    name: "Open activation link",
     exact: true,
   });
   await expect(link).toBeVisible();

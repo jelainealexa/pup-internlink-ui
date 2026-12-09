@@ -5,6 +5,9 @@ import {
   Back,
   Details,
   Field,
+  Filters,
+  Search,
+  useFilters,
   Identity,
   Mono,
   RowLink,
@@ -16,11 +19,12 @@ import {
   text,
 } from "../components/ui";
 import { get, nameOf } from "../lib/rules";
-import { FeatureProps, useData } from "./shared";
+import { FeatureProps, searchMatches, useData } from "./shared";
 
 export function Faculty({ id, action }: FeatureProps) {
   const { db, account, mutate, setNotice } = useData(),
     router = useRouter();
+  const filters = useFilters();
   if (account.role !== "Coordinator")
     return <RecordState title="Access denied" />;
   const faculty = db.faculty.find((f) => f.id === id),
@@ -36,7 +40,9 @@ export function Faculty({ id, action }: FeatureProps) {
         <SaveForm
           revision={db.revision}
           submit="Save Faculty"
-          cancel="/dashboard/faculty"
+          cancel={
+            faculty ? `/dashboard/faculty/${faculty.id}` : "/dashboard/faculty"
+          }
           save={async (data, revision) => {
             const result = await mutate(
               {
@@ -70,7 +76,7 @@ export function Faculty({ id, action }: FeatureProps) {
             ]}
           />
           <p>
-            New faculty accounts use the public demonstration password.
+            New faculty can change their initial password in Settings.
             Deactivation requires resolving active assignments.
           </p>
         </SaveForm>
@@ -91,6 +97,16 @@ export function Faculty({ id, action }: FeatureProps) {
             Edit Faculty Account
           </Link>
         </PageHeader>
+        <nav className="record-links" aria-label="Faculty responsibilities">
+          <a href="#faculty-students">Assigned students</a>
+          <Link href={`/dashboard/placements?adviser=${id}`}>
+            Assigned placements
+          </Link>
+          <Link href={`/dashboard/progress?adviser=${id}`}>
+            Progress monitoring
+          </Link>
+          <a href="#faculty-assignment">Assign a student</a>
+        </nav>
         <Details
           items={[
             ["Email", person.email],
@@ -104,7 +120,7 @@ export function Faculty({ id, action }: FeatureProps) {
             ],
           ]}
         />
-        <h2>Assign a student</h2>
+        <h2 id="faculty-assignment">Assign a student</h2>
         <SaveForm
           revision={db.revision}
           submit="Assign Student"
@@ -134,6 +150,7 @@ export function Faculty({ id, action }: FeatureProps) {
             placements and evaluations are preserved.
           </p>
         </SaveForm>
+        <h2 id="faculty-students">Assigned students</h2>
         <Table
           headers={[
             "Student number",
@@ -154,6 +171,10 @@ export function Faculty({ id, action }: FeatureProps) {
       </>
     );
   }
+  const rows = db.faculty.filter((record) => {
+    const adviser = get(db.accounts, record.accountId);
+    return searchMatches(filters.value("q"), adviser.name, adviser.email);
+  });
   return (
     <>
       <PageHeader
@@ -164,6 +185,9 @@ export function Faculty({ id, action }: FeatureProps) {
           Register Faculty Account
         </Link>
       </PageHeader>
+      <Filters count={rows.length} className="search-toolbar">
+        <Search placeholder="Faculty name or email" />
+      </Filters>
       <Table
         headers={[
           "Faculty Adviser",
@@ -173,9 +197,9 @@ export function Faculty({ id, action }: FeatureProps) {
           "Ongoing placements",
           "Actions",
         ]}
-        hrefs={db.faculty.map((f) => `/dashboard/faculty/${f.id}`)}
+        hrefs={rows.map((f) => `/dashboard/faculty/${f.id}`)}
         numeric={[3, 4]}
-        rows={db.faculty.map((f) => {
+        rows={rows.map((f) => {
           const a = get(db.accounts, f.accountId);
           return [
             <Identity key="who" name={a.name} />,

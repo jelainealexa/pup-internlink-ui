@@ -66,4 +66,39 @@ describe("accessible persisted-operation forms", () => {
       expect(screen.getByRole("status")).toHaveTextContent("Changes saved."),
     );
   });
+  it("uses authentication-specific pending feedback and skips the save banner", async () => {
+    let resolve!: () => void;
+    const save = vi.fn(
+      () =>
+        new Promise<void>((done) => {
+          resolve = done;
+        }),
+    );
+    const { container } = render(
+      <SaveForm
+        authentication
+        submit="Sign in"
+        pendingLabel="Signing in..."
+        save={save}
+      >
+        <Field
+          label="Email address"
+          name="email"
+          value="student@example.test"
+        />
+      </SaveForm>,
+    );
+    const form = container.querySelector("form")!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: "Signing in..." }),
+    ).toBeDisabled();
+    resolve();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled(),
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
 });

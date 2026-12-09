@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowDownUp,
   ArrowUpRight,
   Ban,
   BadgeCheck,
@@ -17,14 +19,17 @@ import {
   PlayCircle,
   RotateCcw,
   SearchX,
+  SlidersHorizontal,
   X,
   XCircle,
 } from "lucide-react";
 import {
+  Children,
   FormEvent,
   MouseEvent,
   ReactNode,
   createContext,
+  isValidElement,
   useContext,
   useEffect,
   useId,
@@ -107,6 +112,7 @@ export function Field({
   hint,
   children,
   onChange,
+  autoComplete,
 }: {
   label: string;
   name: string;
@@ -121,6 +127,7 @@ export function Field({
   hint?: string;
   children?: ReactNode;
   onChange?: (value: string) => void;
+  autoComplete?: string;
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -163,6 +170,7 @@ export function Field({
             name={name}
             defaultValue={value}
             type={type}
+            autoComplete={autoComplete}
             required={required}
             readOnly={readOnly}
             onChange={(e) => onChange?.(e.target.value)}
@@ -184,6 +192,11 @@ export function SaveForm({
   submit = "Save",
   success,
   revision,
+  destructive = false,
+  authentication = false,
+  pendingLabel = "Saving…",
+  footer,
+  unavailable = false,
 }: {
   children: ReactNode;
   save: (data: FormData, expectedRevision?: number) => Promise<void>;
@@ -191,6 +204,11 @@ export function SaveForm({
   submit?: string;
   success?: string;
   revision?: number;
+  destructive?: boolean;
+  authentication?: boolean;
+  pendingLabel?: string;
+  footer?: ReactNode;
+  unavailable?: boolean;
 }) {
   const [pending, setPending] = useState(false),
     [error, setError] = useState(""),
@@ -199,9 +217,10 @@ export function SaveForm({
   const formRevision = useRef(revision);
   const [reloadOffered, setReloadOffered] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
+  const feedbackId = useId();
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (locked.current) return;
+    if (locked.current || unavailable) return;
     locked.current = true;
     setPending(true);
     setError("");
@@ -211,7 +230,7 @@ export function SaveForm({
     try {
       await save(data, formRevision.current);
       if (formRevision.current !== undefined) formRevision.current++;
-      setDone(success ?? "Changes saved.");
+      if (!authentication) setDone(success ?? "Changes saved.");
     } catch (e) {
       setReloadOffered(e instanceof AppError && e.code === "CONFLICT");
       setError(
@@ -228,14 +247,15 @@ export function SaveForm({
     if (error) feedback.current?.focus();
   }, [error]);
   return (
-    <form onSubmit={onSubmit} className="functional-form" aria-busy={pending}>
+    <form onSubmit={onSubmit} className="functional-form" aria-busy={pending} aria-describedby={error ? feedbackId : undefined}>
       {children}
       {error && (
         <div
-          className="prototype-message error-message"
+          className={`prototype-message error-message${authentication ? " auth-feedback" : ""}`}
           role="alert"
           tabIndex={-1}
           ref={feedback}
+          id={feedbackId}
         >
           <AlertTriangle size={18} aria-hidden="true" />
           <div>{error}</div>
@@ -269,11 +289,12 @@ export function SaveForm({
             Cancel
           </Link>
         )}
-        <button type="submit" disabled={pending} className="primary-action">
+        <button type="submit" disabled={pending || unavailable} className={destructive ? "danger-action" : "primary-action"}>
           {pending && <Loader2 size={16} className="spin" aria-hidden="true" />}
-          {pending ? "Saving…" : submit}
+          {pending ? pendingLabel : submit}
         </button>
       </div>
+      {footer}
     </form>
   );
 }
@@ -282,17 +303,17 @@ export const text = (data: FormData, key: string) =>
 export const number = (data: FormData, key: string) => Number(text(data, key));
 export const options = (values: string[]) =>
   [...new Set(values)].map((value) => ({ value, label: value }));
-type Tone = "success" | "warning" | "danger" | "info" | "neutral";
+type Tone = "success" | "warning" | "danger" | "info" | "review" | "neutral";
 const TONES: [RegExp, Tone][] = [
   [
-    /^(rejected|terminated|expired|deactivated|inactive|revoked|failed)/i,
+    /^(rejected|terminated|expired|deactivated|inactive|revoked|blocked|failed)/i,
     "danger",
   ],
   [
-    /^(pending|expiring|awaiting|delayed|missing|incomplete|draft|needs)/i,
+    /^(expiring|delayed|overdue|missing|incomplete|needs)/i,
     "warning",
   ],
-  [/^(ongoing|applying|in progress|submitted|open)/i, "info"],
+  [/^(ongoing|applying|in progress|submitted|open|under review)/i, "info"],
   [
     /^(accepted|approved|active|completed|eligible|complete|reporting|available|verified|yes)/i,
     "success",
@@ -300,7 +321,7 @@ const TONES: [RegExp, Tone][] = [
 ];
 export function toneOf(label: string): Tone {
   const value = label.trim();
-  if (/^pending activation/i.test(value)) return "warning";
+  if (/^(pending|awaiting|under review)/i.test(value)) return "review";
   if (/^not yet|^no\b|^none/i.test(value)) return "neutral";
   return TONES.find(([pattern]) => pattern.test(value))?.[1] ?? "neutral";
 }
@@ -309,6 +330,7 @@ const TONE_ICON: Record<Tone, typeof CheckCircle2> = {
   warning: Clock,
   danger: XCircle,
   info: PlayCircle,
+  review: Clock,
   neutral: CircleDashed,
 };
 export function Status({
@@ -320,6 +342,8 @@ export function Status({
 }) {
   const label = typeof children === "string" ? children : "";
   const resolved = tone ?? (label ? toneOf(label) : "neutral");
+  const emphasis = /^(terminated|expired|deactivated|inactive|revoked|blocked|overdue|failed)/i.test(label);
+  const treatment = emphasis ? " status-emphasis" : label === "Active" ? " status-quiet" : "";
   const Icon = /^completed/i.test(label)
     ? BadgeCheck
     : /^(terminated|deactivated|inactive)/i.test(label)
@@ -328,7 +352,7 @@ export function Status({
         ? AlertTriangle
         : TONE_ICON[resolved];
   return (
-    <span className={`record-status-pill tone-${resolved}`}>
+    <span className={`record-status-pill tone-${resolved}${treatment}`}>
       <Icon size={13} strokeWidth={2.25} aria-hidden="true" />
       {children}
     </span>
@@ -472,6 +496,7 @@ export function Table({
   numeric = [],
   tones,
   empty,
+  sortColumns,
 }: {
   headers: string[];
   rows: ReactNode[][];
@@ -483,8 +508,21 @@ export function Table({
   /** Optional per-row emphasis ("warning" | "danger" | "info") shown as a leading rule. */
   tones?: (string | undefined)[];
   empty?: ReactNode;
+  sortColumns?: Record<number, { selected: boolean; direction: "ascending" | "descending"; onSelect: () => void }>;
 }) {
   const router = useRouter();
+  const scrollRegion = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const region = scrollRegion.current;
+    const table = region?.querySelector("table");
+    if (!region || !table || typeof ResizeObserver === "undefined") return;
+    const measure = () => setScrollable(region.scrollWidth > region.clientWidth + 1);
+    const observer = new ResizeObserver(measure);
+    observer.observe(region);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, [rows.length]);
   const open = (event: MouseEvent<HTMLTableRowElement>, href?: string) => {
     if (!href || event.defaultPrevented) return;
     if (window.getSelection()?.toString()) return;
@@ -496,7 +534,7 @@ export function Table({
     else router.push(href);
   };
   return rows.length ? (
-    <div className="table-shell">
+    <div className="table-shell" ref={scrollRegion} tabIndex={scrollable ? 0 : undefined} role={scrollable ? "region" : undefined} aria-label={scrollable ? caption ?? "Scrollable records table" : undefined}>
       <table>
         {caption && <caption>{caption}</caption>}
         <thead>
@@ -504,6 +542,8 @@ export function Table({
             {headers.map((h, i) => (
               <th
                 scope="col"
+                aria-label={sortColumns?.[i] ? h : undefined}
+                aria-sort={sortColumns?.[i]?.selected ? sortColumns[i].direction : undefined}
                 key={i}
                 className={
                   numeric.includes(i)
@@ -513,7 +553,12 @@ export function Table({
                       : undefined
                 }
               >
-                {h || "Actions"}
+                {sortColumns?.[i] ? (
+                  <button type="button" className="table-sort" onClick={sortColumns[i].onSelect} aria-label={`Sort by ${h}`}>
+                    {h}
+                    {sortColumns[i].selected ? <ArrowDown size={14} className={sortColumns[i].direction === "ascending" ? "sort-ascending" : undefined} aria-hidden="true" /> : <ArrowDownUp size={14} aria-hidden="true" />}
+                  </button>
+                ) : h || "Actions"}
               </th>
             ))}
           </tr>
@@ -569,7 +614,9 @@ export function Details({ items }: { items: [string, ReactNode][] }) {
 }
 export function RecordState({
   title = "Record not found",
-  message = "This record does not exist or is outside your demonstration account's access.",
+  message = title === "Access denied"
+    ? "Your role does not have access to this action."
+    : "This record is missing or unavailable to your account.",
   back = "/dashboard",
 }: {
   title?: string;
@@ -602,34 +649,69 @@ export function useFilters() {
       );
       window.dispatchEvent(new Event("internlink-filter-change"));
     },
-    reset: () => {
-      window.history.replaceState(null, "", window.location.pathname);
+    reset: (retain: readonly string[] = []) => {
+      const params = new URLSearchParams(window.location.search);
+      for (const key of [...params.keys()]) if (!retain.includes(key)) params.delete(key);
+      window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}`);
       window.dispatchEvent(new Event("internlink-filter-change"));
     },
   };
 }
-export function Filters({ children }: { children: ReactNode }) {
+export function Filters({ children, count, retainOnReset, className }: {
+  children: ReactNode;
+  count?: number;
+  retainOnReset?: readonly string[];
+  className?: string;
+}) {
   const filters = useFilters();
-  const active = [...filters.params.entries()].filter(
-    ([key, value]) => value && !["view", "year"].includes(key),
-  ).length;
+  const controls = Children.toArray(children);
+  const secondary = controls.filter((child) => isValidElement<{ secondary?: boolean }>(child) && child.type === Filter && child.props.secondary);
+  const main = controls.filter((child) => !secondary.includes(child));
+  const fields = controls.filter((child) => isValidElement<FilterProps>(child) && child.type === Filter);
+  const active = [...filters.params.entries()].filter(([key, value]) => value && !["view", "year"].includes(key));
+  const filterLabel = (key: string, value: string) => {
+    const field = fields.find((child) => isValidElement<FilterProps>(child) && child.props.name === key);
+    if (isValidElement<FilterProps>(field)) return `${field.props.label}: ${field.props.choices.find((choice) => choice.value === value)?.label ?? value}`;
+    if (key === "q") return `Search: ${value}`;
+    if (key === "interns" && value === "true") return "My interns";
+    return `${key.replace(/([A-Z])/g, " $1")}: ${value}`;
+  };
   return (
-    <section className="filter-panel" aria-label="Record filters">
-      <div className="filter-grid">{children}</div>
+    <section className={className ? `filter-panel ${className}` : "filter-panel"} aria-label="Record filters">
+      <div className={secondary.length ? "filter-grid filter-grid--toolbar" : "filter-grid"}>{main}</div>
+      {secondary.length > 0 && (
+        <details className="filter-disclosure">
+          <summary><SlidersHorizontal size={16} aria-hidden="true" /> More filters</summary>
+          <div className="filter-grid">{secondary}</div>
+        </details>
+      )}
       <div className="filter-footer">
-        <span className="filter-state" data-active={active > 0}>
-          {active > 0
-            ? `${active} filter${active === 1 ? "" : "s"} applied`
+        <span className="filter-state" data-active={active.length > 0} role={count !== undefined ? "status" : undefined}>
+          {count !== undefined ? `${count} ${count === 1 ? "result" : "results"}` : active.length > 0
+            ? `${active.length} filter${active.length === 1 ? "" : "s"} applied`
             : "Showing all records"}
         </span>
         <button
           className="secondary-action btn-sm"
           type="button"
-          onClick={filters.reset}
+          disabled={active.length === 0}
+          onClick={() => filters.reset(retainOnReset)}
         >
           Reset filters
         </button>
       </div>
+      {active.length > 0 && (
+        <ul className="active-filters" aria-label="Active filters">
+          {active.map(([key, value]) => {
+            const label = filterLabel(key, value);
+            return <li key={key}><button className="filter-chip" type="button" aria-label={`Remove ${label}`} onClick={(event) => {
+              const panel = event.currentTarget.closest("section");
+              panel?.querySelector<HTMLElement>(active.length === 1 ? ".filter-grid input, .filter-grid select" : ".filter-footer button")?.focus();
+              filters.set(key, "");
+            }}>{label}<X size={14} aria-hidden="true" /></button></li>;
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -674,15 +756,14 @@ export function Search({
     </div>
   );
 }
-export function Filter({
-  name,
-  label,
-  choices,
-}: {
+type FilterProps = {
   name: string;
   label: string;
   choices: { value: string; label: string }[];
-}) {
+  secondary?: boolean;
+};
+
+export function Filter({ name, label, choices }: FilterProps) {
   const filters = useFilters(),
     id = useId();
   return (
@@ -864,7 +945,7 @@ export function MetricLink({
   href: string;
   count: number | string;
   label: string;
-  tone?: "urgent" | "quiet";
+  tone?: "urgent" | "quiet" | "warning";
 }) {
   const zero = Number(count) === 0;
   return (

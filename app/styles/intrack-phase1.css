@@ -1,0 +1,533 @@
+﻿/* Atmospheric surfaces and their scoped compositions. */
+@media screen {
+  .workspace {
+    isolation: isolate;
+  }
+  .workspace-atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--ambient-mesh);
+    background-repeat: no-repeat;
+  }
+  .workspace-atmosphere::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--grain-image);
+    opacity: var(--ambient-grain-opacity);
+    mix-blend-mode: soft-light;
+  }
+  body:has(.login-page:not(.login-page--studio)) {
+    background-color: var(--canvas);
+    background-image: var(--ambient-mesh);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+
+  .signature-surface {
+    position: relative;
+    isolation: isolate;
+    background: var(--feature-mesh);
+    overflow: clip;
+    border-color: var(--edge-light);
+    box-shadow: var(--glass-shadow);
+  }
+  .signature-surface::before,
+  .signature-surface::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  .signature-surface::before {
+    inset: 0;
+    z-index: -1;
+    background-image: var(--grain-image);
+    opacity: var(--grain-opacity);
+    mix-blend-mode: overlay;
+  }
+  .signature-surface::after {
+    z-index: -2;
+    width: clamp(22rem, 63vw, 62rem);
+    aspect-ratio: 1.15;
+    inset: auto -7% 9% auto;
+    border: 1px solid var(--bloom-arc);
+    border-radius: 48%;
+    box-shadow:
+      0 0 12px var(--bloom-glow),
+      0 0 68px var(--bloom-glow),
+      inset 0 0 42px var(--bloom-inner-glow);
+    transform: rotate(-25deg);
+  }
+
+  .sidebar-shell,
+  .workspace-header,
+  .login-page .prototype-box,
+  .journey-details,
+  .program-hero-metrics,
+  .functional-dialog,
+  .coordinator-queue,
+  .settings-nav {
+    background: var(--surface);
+    border-color: var(--glass-line);
+    box-shadow: var(--glass-shadow);
+  }
+  .sidebar-shell {
+    background: var(--rail-bg);
+  }
+  .sidebar-link-active,
+  .sidebar-link-active:hover {
+    background: var(--selection-fill);
+    border-color: var(--primary-edge);
+    box-shadow: inset 0 1px var(--inner-light);
+  }
+  .sidebar-link-active::before {
+    box-shadow: 0 0 12px var(--bloom-glow);
+  }
+  .sidebar-link:not(.sidebar-link-active):hover {
+    background: var(--row-highlight);
+  }
+  .sidebar-link {
+    column-gap: var(--sp-2);
+  }
+
+  .panel,
+  .functional-form:not(:where(.login-page *)),
+  .table-shell,
+  .filter-panel,
+  .workflow-overview,
+  .demo-accounts {
+    background-color: var(--surface);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .login-page .prototype-box,
+    .journey-details,
+    .program-hero-metrics,
+    .functional-dialog,
+    .coordinator-queue,
+    .settings-nav {
+      background: var(--glass-sheen), var(--glass-fill);
+      backdrop-filter: blur(var(--glass-blur));
+    }
+    .workspace-header,
+    .sidebar-shell {
+      background: var(--glass-sheen), var(--smoke-fill);
+      backdrop-filter: blur(var(--glass-blur));
+    }
+    .panel,
+    .functional-form:not(:where(.login-page *)),
+    .table-shell,
+    .filter-panel,
+    .workflow-overview,
+    .demo-accounts {
+      background: var(--glass-sheen), var(--smoke-fill);
+      backdrop-filter: blur(var(--glass-blur));
+      box-shadow: var(--glass-shadow);
+    }
+    .table-shell thead th {
+      background: var(--table-heading);
+    }
+  }
+  .table-shell::before, .workspace-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--grain-image);
+    opacity: var(--glass-grain-opacity);
+    pointer-events: none;
+  }
+
+  .primary-action,
+  .quick-actions a.is-primary,
+  .primary-action:hover,
+  .quick-actions a.is-primary:hover {
+    background: var(--primary-glass);
+    border-color: var(--primary-edge);
+    color: var(--primary-glass-ink);
+    box-shadow: var(--primary-glow);
+  }
+  .primary-action:hover:not(:disabled),
+  .quick-actions a.is-primary:hover {
+    background: var(--primary-glass-hover);
+  }
+  .primary-action:active:not(:disabled),
+  .quick-actions a.is-primary:active {
+    background: var(--primary-hover);
+    box-shadow: inset 0 2px 8px var(--canvas);
+  }
+  .primary-action:disabled {
+    box-shadow: none;
+  }
+  .accent-action {
+    background: var(--secondary-glass);
+    box-shadow: var(--secondary-glow);
+  }
+  .accent-action:hover {
+    background: var(--secondary-glass-hover);
+  }
+  .accent-action:active {
+    background: var(--accent);
+    box-shadow: none;
+  }
+  .quick-actions a.is-primary > svg:first-child,
+  .quick-actions a.is-primary .qa-go {
+    color: var(--primary-glass-ink);
+  }
+  .secondary-action {
+    background: var(--glass-sheen), var(--glass-fill);
+    border-color: var(--control-border);
+    box-shadow: inset 0 1px var(--inner-light);
+  }
+  .row-action {
+    background: var(--smoke-fill);
+  }
+  .program-hero progress, .profile-overview progress {
+    box-shadow: var(--progress-glow);
+    max-width: 24rem;
+  }
+  .table-shell progress {
+    height: 4px;
+  }
+
+  .record-status-pill:not(.status-emphasis) {
+    border-color: transparent;
+    background: transparent;
+    padding-inline: 0;
+  }
+  .record-status-pill.status-quiet {
+    color: var(--text-muted);
+  }
+  .metric-card.metric-warning .metric-go {
+    color: var(--warning);
+  }
+
+  .table-shell thead th {
+    border-bottom-color: var(--table-divider);
+  }
+  .table-shell tbody td {
+    border-bottom-color: var(--table-divider);
+  }
+  .table-shell tbody tr[data-href]:hover,
+  .table-shell tbody tr[data-href]:focus-within {
+    background: var(--row-highlight);
+  }
+  .cell-identity .cell-stack > span:has(.directory-identity) {
+    white-space: normal;
+  }
+  .directory-identity {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .directory-identity > :last-child {
+    display: block;
+    color: var(--text-subtle);
+    font-size: var(--fs-xs);
+  }
+
+  .program-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    padding: clamp(1.25rem, 3.5vw, 3rem);
+    border: 1px solid var(--edge-light);
+    border-radius: var(--radius-lg);
+  }
+  .program-hero h2 {
+    margin: 0;
+  }
+  .program-percentage {
+    display: block;
+    font: var(--weight-semibold) clamp(3rem, 5vw, 5rem)/1.12 var(--font-display);
+    letter-spacing: var(--tracking-title);
+  }
+  .program-hero p {
+    color: var(--text-muted);
+    margin: var(--sp-2) 0 var(--sp-3);
+  }
+  .program-hero progress {
+    width: min(100%, 24rem);
+  }
+  .program-hero-metrics,
+  .coordinator-queue {
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius-lg);
+  }
+  .attention-summary.coordinator-queue {
+    padding: var(--sp-4);
+    margin-bottom: 0 !important;
+  }
+  .coordinator-queue .metric-links {
+    margin: 0;
+  }
+
+  .login-page--studio {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: clamp(2rem, 9vw, 10rem);
+    align-items: center;
+    width: 100%;
+    min-height: 100svh;
+    padding: clamp(1.5rem, 7vw, 7rem);
+  }
+  .login-page--studio::after {
+    inset: auto auto -36% -26%;
+    width: clamp(42rem, 99vw, 105rem);
+    border-width: 2px;
+    transform: rotate(-39deg);
+  }
+  .login-identity h1 {
+    margin: var(--sp-5) 0 var(--sp-2);
+    font-size: clamp(3rem, 7.8vw, 8rem);
+    line-height: 1;
+    letter-spacing: -0.065em;
+  }
+  .login-identity p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: clamp(1rem, 1.6vw, 1.4rem);
+  }
+  .login-access {
+    min-width: 0;
+  }
+  .login-page .prototype-box {
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+  }
+  .login-page .functional-form input {
+    background: var(--smoke-fill);
+  }
+  .login-page .functional-form input:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: var(--text);
+    box-shadow: inset 0 0 0 100vmax var(--surface-muted);
+    caret-color: var(--text);
+  }
+  .login-page--studio .form-actions > .primary-action {
+    width: 100%;
+    white-space: nowrap;
+  }
+  .auth-recovery,
+  .auth-secondary {
+    font-size: var(--fs-sm);
+  }
+  .auth-recovery {
+    margin: var(--sp-2) 0 0;
+    text-align: end;
+  }
+  .auth-secondary {
+    margin: var(--sp-4) 0 0;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .login-page .auth-feedback {
+    position: fixed;
+    z-index: 2;
+    inset: auto var(--sp-4) max(var(--sp-4), env(safe-area-inset-bottom)) auto;
+    width: min(calc(100% - 2 * var(--sp-4)), 28rem);
+    margin: 0;
+    color: var(--danger-text);
+    box-shadow: var(--shadow-lg);
+  }
+  .login-page--studio .demo-account-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .demo-account {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr) auto;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    min-height: 38px;
+    padding-block: 3px;
+    border-top: 1px solid var(--line);
+  }
+  .demo-account strong {
+    font-weight: var(--weight-semibold);
+  }
+  .demo-account-email,
+  .demo-account-password {
+    color: var(--text-muted);
+  }
+  .demo-account-password {
+    margin: 0 0 var(--sp-2);
+  }
+  .demo-account .secondary-action {
+    min-height: 28px;
+    padding: var(--sp-1) var(--sp-2);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  @media (max-width: 480px) {
+    .demo-account {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .demo-account-email {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .demo-account .secondary-action {
+      grid-area: 1 / 2;
+    }
+  }
+  .login-page--studio .record-links {
+    margin-bottom: 0;
+  }
+  .login-page--studio .demo-accounts {
+    margin: var(--sp-4) 0;
+    padding: var(--sp-2) var(--sp-3);
+    overflow-wrap: anywhere;
+  }
+
+  .settings-layout {
+    display: grid;
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 47rem);
+    align-items: start;
+    gap: var(--sp-6);
+  }
+  .settings-nav {
+    position: sticky;
+    top: calc(var(--topbar-height) + var(--sp-4));
+    display: grid;
+    gap: var(--sp-2);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius-lg);
+    padding: var(--sp-3);
+    margin: 0;
+  }
+  .settings-content {
+    min-width: 0;
+  }
+  .settings-credentials {
+    max-width: 39rem;
+  }
+  .settings-content > section {
+    margin-bottom: var(--sp-8);
+    scroll-margin-top: calc(var(--topbar-height) + var(--sp-5));
+  }
+  .settings-account .record-list {
+    display: block;
+    background: var(--surface);
+  }
+  .settings-account .record-list > div {
+    grid-template-columns: minmax(6.5rem, 0.45fr) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--sp-3);
+  }
+  .settings-account .record-list > div + div {
+    border-top: 1px solid var(--line);
+  }
+  .settings-content .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-content .form-grid > * {
+    grid-column: 1 / -1;
+  }
+  .search-toolbar {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    padding: var(--sp-3);
+  }
+  .search-toolbar > .filter-grid {
+    flex: 1 1 15rem;
+    max-width: 23rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-toolbar > .filter-grid > .field:first-child {
+    grid-column: auto;
+  }
+  .search-toolbar .filter-footer {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .search-toolbar .active-filters {
+    flex-basis: 100%;
+  }
+  @media (min-width: 760px) {
+    .progress-filters > .filter-grid {
+      grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    }
+    .progress-filters > .filter-grid > .field:first-child {
+      grid-column: auto;
+    }
+  }
+
+  @media (min-width: 1180px) {
+    .directory-filters > .filter-grid {
+      grid-template-columns: minmax(0, 1.55fr) repeat(4, minmax(0, 1fr));
+    }
+    .directory-filters > .filter-grid > .field:first-child {
+      grid-column: auto;
+    }
+  }
+
+  @media (max-width: 850px) {
+    .login-page--studio {
+      grid-template-columns: minmax(0, 34rem);
+      justify-content: center;
+    }
+    .login-page--studio::after {
+      inset: -21rem -19rem auto auto;
+    }
+  }
+  @media (max-width: 670px) {
+    .workspace-header {
+      gap: var(--sp-2);
+    }
+    .session-info button {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .program-hero,
+    .settings-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .settings-nav {
+      position: static;
+      display: flex;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .workspace,
+    body:has(.login-page:not(.login-page--studio)),
+    .signature-surface,
+    .workspace-header,
+    .sidebar-shell,
+    .login-page .prototype-box,
+    .journey-details,
+    .program-hero-metrics,
+    .functional-dialog,
+    .coordinator-queue,
+    .settings-nav,
+    .panel,
+    .functional-form:not(:where(.login-page *)),
+    .table-shell,
+    .filter-panel,
+    .workflow-overview,
+    .demo-accounts,
+    .secondary-action,
+    .row-action {
+      background: var(--surface);
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    .signature-surface::before,
+    .signature-surface::after,
+    .table-shell::before,
+    .workspace-header::before,
+    .workspace-atmosphere {
+      display: none;
+    }
+    .table-shell thead th { background: var(--surface-muted); }
+    .login-page .functional-form input { background: var(--surface); }
+    .functional-dialog::backdrop {
+      backdrop-filter: none;
+    }
+  }
+}

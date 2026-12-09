@@ -71,7 +71,7 @@ export async function auditLogin(
 export async function auditLogout(page: Page) {
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
 }
 export async function auditConfirm(page: Page) {

@@ -1,5 +1,19 @@
 # Known issues and final operating limits
 
+The Neon Bloom five-role lifecycle exceeded the combined browser run's timeout and passed in isolation on the final build. [Neon Bloom verification](INTRACK_DESIGN.md#neon-bloom)
+
+Both browser lifecycle scenarios passed in Phase 5, including the previously intermittent independent fractional run. Earlier findings remain attributed to their tested builds. Full accessibility conformance and production backend readiness remain open. [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement)
+
+Phase 4 passed the five-role interface-update lifecycle. The distinct independent fractional lifecycle remains outside the current targeted browser run. [Phase 4 evidence](INTRACK_DESIGN.md#phase-4-cross-role-workflows)
+
+Comprehensive five-role lifecycle verification remains deferred after Phase 3. [Phase 3 verification scope](INTRACK_DESIGN.md#phase-3-supporting-modules)
+
+The Phase 2 five-role browser scenario reached completion before a placement status label assertion failed. The label was restored and verified by a focused browser test. See [Phase 2 verification](INTRACK_DESIGN.md#phase-2-workflow-screens) for the scope of the final checks.
+
+The intermittent independent browser lifecycle test remains open from the [Phase 1 foundation run](INTRACK_PHASE1_FOUNDATION.md). The continuation used targeted browser coverage.
+
+See the [INtrack Phase 1 milestone record](INTRACK_PHASE1_FOUNDATION.md) for current visual verification and pending review.
+
 Final tested candidate 59a5a5f on frontend/interface-update. All 6 new medium findings Fixed with targeted and final 130 native/49 browser/production evidence; no known unresolved reproduced defect prevents a mandatory workflow. Original 16 remain VERIFIED FIXED at their tested boundaries. This does not establish exhaustive defect absence. FINAL_RELEASE_REVIEW discloses that the same session authored implementation/repairs: fresh-context/personnel independence UNVERIFIED.
 
 | Item | Classification | Limit / receiving-team action |

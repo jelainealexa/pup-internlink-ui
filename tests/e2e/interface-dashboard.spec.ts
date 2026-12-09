@@ -6,6 +6,25 @@ import {
   auditDay,
 } from "./audit-helpers";
 
+test("student journey reflects ongoing, completed, accepted, and pending records", async ({ page }) => {
+  test.setTimeout(180000);
+  for (const [email, stage] of [
+    ["student@example.test", "Internship"],
+    ["student2@example.test", "Completion"],
+    ["student4@example.test", "Placement"],
+    ["student5@example.test", "Application"],
+  ]) {
+    await auditLogin(page, email);
+    const journey = page.getByRole("region", { name: "Your internship journey" });
+    await expect(journey.locator('[aria-current="step"]')).toContainText(stage);
+    if (stage === "Internship") {
+      await expect(journey.getByRole("progressbar", { name: "Approved internship hours" })).toBeVisible();
+      await expect(journey.getByRole("link", { name: "Open attendance" })).toHaveAttribute("href", "/dashboard/attendance?placement=PL-001");
+    }
+    await auditLogout(page);
+  }
+});
+
 test("updated portal metrics derive from company and assignment records, and phase tabs support keyboard", async ({
   page,
 }) => {

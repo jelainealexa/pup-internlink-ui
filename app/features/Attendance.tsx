@@ -8,6 +8,7 @@ import {
   Filter,
   Filters,
   PageHeader,
+  Status,
   RecordState,
   SaveForm,
   Table,
@@ -15,7 +16,14 @@ import {
   text,
   useFilters,
 } from "../components/ui";
-import { get, nameOf, studentFor, sumHours, reviewState } from "../lib/rules";
+import {
+  hours,
+  get,
+  nameOf,
+  studentFor,
+  sumHours,
+  reviewState,
+} from "../lib/rules";
 import { FeatureProps, useData } from "./shared";
 
 export function Attendance({ action }: FeatureProps) {
@@ -24,20 +32,24 @@ export function Attendance({ action }: FeatureProps) {
     router = useRouter();
   const own = ["Student", "Coordinator"].includes(account.role),
     placements = db.placements.filter((p) => p.status === "Ongoing");
+  const placementFilter = filters.value("placement");
+  const attendanceHref = placementFilter
+    ? `/dashboard/attendance?placement=${encodeURIComponent(placementFilter)}`
+    : "/dashboard/attendance";
   if (action === "create") {
     if (!own) return <RecordState title="Access denied" />;
     if (!placements.length) return <RecordState title="No ongoing placement" />;
     return (
       <>
-        <Back href="/dashboard/attendance">Daily attendance</Back>
+        <Back href={attendanceHref}>Daily attendance</Back>
         <PageHeader
           title="Record Daily Attendance"
-          description="One record per placement/date; positive hours up to12, within placement dates and not in the future. Attendance hours await linked weekly report approval."
+          description="One record per placement/date; positive hours up to 12, within placement dates and not in the future. Attendance hours await linked weekly report approval."
         />
         <SaveForm
           revision={db.revision}
           submit="Save Attendance"
-          cancel="/dashboard/attendance"
+          cancel={attendanceHref}
           save={async (data, revision) => {
             const placementId = text(data, "placementId");
             await mutate(
@@ -55,34 +67,36 @@ export function Attendance({ action }: FeatureProps) {
             router.push(`/dashboard/attendance?placement=${placementId}`);
           }}
         >
-          <Field
-            label="Placement"
-            name="placementId"
-            value={filters.value("placement")}
-            options={placements.map((p) => ({
-              value: p.id,
-              label: `${p.id} / ${nameOf(studentFor(db, p))}`,
-            }))}
-          />
-          <Field
-            label="Attendance date"
-            name="date"
-            type="date"
-            max={new Date().toISOString().slice(0, 10)}
-          />
-          <Field
-            label="Attendance hours"
-            name="hours"
-            type="number"
-            min={0}
-            max={12}
-            step="any"
-          />
-          <Field
-            label="Attendance activities"
-            name="activity"
-            type="textarea"
-          />
+          <div className="form-grid">
+            <Field
+              label="Placement"
+              name="placementId"
+              value={filters.value("placement")}
+              options={placements.map((p) => ({
+                value: p.id,
+                label: `${p.id} / ${nameOf(studentFor(db, p))}`,
+              }))}
+            />
+            <Field
+              label="Attendance date"
+              name="date"
+              type="date"
+              max={new Date().toISOString().slice(0, 10)}
+            />
+            <Field
+              label="Attendance hours"
+              name="hours"
+              type="number"
+              min={0}
+              max={12}
+              step="any"
+            />
+            <Field
+              label="Attendance activities"
+              name="activity"
+              type="textarea"
+            />
+          </div>
         </SaveForm>
       </>
     );
@@ -94,6 +108,25 @@ export function Attendance({ action }: FeatureProps) {
         a.placementId === filters.value("placement"),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
+  const selectedPlacement = db.placements.find(
+    (p) => p.id === filters.value("placement"),
+  );
+  const placementHours = selectedPlacement
+    ? hours(db, selectedPlacement.id)
+    : undefined;
+  const approvedAttendance = sumHours(
+    entries
+      .filter(
+        (entry) =>
+          entry.reportId &&
+          db.reports.some(
+            (report) =>
+              report.id === entry.reportId &&
+              reviewState(report.status) === "Approved",
+          ),
+      )
+      .map((entry) => entry.hours),
+  );
   return (
     <>
       <PageHeader
@@ -116,7 +149,29 @@ export function Attendance({ action }: FeatureProps) {
           </>
         )}
       </PageHeader>
-      <Filters>
+      <section
+        className="workflow-overview"
+        aria-labelledby="attendance-totals"
+      >
+        <h2 id="attendance-totals">Attendance totals</h2>
+        <dl className="stat-row">
+          <div>
+            <dt>Logged attendance hours</dt>
+            <dd>{sumHours(entries.map((entry) => entry.hours))}</dd>
+          </div>
+          <div>
+            <dt>Approved attendance hours</dt>
+            <dd>{approvedAttendance}</dd>
+          </div>
+          {placementHours && (
+            <div>
+              <dt>Approved hours remaining for placement</dt>
+              <dd>{placementHours.remaining}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
+      <Filters count={entries.length}>
         <Filter
           name="placement"
           label="Placement"
@@ -127,6 +182,7 @@ export function Attendance({ action }: FeatureProps) {
         />
       </Filters>
       <Table
+        numeric={[3]}
         headers={[
           "Date",
           "Student",
@@ -145,7 +201,9 @@ export function Attendance({ action }: FeatureProps) {
             a.placementId,
             a.hours,
             a.activity,
-            r ? reviewState(r.status) : "Not submitted",
+            <Status key="approval">
+              {r ? reviewState(r.status) : "Not submitted"}
+            </Status>,
             r ? (
               <Link key={r.id} href={`/dashboard/progress/reports/${r.id}`}>
                 View weekly report
@@ -173,6 +231,12 @@ export function WeeklyReport() {
     return <RecordState title="Access denied" />;
   const ps = db.placements.filter((p) => p.status === "Ongoing");
   if (!ps.length) return <RecordState title="No ongoing placement" />;
+  const sourcePlacement = ps.find(
+    (placement) => placement.id === filters.value("placement"),
+  );
+  const returnHref = sourcePlacement
+    ? `/dashboard/progress/${sourcePlacement.id}`
+    : "/dashboard/progress";
   const entries = (db.attendance ?? []).filter(
     (a) =>
       a.placementId === placementId &&
@@ -183,7 +247,9 @@ export function WeeklyReport() {
   );
   return (
     <>
-      <Back href="/dashboard/progress">Progress monitoring</Back>
+      <Back href={returnHref}>
+        {sourcePlacement ? "Placement progress" : "Progress monitoring"}
+      </Back>
       <PageHeader
         title="Submit Weekly Report"
         description="Choose a 1–7day reporting period and its recorded attendance. Rejected periods may be resubmitted; earlier decisions remain. Weekly records do not duplicate rendered hours."
@@ -191,7 +257,7 @@ export function WeeklyReport() {
       <SaveForm
         revision={db.revision}
         submit="Submit Weekly Report"
-        cancel="/dashboard/progress"
+        cancel={returnHref}
         save={async (data, revision) => {
           const id = await mutate(
             {

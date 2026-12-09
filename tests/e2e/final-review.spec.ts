@@ -256,17 +256,17 @@ test("final H: supported same-account tabs revoke together after a password chan
     .getByRole("button", { name: "Change Password", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
   await other.bringToFront();
   await expect(
-    other.getByRole("heading", { name: "Demonstration sign in" }),
+    other.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
   await other.getByLabel("Email address").fill("student@example.test");
   await other.getByLabel("Password", { exact: false }).fill(auditPassword);
   await other.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(other.locator(".error-message")).toContainText(
-    "Invalid demonstration",
+    "Invalid email or password",
   );
   await other.getByLabel("Password", { exact: false }).fill("Revoked!2026");
   await other.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -306,14 +306,14 @@ test("FR-05 the original student directory retains rendered hours and rendered-h
     .filter({
       hasText: db.students.find((s) => s.id === "2024-0001")!.studentNumber,
     });
-  await expect(target.locator("td").nth(6)).toHaveText(
+  await expect(target.locator('td[data-label="Rendered Hours"]')).toHaveText(
     String(total("2024-0001")),
   );
   await page.getByLabel("Sort by", { exact: true }).selectOption("hours");
   const expected = [...db.students]
     .sort((a, b) => total(b.id) - total(a.id))
     .map((s) => s.studentNumber);
-  await expect(page.locator("tbody td:first-child")).toHaveText(expected);
+  await expect(page.locator("tbody .directory-identity .cell-mono")).toHaveText(expected);
   await expect(
     page.getByLabel("Sort by").locator("option[value=approvedHours]"),
   ).toHaveText("Approved Hours");
@@ -337,6 +337,7 @@ test("FR-06 posting reports expose staged approvals, Filled and Deactivated with
   const generate = async (status: string, expected: string[]) => {
     await page.goto("/dashboard/reports");
     await page.locator("[name=category]").selectOption("Opportunities");
+    await page.getByText("More report filters", { exact: true }).click();
     await expect(
       page.locator(`[name=status] option[value="${status}"]`),
     ).toHaveCount(1);

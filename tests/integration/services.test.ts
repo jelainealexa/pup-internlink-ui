@@ -27,6 +27,18 @@ async function persisted() {
   return { name, store, session, service };
 }
 describe("authentication and mode isolation", () => {
+  it("accepts every active seeded account and keeps inactive accounts blocked", async () => {
+    const { service, store } = await fixture();
+    for (const account of (await store.read()).accounts) {
+      const signIn = service.signIn(account.email, DEMO_PASSWORD);
+      if (account.active) {
+        await expect(signIn).resolves.toMatchObject({ id: account.id, role: account.role });
+        await service.signOut();
+      } else {
+        await expect(signIn).rejects.toThrow(/inactive/i);
+      }
+    }
+  });
   it("preserves valid records when session storage fails during recovery reset", async () => {
     const { store, service } = await fixture();
     await service.signIn("coordinator@example.test", DEMO_PASSWORD);
@@ -150,9 +162,9 @@ describe("authentication and mode isolation", () => {
   });
   it("never falls back to demo data in API mode", async () => {
     const api = new UnconnectedApiService();
-    await expect(api.currentAccount()).rejects.toThrow(/not connected/);
-    await expect(api.read()).rejects.toThrow(/no demonstration data/i);
-    await expect(api.execute()).rejects.toThrow(/not connected/);
+    await expect(api.currentAccount()).rejects.toThrow(/service is currently unavailable/i);
+    await expect(api.read()).rejects.toThrow(/service is currently unavailable/i);
+    await expect(api.execute()).rejects.toThrow(/service is currently unavailable/i);
   });
 });
 describe("persisted commands and relational consistency", () => {
@@ -544,7 +556,7 @@ describe("persisted commands and relational consistency", () => {
     await store.update((db) => {
       db.schemaVersion = 999 as Database["schemaVersion"];
     });
-    await expect(store.read()).rejects.toThrow(/not been overwritten/);
+    await expect(store.read()).rejects.toThrow(/they have been preserved/i);
     await expect(service.reset("wrong")).rejects.toThrow(/RESET DEMO/);
     await service.reset("RESET DEMO");
     expect((await store.read()).schemaVersion).toBe(2);

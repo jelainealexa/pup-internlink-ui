@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "../components/AppProvider";
 import { Field, SaveForm, text, ActionButton } from "../components/ui";
+import { AuthShell } from "./AuthShell";
 
 export function PasswordField({
   label = "Password",
@@ -83,35 +84,44 @@ export function AccountAccess({
         ? "Forgot Password"
         : "Reset Password";
   return (
-    <main className="page login-page">
-      <h1>{title}</h1>
-      <p className="scope-note">
-        Browser-local demonstration only. No email is sent. Links apply only to
-        this browser origin/profile. Invitations expire after 24 hours; reset
-        links after 15 minutes and one use.
-      </p>
+    <AuthShell
+  title={title}
+  logoSrc={
+    mode === "activate"
+      ? "/brand/signup-logo.png"
+      : undefined
+  }
+>
       {complete ? (
         <>
           <p role="status">
             {mode === "activate"
               ? "Existing pre-registered account activated."
-              : "Demonstration password reset."}{" "}
+              : "Password reset."}{" "}
             Sign in using your new credentials.
           </p>
           {account && (
             <ActionButton action={logout}>
-              Log out of the current demonstration account
+              Log out of the current account
             </ActionButton>
           )}
-          <Link href="/">Return to Login</Link>
+          <p className="auth-secondary">
+            <Link href="/">Return to sign in</Link>
+          </p>
         </>
       ) : (
         <SaveForm
+          authentication
+          footer={
+            <p className="auth-secondary">
+              <Link href="/">Return to sign in</Link>
+            </p>
+          }
           submit={
             mode === "activate"
               ? "Activate Account"
               : mode === "forgot"
-                ? "Send Password Reset Link (local demo)"
+                ? "Create Password Reset Link"
                 : "Reset Password"
           }
           save={async (data) => {
@@ -153,11 +163,7 @@ export function AccountAccess({
         >
           {mode !== "forgot" && (
             <Field
-              label={
-                mode === "activate"
-                  ? "Demonstration invitation code"
-                  : "Demonstration reset code"
-              }
+              label={mode === "activate" ? "Invitation code" : "Reset code"}
               name="token"
               value={query.get("token") ?? ""}
             />
@@ -189,15 +195,9 @@ export function AccountAccess({
       )}
       {link && (
         <p role="status">
-          No email was sent.{" "}
-          <Link href={link}>Open local password reset link</Link>
+          No email was sent. <Link href={link}>Open password reset link</Link>
         </p>
       )}
-      <nav className="record-links">
-        <Link href="/">Login</Link>
-        <Link href="/activate">Activate Account</Link>
-        <Link href="/forgot-password">Forgot Password</Link>
-      </nav>
-    </main>
+    </AuthShell>
   );
 }

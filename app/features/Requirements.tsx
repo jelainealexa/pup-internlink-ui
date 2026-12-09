@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { WorkflowHandoff } from "../components/WorkflowHandoff";
+
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +17,7 @@ import {
   SaveForm,
   Search,
   Table,
+  Status,
   options,
   text,
   useFilters,
@@ -38,21 +41,122 @@ import {
 export function RequirementChecklist({
   studentId,
   phase,
+  compact = false,
 }: {
   studentId: string;
   phase?: string;
+  compact?: boolean;
 }) {
   const { db, account } = useData();
   const definitions = db.requirements.filter(
     (r) => !phase || (r.phase ?? "Before Internship") === phase,
   );
   const mandatory = definitions.filter((r) => r.classification === "Mandatory");
+  const latest = definitions.map((requirement) =>
+    latestSubmission(db, studentId, requirement.id),
+  );
+  if (compact) {
+    const approved = mandatory.filter(
+      (requirement) =>
+        latestSubmission(db, studentId, requirement.id)?.status === "Approved",
+    ).length;
+    const renderRows = (group: typeof definitions) => (
+      <ul className="editorial-list">
+        {group.map((requirement) => {
+          const attempt = latestSubmission(db, studentId, requirement.id);
+          return (
+            <li key={requirement.id}>
+              <span>
+                <strong>{requirement.name}</strong>
+                <small>{requirement.phase ?? "Before Internship"}</small>
+              </span>
+              <Status>{attempt?.status ?? "Not Submitted"}</Status>
+              {attempt && (
+                <Link
+                  href={`/dashboard/requirements/submissions/${attempt.id}`}
+                >
+                  Open submission
+                </Link>
+              )}
+              {(!attempt || attempt.status === "Rejected") && (
+                <Link
+                  href={`/dashboard/requirements/submissions/create?student=${studentId}&requirement=${requirement.id}`}
+                >
+                  {attempt ? "Resubmit" : "Submit document"}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+    const optional = definitions.filter(
+      (requirement) => requirement.classification === "Optional",
+    );
+    return (
+      <div className="requirements-workspace">
+        <div className="compliance-summary panel">
+          <span>Mandatory documents approved</span>
+          <strong>
+            {approved} / {mandatory.length}
+          </strong>
+          {mandatory.length > 0 && (
+            <progress
+              max={mandatory.length}
+              value={approved}
+              aria-label="Mandatory documents approved"
+            />
+          )}
+        </div>
+        {mandatory.length ? (
+          renderRows(mandatory)
+        ) : (
+          <p className="editorial-muted">
+            No mandatory documents for this phase.
+          </p>
+        )}
+        {optional.length > 0 && (
+          <details className="editorial-disclosure">
+            <summary>Optional documents ({optional.length})</summary>
+            {renderRows(optional)}
+          </details>
+        )}
+      </div>
+    );
+  }
   return (
     <>
+      <dl
+        className="workflow-overview stat-row"
+        aria-label="Checklist progress"
+      >
+        <div>
+          <dt>Not submitted</dt>
+          <dd>{latest.filter((entry) => !entry).length}</dd>
+        </div>
+        <div>
+          <dt>Awaiting verification</dt>
+          <dd>
+            {latest.filter((entry) => entry?.status === "Pending").length}
+          </dd>
+        </div>
+        <div>
+          <dt>Approved</dt>
+          <dd>
+            {latest.filter((entry) => entry?.status === "Approved").length}
+          </dd>
+        </div>
+        <div>
+          <dt>Returned for correction</dt>
+          <dd>
+            {latest.filter((entry) => entry?.status === "Rejected").length}
+          </dd>
+        </div>
+      </dl>
       <p>
         {missingRequirements(db, studentId).length
           ? `${missingRequirements(db, studentId).length} mandatory requirement(s) still need approval.`
-          : "All Before Internship mandatory requirements are approved under the demonstration policy."}
+          : "All Before Internship mandatory requirements are approved."}
       </p>
       <p>
         Mandatory requirement completion
@@ -81,7 +185,7 @@ export function RequirementChecklist({
             r.name,
             r.classification,
             r.phase ?? "Before Internship",
-            s?.status ?? "Not Submitted",
+            <Status key="status">{s?.status ?? "Not Submitted"}</Status>,
             s?.submittedAt.slice(0, 10) ?? "—",
             s ? (
               <>
@@ -171,7 +275,7 @@ export function AttachmentPreview({ fileId }: { fileId: string }) {
           className="document-frame"
         />
       )}
-      <p>Browser-local attachment. If preview is unsupported, use Download.</p>
+      <p>If the preview is unavailable, use Download.</p>
     </section>
   );
 }
@@ -229,7 +333,7 @@ export function Requirements({ id, action }: FeatureProps) {
         </Back>
         <PageHeader
           title="Submit requirement"
-          description="TXT, PDF, PNG or JPEG, up to 5 MB. The actual file is stored in this browser. Only missing or rejected requirements may be submitted again."
+          description="TXT, PDF, PNG or JPEG, up to 5 MB. Only missing or rejected requirements may be submitted again."
         />
         <SaveForm
           revision={db.revision}
@@ -254,7 +358,7 @@ export function Requirements({ id, action }: FeatureProps) {
               undefined,
               revision,
             );
-            setNotice("The file and submission were saved in this browser.");
+            setNotice("Document submitted.");
             router.push(`/dashboard/requirements/submissions/${result}`);
           }}
         >
@@ -299,6 +403,10 @@ export function Requirements({ id, action }: FeatureProps) {
       requirement = get(db.requirements, s.requirementId);
     const isLatest =
       latestSubmission(db, s.studentId, s.requirementId)?.id === s.id;
+    const mayReview =
+      s.status === "Pending" &&
+      isLatest &&
+      canReviewStudent(db, account, student.id);
     return (
       <>
         <Back
@@ -334,57 +442,81 @@ export function Requirements({ id, action }: FeatureProps) {
             ],
           ]}
         />
+        <WorkflowHandoff
+          title={
+            !isLatest
+              ? "Historical attempt"
+              : s.status === "Pending"
+                ? "Document awaiting verification"
+                : s.status === "Rejected"
+                  ? "Correction requested"
+                  : "Document verified"
+          }
+          action={
+            mayReview
+              ? { href: "#submission-decision", label: "Open review form" }
+              : undefined
+          }
+        >
+          {!isLatest
+            ? "For the current decision, open the latest attempt in Student submissions."
+            : s.status === "Pending"
+              ? mayReview
+                ? "Review the stored document and record its decision."
+                : "A coordinator or an authorized faculty adviser will verify the document."
+              : s.status === "Rejected"
+                ? "Review the remarks before sending a replacement."
+                : "This attempt has a saved approval decision."}
+        </WorkflowHandoff>
         <AttachmentPreview key={s.fileId} fileId={s.fileId} />
-        {s.status === "Pending" &&
-          isLatest &&
-          canReviewStudent(db, account, student.id) && (
-            <section>
-              <h2>Review submission</h2>
-              <label className="field">
-                Faculty approval remarks (optional)
-                <textarea
-                  value={approvalRemarks}
-                  onChange={(e) => setApprovalRemarks(e.target.value)}
-                  maxLength={2000}
-                />
-              </label>
-              <div className="action-bar">
-                <ActionButton
-                  confirm="Approve this stored document? Your identity and review time will be recorded."
-                  action={async () => {
-                    await mutate({
-                      type: "submission.review",
-                      id: s.id,
-                      decision: "Approved",
-                      reason: approvalRemarks,
-                    });
-                    setNotice("Submission approved.");
-                  }}
-                >
-                  Approve submission
-                </ActionButton>
-              </div>
-              <SaveForm
-                revision={db.revision}
-                submit="Reject submission"
-                save={async (data, revision) => {
-                  await mutate(
-                    {
-                      type: "submission.review",
-                      id: s.id,
-                      decision: "Rejected",
-                      reason: text(data, "reason"),
-                    },
-                    undefined,
-                    revision,
-                  );
-                  setNotice("Submission rejected; reason retained.");
+        {mayReview && (
+          <section id="submission-decision">
+            <h2>Review submission</h2>
+            <label className="field">
+              Faculty approval remarks (optional)
+              <textarea
+                value={approvalRemarks}
+                onChange={(e) => setApprovalRemarks(e.target.value)}
+                maxLength={2000}
+              />
+            </label>
+            <div className="action-bar">
+              <ActionButton
+                confirm="Approve this stored document? Your identity and review time will be recorded."
+                action={async () => {
+                  await mutate({
+                    type: "submission.review",
+                    id: s.id,
+                    decision: "Approved",
+                    reason: approvalRemarks,
+                  });
+                  setNotice("Submission approved.");
                 }}
               >
-                <Field label="Rejection reason" name="reason" type="textarea" />
-              </SaveForm>
-            </section>
-          )}
+                Approve submission
+              </ActionButton>
+            </div>
+            <SaveForm
+              revision={db.revision}
+              submit="Reject submission"
+              save={async (data, revision) => {
+                await mutate(
+                  {
+                    type: "submission.review",
+                    id: s.id,
+                    decision: "Rejected",
+                    reason: text(data, "reason"),
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice("Submission rejected; reason retained.");
+              }}
+            >
+              <Field label="Rejection reason" name="reason" type="textarea" />
+            </SaveForm>
+          </section>
+        )}
         {s.status === "Rejected" &&
           isLatest &&
           ["Student", "Coordinator"].includes(account.role) && (
@@ -517,8 +649,12 @@ export function Requirements({ id, action }: FeatureProps) {
   return (
     <>
       <PageHeader
-        title="Requirements"
-        description={`Connected master definitions, stored documents, review history and student eligibility. Submission year: ${year}.`}
+        title={account.role === "Student" ? "My requirements" : "Requirements"}
+        description={
+          account.role === "Student"
+            ? "See what needs submitting, what is in review, and what is approved."
+            : `Submission year ${year}`
+        }
       >
         {coordinator && (
           <Link
@@ -537,30 +673,32 @@ export function Requirements({ id, action }: FeatureProps) {
           </Link>
         )}
       </PageHeader>
-      <div className="record-links">
-        {coordinator && (
+      {account.role !== "Student" && (
+        <div className="record-links">
+          {coordinator && (
+            <Link
+              href="/dashboard/requirements"
+              aria-current={!submissionsView ? "page" : undefined}
+            >
+              Master requirements
+            </Link>
+          )}
           <Link
-            href="/dashboard/requirements"
-            aria-current={!submissionsView ? "page" : undefined}
+            href="/dashboard/requirements?view=submissions"
+            aria-current={submissionsView ? "page" : undefined}
           >
-            Master requirements
+            Student submissions
           </Link>
-        )}
-        <Link
-          href="/dashboard/requirements?view=submissions"
-          aria-current={submissionsView ? "page" : undefined}
-        >
-          Student submissions
-        </Link>
-        <Link href="/dashboard/requirements?view=submissions&status=Pending">
-          Pending reviews
-        </Link>
-        <Link href="/dashboard/requirements?view=submissions&status=Rejected">
-          Rejected submissions
-        </Link>
-      </div>
+          <Link href="/dashboard/requirements?view=submissions&status=Pending">
+            Pending reviews
+          </Link>
+          <Link href="/dashboard/requirements?view=submissions&status=Rejected">
+            Rejected submissions
+          </Link>
+        </div>
+      )}
       <div
-        className="record-links"
+        className="section-switcher"
         role="tablist"
         aria-label="Internship requirement phase"
       >
@@ -597,87 +735,129 @@ export function Requirements({ id, action }: FeatureProps) {
       </div>
       {studentId && db.students.some((s) => s.id === studentId) && (
         <section>
-          <h2>{nameOf(get(db.students, studentId))}: checklist</h2>
-          <RequirementChecklist studentId={studentId} phase={phase} />
+          {account.role !== "Student" && (
+            <h2>{nameOf(get(db.students, studentId))}: checklist</h2>
+          )}
+          <RequirementChecklist
+            studentId={studentId}
+            phase={phase}
+            compact={account.role === "Student"}
+          />
         </section>
       )}
-      <Filters>
-        <Search placeholder="Student or requirement" />
-        {submissionsView && (
-          <Filter
-            name="attempt"
-            label="Submission attempts"
-            choices={[{ value: "latest", label: "Latest per requirement" }]}
-          />
-        )}
-        {submissionsView ? (
-          <Filter
-            name="status"
-            label="Submission status"
-            choices={options(["Pending", "Approved", "Rejected"])}
-          />
-        ) : (
-          <Filter
-            name="classification"
-            label="Classification"
-            choices={options(["Mandatory", "Optional"])}
-          />
-        )}
-      </Filters>
-      {submissionsView ? (
-        <Table
-          headers={[
-            "Submission",
-            "Student",
-            "Requirement",
-            "Attempt",
-            "Date",
-            "Status",
-            "Reviewed by",
-            "Actions",
-          ]}
-          rows={submissions.map((s) => [
-            s.id,
-            nameOf(get(db.students, s.studentId)),
-            get(db.requirements, s.requirementId).name,
-            s.attempt,
-            s.submittedAt.slice(0, 10),
-            s.status,
-            accountName(db, s.reviewerId),
-            <Link
-              href={`/dashboard/requirements/submissions/${s.id}`}
-              key={11216}
-            >
-              View submission
-            </Link>,
-          ])}
-        />
+      {account.role === "Student" ? (
+        <details className="editorial-disclosure">
+          <summary>Submission history ({submissions.length})</summary>
+          <ul className="editorial-list">
+            {submissions.map((submission) => (
+              <li key={submission.id}>
+                <span>
+                  <strong>
+                    {get(db.requirements, submission.requirementId).name}
+                  </strong>
+                  <small>Attempt {submission.attempt}</small>
+                </span>
+                <Status>{submission.status}</Status>
+                <Link
+                  href={`/dashboard/requirements/submissions/${submission.id}`}
+                >
+                  View submission
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {!submissions.length && (
+            <p className="editorial-muted">
+              No submissions match this phase or filter.
+            </p>
+          )}
+        </details>
       ) : (
-        <Table
-          headers={[
-            "Requirement",
-            "Description",
-            "Classification",
-            "Submissions",
-            "Actions",
-          ]}
-          rows={db.requirements
-            .filter(
-              (r) =>
-                searchMatches(query, r.name, r.description) &&
-                (!phase || r.phase === phase) &&
-                matches(filters.value("classification"), r.classification),
-            )
-            .map((r) => [
-              r.name,
-              r.description,
-              r.classification,
-              db.submissions.filter((s) => s.requirementId === r.id).length,
-              <Link href={`/dashboard/requirements/${r.id}/edit`} key={11651}>
-                Edit requirement
-              </Link>,
-            ])}
-        />
+        <>
+          <Filters count={submissionsView ? submissions.length : undefined}>
+            <Search placeholder="Student or requirement" />
+            {submissionsView && (
+              <Filter
+                name="attempt"
+                label="Submission attempts"
+                choices={[{ value: "latest", label: "Latest per requirement" }]}
+              />
+            )}
+            {submissionsView ? (
+              <Filter
+                name="status"
+                label="Submission status"
+                choices={options(["Pending", "Approved", "Rejected"])}
+              />
+            ) : (
+              <Filter
+                name="classification"
+                label="Classification"
+                choices={options(["Mandatory", "Optional"])}
+              />
+            )}
+          </Filters>
+          {submissionsView ? (
+            <Table
+              caption="Submission review queue"
+              numeric={[3]}
+              headers={[
+                "Submission",
+                "Student",
+                "Requirement",
+                "Attempt",
+                "Date",
+                "Status",
+                "Reviewed by",
+                "Actions",
+              ]}
+              rows={submissions.map((s) => [
+                s.id,
+                nameOf(get(db.students, s.studentId)),
+                get(db.requirements, s.requirementId).name,
+                s.attempt,
+                s.submittedAt.slice(0, 10),
+                <Status key="status">{s.status}</Status>,
+                accountName(db, s.reviewerId),
+                <Link
+                  href={`/dashboard/requirements/submissions/${s.id}`}
+                  key={11216}
+                >
+                  View submission
+                </Link>,
+              ])}
+            />
+          ) : (
+            <Table
+              headers={[
+                "Requirement",
+                "Description",
+                "Classification",
+                "Submissions",
+                "Actions",
+              ]}
+              rows={db.requirements
+                .filter(
+                  (r) =>
+                    searchMatches(query, r.name, r.description) &&
+                    (!phase || r.phase === phase) &&
+                    matches(filters.value("classification"), r.classification),
+                )
+                .map((r) => [
+                  r.name,
+                  r.description,
+                  r.classification,
+                  db.submissions.filter((s) => s.requirementId === r.id).length,
+                  <Link
+                    href={`/dashboard/requirements/${r.id}/edit`}
+                    key={11651}
+                  >
+                    Edit requirement
+                  </Link>,
+                ])}
+            />
+          )}
+        </>
       )}
     </>
   );

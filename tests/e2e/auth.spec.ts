@@ -9,7 +9,7 @@ test("A: invalid/inactive credentials, direct URL guard, role restriction and lo
   await page.getByLabel("Password", { exact: false }).fill("wrong");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator(".error-message[role=alert]")).toContainText(
-    "Invalid demonstration",
+    "Invalid email or password",
   );
   await page.getByLabel("Email address").fill("student6@example.test");
   await page.getByLabel("Password", { exact: false }).fill(password);
@@ -29,7 +29,7 @@ test("A: invalid/inactive credentials, direct URL guard, role restriction and lo
   await logout(page);
   await page.goto("/dashboard");
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
 });
 test("supervisor and adviser portals restrict unrelated records", async ({
