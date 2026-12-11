@@ -348,7 +348,7 @@ export function Placements({ id, action }: FeatureProps) {
         </div>
         {(coordinator || account.role === "Company Supervisor") &&
           p.status === "Ongoing" && (
-            <section>
+            <section className="full-width-form">
               <h2>Intern Supervisor assignment</h2>
               <SaveForm
                 revision={db.revision}
@@ -507,7 +507,7 @@ export function Placements({ id, action }: FeatureProps) {
           )}
         </section>
         {coordinator && p.status === "Ongoing" && (
-          <section>
+          <section className="full-width-form">
             <h2>Terminate placement</h2>
             <SaveForm
               revision={db.revision}

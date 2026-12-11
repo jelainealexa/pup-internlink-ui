@@ -75,7 +75,7 @@ export function Faculty({ id, action }: FeatureProps) {
               { value: "false", label: "Deactivated" },
             ]}
           />
-          <p>
+          <p className="faculty-form-note">
             New faculty can change their initial password in Settings.
             Deactivation requires resolving active assignments.
           </p>
@@ -93,10 +93,10 @@ export function Faculty({ id, action }: FeatureProps) {
           title={person.name}
           description="Faculty Adviser account and student assignments"
         >
-          <Link href={`/dashboard/faculty/${id}/edit`}>
+          <Link className="secondary-action" href={`/dashboard/faculty/${id}/edit`}>
             Edit Faculty Account
           </Link>
-        </PageHeader>
+        </PageHeader> 
         <nav className="record-links" aria-label="Faculty responsibilities">
           <a href="#faculty-students">Assigned students</a>
           <Link href={`/dashboard/placements?adviser=${id}`}>
@@ -145,7 +145,7 @@ export function Faculty({ id, action }: FeatureProps) {
               label: `${nameOf(s)} (${s.studentNumber})`,
             }))}
           />
-          <p>
+          <p className="faculty-form-note">
             Ongoing placements retain their original adviser. Historical
             placements and evaluations are preserved.
           </p>

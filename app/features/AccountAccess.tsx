@@ -84,13 +84,10 @@ export function AccountAccess({
         ? "Forgot Password"
         : "Reset Password";
   return (
-    <AuthShell
+<AuthShell
   title={title}
-  logoSrc={
-    mode === "activate"
-      ? "/brand/signup-logo.png"
-      : undefined
-  }
+  logoSrc={mode !== "reset" ? "/brand/signup-logo.png" : undefined}
+  animateLogo={mode !== "reset"}
 >
       {complete ? (
         <>

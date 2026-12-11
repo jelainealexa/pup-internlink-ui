@@ -93,7 +93,7 @@ export function Opportunities({ id, action }: FeatureProps) {
             router.push(`/dashboard/internships/${result}`);
           }}
         >
-          <fieldset className="report-fields">
+          <fieldset className="report-fields opportunity-form-content">
             <legend>Position and capacity</legend>
             <div className="form-grid">
               <Field

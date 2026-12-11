@@ -447,6 +447,7 @@
 .report-excerpt {
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -1125,5 +1126,195 @@
   }
   .login-page .prototype-box {
     padding: var(--sp-4);
+  }
+}
+
+
+.workspace-content:has(
+  :is(
+    .student-edit-fields,
+    .partner-form-fields,
+    .faculty-form-note,
+    .requirement-form-fields,
+    .opportunity-form-content,
+    .application-form-fields,
+    #submission-decision
+  )
+),
+.functional-form:has(
+  > :is(
+    .student-edit-fields,
+    .partner-form-fields,
+    .faculty-form-note,
+    .requirement-form-fields,
+    .opportunity-form-content,
+    .application-form-fields
+  )
+),
+#submission-decision > .functional-form {
+  max-width: none;
+}
+
+
+#submission-decision > .functional-form {
+  max-width: none;
+}
+
+#application-decision .decision-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: stretch;
+}
+
+#application-decision .decision-reject {
+  display: flex;
+  flex-direction: column;
+}
+
+#application-decision .decision-reject > .functional-form {
+  flex: 1;
+  padding-top: var(--sp-5);
+}
+
+
+/* Accept card on Application decision */
+#application-decision .decision-accept {
+  display: flex;
+  flex-direction: column;
+}
+
+#application-decision .decision-accept .field {
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-5);
+}
+
+#application-decision .decision-accept textarea {
+  min-height: 7rem;
+  padding: var(--sp-3) var(--sp-4);
+  border-color: var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  line-height: var(--lh-body);
+  resize: vertical;
+}
+
+#application-decision .decision-accept > .action-bar {
+  justify-content: flex-end;
+  margin: auto calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5));
+  padding: var(--sp-4) var(--sp-6);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.workspace-content:has(.full-width-form),
+.functional-form:has(> .full-width-form),
+.full-width-form > .functional-form {
+  max-width: none;
+}
+
+@media screen {
+  .workspace-content:has(> :is(.report-builder, .settings-layout)),
+  .report-builder > .functional-form {
+    max-width: none;
+  }
+
+  .workspace-content .settings-layout {
+    grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+  }
+
+  .settings-layout .settings-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-5);
+  }
+
+  .settings-layout .settings-content > section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: var(--sp-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  .settings-layout .settings-content > :is(.settings-account, #workspace-preferences) {
+    grid-column: 1 / -1;
+  }
+
+  .settings-content > section > h2 {
+    margin-bottom: var(--sp-4);
+  }
+
+  .settings-content > section > .functional-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .settings-content .functional-form > .form-actions {
+    margin: auto 0 0;
+    padding: var(--sp-4) 0 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .settings-layout .settings-account .record-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+    margin: 0;
+    background: var(--line);
+  }
+
+  .settings-layout .settings-account .record-list > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-1);
+    border-top: 0;
+  }
+
+  .settings-layout #workspace-preferences .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-layout #workspace-preferences .form-grid > .field {
+    grid-column: auto;
+  }
+
+  @media (max-width: 1180px) {
+    .settings-layout .settings-content {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 850px) {
+    .workspace-content .settings-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--sp-4);
+    }
+
+    .settings-layout .settings-nav {
+      position: static;
+      display: flex;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .settings-layout .settings-account .record-list,
+    .settings-layout #workspace-preferences .form-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .settings-layout .settings-content > section {
+      padding: var(--sp-4);
+    }
   }
 }

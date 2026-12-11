@@ -106,7 +106,7 @@ export function Progress({ id, action }: FeatureProps) {
             router.push(`/dashboard/progress/reports/${result}`);
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid full-width-form">
             <Field
               label="Placement"
               name="placementId"

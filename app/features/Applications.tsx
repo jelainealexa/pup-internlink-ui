@@ -105,7 +105,7 @@ export function Applications({ id, action }: FeatureProps) {
             router.push(`/dashboard/applications/${result}`);
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid application-form-fields">
             <Field
               label="Student"
               name="studentId"
@@ -260,7 +260,7 @@ export function Applications({ id, action }: FeatureProps) {
                     </div>
                   </div>
                   <div className="decision-reject">
-                    <h3>Reject</h3>
+            
                     <SaveForm
                       revision={db.revision}
                       submit="Confirm Rejection"
@@ -284,6 +284,7 @@ export function Applications({ id, action }: FeatureProps) {
                         );
                       }}
                     >
+                      <h3>Reject</h3>
                       <Field
                         label="Rejection reason"
                         name="reason"

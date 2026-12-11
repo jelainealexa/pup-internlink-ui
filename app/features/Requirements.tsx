@@ -362,7 +362,7 @@ export function Requirements({ id, action }: FeatureProps) {
             router.push(`/dashboard/requirements/submissions/${result}`);
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid requirement-form-fields">
             <Field
               label="Student"
               name="studentId"
@@ -590,7 +590,7 @@ export function Requirements({ id, action }: FeatureProps) {
             router.push("/dashboard/requirements");
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid requirement-form-fields">
             <Field
               label="Internship phase"
               name="phase"

@@ -67,7 +67,7 @@ export function Attendance({ action }: FeatureProps) {
             router.push(`/dashboard/attendance?placement=${placementId}`);
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid full-width-form">
             <Field
               label="Placement"
               name="placementId"
@@ -323,7 +323,7 @@ export function WeeklyReport() {
             {a.date} / {a.hours} hours / {a.activity}
           </label>
         ))}
-        <p>
+        <p className="full-width-form">
           Eligible attendance totals {sumHours(entries.map((a) => a.hours))}{" "}
           hours. Saved report hours derive from the selected entries.
         </p>

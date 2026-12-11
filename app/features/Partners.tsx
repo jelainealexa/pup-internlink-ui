@@ -152,7 +152,13 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             );
           }}
         >
-          <div className="form-grid">
+          <div
+  className={
+    action === "supervisor-edit"
+      ? "form-grid partner-form-fields"
+      : "form-grid"
+  }
+>
             <Field
               label="Supervisor role"
               name="role"
@@ -254,7 +260,7 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             router.push(`/dashboard/partners/${result}`);
           }}
         >
-          <fieldset className="report-fields">
+          <fieldset className="report-fields partner-form-fields">
             <legend>Company and contact</legend>
             <div className="form-grid">
               <Field label="Company name" name="name" value={company?.name} />

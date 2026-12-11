@@ -48,6 +48,7 @@ export function Login() {
     <AuthShell
       title="Sign in"
       logoSrc="/brand/signup-logo.png"
+      animateLogo
       below={demoEnabled ? <DemoAccounts selectAccount={selectAccount} /> : undefined}
     >
       {error && (

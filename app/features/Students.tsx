@@ -107,7 +107,7 @@ export function Students({ id, action }: FeatureProps) {
             router.push(`/dashboard/students/${result}`);
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid student-edit-fields">
             <Field
               label="Student ID"
               name="studentNumber"
