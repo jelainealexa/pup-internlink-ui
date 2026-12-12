@@ -3,14 +3,15 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
+  Briefcase,
+  Building2,
   CheckCircle2,
   FileText,
-  UserPlus,
 } from "lucide-react";
 import { MetricLink, PageHeader, RowLink } from "../components/ui";
 import {
-  available,
   completionProblems,
+  hoursCompletionApproved,
   nameOf,
   studentFor,
   get,
@@ -38,33 +39,26 @@ export function Dashboard() {
   );
   const metrics: [string, number, string][] = [
     ["Registered students", students.length, "/dashboard/students"],
-    ["Industry partners", companies.length, "/dashboard/partners"],
     [
       "Active internship opportunities",
       opps.filter((o) => postingStatus(db, o.id) === "Active").length,
       "/dashboard/internships?status=Active",
     ],
     [
-      "Available opportunities",
-      opps.filter((o) => available(db, o.id)).length,
-      "/dashboard/internships?available=true",
+      "Ongoing applications",
+      apps.filter((app) => app.status === "Pending").length,
+      "/dashboard/applications?status=Pending",
     ],
-    ...["Pending", "Accepted", "Rejected"].map(
-      (status) =>
-        [
-          `${status} applications`,
-          apps.filter((a) => a.status === status).length,
-          `/dashboard/applications?status=${status}`,
-        ] as [string, number, string],
-    ),
-    ...["Ongoing", "Completed", "Terminated"].map(
-      (status) =>
-        [
-          `${status} placements`,
-          ps.filter((p) => p.status === status).length,
-          `/dashboard/placements?status=${status}`,
-        ] as [string, number, string],
-    ),
+    [
+      "Ongoing placements",
+      ps.filter((p) => p.status === "Ongoing").length,
+      "/dashboard/placements?status=Ongoing",
+    ],
+    [
+      "Completed internships",
+      ps.filter((p) => p.status === "Completed").length,
+      "/dashboard/placements?status=Completed",
+    ],
   ];
   metrics.push(
     [
@@ -80,14 +74,15 @@ export function Dashboard() {
       "/dashboard/partners?status=Expired",
     ],
   );
-  const quickActions: [string, string, typeof UserPlus, boolean?][] = [
+  const quickActions: [string, string, typeof FileText, boolean?][] = [
     [
       "Review Applications",
       "/dashboard/applications?status=Pending",
       FileText,
       true,
     ],
-    ["Add Student", "/dashboard/students/create", UserPlus],
+    ["Add Industry Partner", "/dashboard/partners/create", Building2],
+    ["Create Opportunity", "/dashboard/internships/create", Briefcase],
     ["Generate reports", "/dashboard/reports", BarChart3],
   ];
   const metric = (label: string) => {
@@ -160,7 +155,9 @@ export function Dashboard() {
     : 0;
   const ongoing = ps.filter((p) => p.status === "Ongoing");
   const ready = ongoing.filter(
-    (placement) => completionProblems(db, placement.id).length === 0,
+    (placement) =>
+      hoursCompletionApproved(db, placement) &&
+      completionProblems(db, placement.id).length === 0,
   );
   const today = new Date().toISOString().slice(0, 10);
   const exceptions = ongoing.filter((placement) =>
@@ -194,7 +191,7 @@ export function Dashboard() {
           {[
             "Registered students",
             "Ongoing placements",
-            "Completed placements",
+            "Completed internships",
           ].map(metric)}
         </div>
       </section>
@@ -233,36 +230,19 @@ export function Dashboard() {
               <div className="summary-group">
                 <h3>Applications</h3>
                 <div className="metric-links metric-links--ledger">
-                  {[
-                    "Pending applications",
-                    "Accepted applications",
-                    "Rejected applications",
-                  ].map(metric)}
-                </div>
-              </div>
-              <div className="summary-group">
-                <h3>Placements</h3>
-                <div className="metric-links metric-links--ledger">
-                  {["Terminated placements"].map(metric)}
+                  {["Ongoing applications"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
                 <h3>Opportunities</h3>
                 <div className="metric-links metric-links--ledger">
-                  {[
-                    "Active internship opportunities",
-                    "Available opportunities",
-                  ].map(metric)}
+                  {["Active internship opportunities"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
                 <h3>Registry and partnerships</h3>
                 <div className="metric-links metric-links--ledger">
-                  {[
-                    "Industry partners",
-                    "Active companies",
-                    "Expired MOAs",
-                  ].map(metric)}
+                  {["Active companies", "Expired MOAs"].map(metric)}
                 </div>
               </div>
             </div>
@@ -311,7 +291,7 @@ export function Dashboard() {
           </section>
           {ready.length > 0 && (
             <section>
-              <h2>Ready for completion confirmation</h2>
+              <h2>Ready for Adviser approval</h2>
               <ul className="dashboard-records">
                 {ready.slice(0, 5).map((placement) => (
                   <li key={placement.id}>

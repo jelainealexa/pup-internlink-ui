@@ -11,6 +11,7 @@ import {
   FilePenLine,
   FileText,
   UserPlus,
+  UserRound,
   Users,
   Briefcase,
 } from "lucide-react";
@@ -24,8 +25,9 @@ import {
 import {
   available,
   get,
-  hours,
   latestSubmission,
+  appliedTo,
+  missingWeeklyReport,
   partnership,
   postingStatus,
   remainingSlots,
@@ -58,6 +60,10 @@ function StaffDashboard() {
         message="Ask the coordinator to check the account relationship."
       />
     );
+  const companyApplications = db.applications.filter(
+    (application) => application.academicYear === year,
+  );
+  const student = db.students.find((s) => s.accountId === account.id);
   const ps = db.placements.filter((p) => p.academicYear === year),
     opps = db.opportunities.filter((o) => o.academicYear === year);
   const reports = db.reports.filter((r) =>
@@ -113,13 +119,6 @@ function StaffDashboard() {
         `/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing&adviser=${faculty?.id}`,
       ],
       [
-        "Students nearing completion",
-        own.filter(
-          (p) => p.status === "Ongoing" && hours(db, p.id).percent >= 75,
-        ).length,
-        `/dashboard/progress?adviser=${faculty?.id}&status=Ongoing&near=true`,
-      ],
-      [
         "Completed internship placements",
         own.filter((p) => p.status === "Completed").length,
         `/dashboard/placements?adviser=${faculty?.id}&status=Completed`,
@@ -133,6 +132,11 @@ function StaffDashboard() {
   } else if (account.role === "Company Supervisor") {
     metrics.push(
       ["Total internship opportunities", opps.length, "/dashboard/internships"],
+      [
+        "Total assigned internship opportunities",
+        opps.filter((o) => o.supervisorIds?.length).length,
+        "/dashboard/internships?assigned=true",
+      ],
       [
         "Pending internship posting approvals",
         opps.filter((o) => o.status.startsWith("Pending Approval")).length,
@@ -169,33 +173,7 @@ function StaffDashboard() {
       ],
     );
   } else if (account.role === "Intern Supervisor") {
-    const assigned = new Set(
-        opps
-          .filter((o) => o.supervisorIds?.includes(profile!.id))
-          .map((o) => o.id),
-      ),
-      apps = db.applications.filter(
-        (a) => a.academicYear === year && assigned.has(a.opportunityId),
-      );
     metrics.push(
-      [
-        "Total assigned internship opportunities",
-        assigned.size,
-        "/dashboard/internships?assigned=true",
-      ],
-      [
-        "Total applications received",
-        apps.length,
-        "/dashboard/applications?assigned=true",
-      ],
-      ...(["Pending", "Accepted", "Rejected"] as const).map(
-        (status) =>
-          [
-            `${status} applications`,
-            apps.filter((a) => a.status === status).length,
-            `/dashboard/applications?assigned=true&status=${status}`,
-          ] as [string, number, string],
-      ),
       [
         "Total assigned interns",
         new Set(ps.map((p) => studentFor(db, p).id)).size,
@@ -232,7 +210,11 @@ function StaffDashboard() {
     metrics.push(
       [
         "Available opportunities",
-        opps.filter((o) => available(db, o.id)).length,
+        opps.filter(
+          (o) =>
+            available(db, o.id) &&
+            (!student || !appliedTo(db, student.id, o.id)),
+        ).length,
         "/dashboard/internships?available=true",
       ],
       ...(["Pending", "Accepted", "Rejected"] as const).map(
@@ -253,7 +235,6 @@ function StaffDashboard() {
       ),
     );
   }
-  const student = db.students.find((s) => s.accountId === account.id);
   /* ---- "Needs attention": reminders governed by the user's alert preferences ---- */
   const reminders: {
     key: string;
@@ -264,9 +245,20 @@ function StaffDashboard() {
   if (prefs.progressAlerts)
     reminders.push({
       key: "progress",
-      href: "/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing",
-      count: pendingReports.length,
-      label: "Progress reports awaiting review",
+      href:
+        account.role === "Student"
+          ? "/dashboard/progress/weekly/create"
+          : "/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing",
+      count:
+        account.role === "Student"
+          ? ps.filter((p) =>
+              missingWeeklyReport(db, p, new Date().toISOString().slice(0, 10)),
+            ).length
+          : pendingReports.length,
+      label:
+        account.role === "Student"
+          ? "Weekly reports due"
+          : "Local progress reminders",
     });
   if (prefs.evaluationAlerts)
     reminders.push({
@@ -325,11 +317,7 @@ function StaffDashboard() {
       ? [
           {
             title: "Students",
-            labels: [
-              "Total assigned students",
-              "Pending requirement reviews",
-              "Students nearing completion",
-            ],
+            labels: ["Total assigned students", "Pending requirement reviews"],
           },
           {
             title: "Placements",
@@ -351,6 +339,7 @@ function StaffDashboard() {
               title: "Internship postings",
               labels: [
                 "Total internship opportunities",
+                "Total assigned internship opportunities",
                 "Pending internship posting approvals",
                 "Approved internship postings",
                 "Active internship postings",
@@ -365,23 +354,7 @@ function StaffDashboard() {
           ]
         : account.role === "Intern Supervisor"
           ? [
-              {
-                title: "Applications",
-                labels: [
-                  "Pending applications",
-                  "Accepted applications",
-                  "Rejected applications",
-                ],
-                strip: true,
-              },
-              {
-                title: "Assignments",
-                labels: [
-                  "Total assigned internship opportunities",
-                  "Total applications received",
-                  "Total assigned interns",
-                ],
-              },
+              { title: "Assignments", labels: ["Total assigned interns"] },
               {
                 title: "Progress reports",
                 labels: [
@@ -464,6 +437,7 @@ function StaffDashboard() {
       : []),
     ...(account.role === "Company Supervisor" && company
       ? ([
+          ["Application Management", "/dashboard/applications", FileText],
           [
             "Manage company",
             `/dashboard/partners/${company.id}`,
@@ -480,9 +454,9 @@ function StaffDashboard() {
     ...(account.role === "Intern Supervisor" && profile
       ? ([
           [
-            "Application Management",
-            "/dashboard/applications?assigned=true",
-            FileText,
+            "Supervisor Profile",
+            `/dashboard/partners/${profile.companyId}/supervisors/${profile.id}`,
+            UserRound,
           ],
           ["My Interns", "/dashboard/students?interns=true", Users],
         ] as Action[])
@@ -492,8 +466,8 @@ function StaffDashboard() {
   return (
     <>
       <PageHeader
-        title={`${roleLabel(account.role)} dashboard`}
-        description={`${account.name} · Academic year ${year}`}
+        title={`${roleLabel(account.role)} Dashboard`}
+        description={`${account.name} / Academic year ${year} / Authorized shared browser-local records`}
       />
       {assignedReport ? (
         <WorkflowHandoff
@@ -605,8 +579,37 @@ function StaffDashboard() {
                     <dt>MOA expiration date</dt>
                     <dd>{company.moaEnd}</dd>
                   </div>
+                  <div>
+                    <dt>Expired MOAs</dt>
+                    <dd>{partnership(db, company.id) === "Expired" ? 1 : 0}</dd>
+                  </div>
                 </dl>
               </div>
+              {
+                <div className="panel">
+                  <h3>Applications</h3>
+                  <dl className="partnership-card">
+                    <div>
+                      <dt>Total applications received</dt>
+                      <dd>{companyApplications.length}</dd>
+                    </div>
+                    {(["Pending", "Accepted", "Rejected"] as const).map(
+                      (status) => (
+                        <div key={status}>
+                          <dt>{status} applications</dt>
+                          <dd>
+                            {
+                              companyApplications.filter(
+                                (application) => application.status === status,
+                              ).length
+                            }
+                          </dd>
+                        </div>
+                      ),
+                    )}
+                  </dl>
+                </div>
+              }
             </section>
           )}
         </div>

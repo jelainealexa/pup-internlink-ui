@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { WorkflowHandoff } from "../components/WorkflowHandoff";
 
 import { useRouter } from "next/navigation";
 import {
@@ -29,6 +28,7 @@ import {
   completionProblems,
   get,
   hours,
+  hoursCompletionApproved,
   missingRequirements,
   nameOf,
   opportunityFor,
@@ -251,6 +251,13 @@ export function Placements({ id, action }: FeatureProps) {
       canSeeReadiness =
         account.role === "Student" || canReviewStudent(db, account, student.id),
       problems = canSeeReadiness ? completionProblems(db, p.id) : [],
+      approvedHours = hoursCompletionApproved(db, p),
+      assignedSupervisor =
+        account.role === "Intern Supervisor" &&
+        get(db.supervisors, p.supervisorId).accountId === account.id,
+      assignedAdviser =
+        account.role === "Faculty Adviser" &&
+        get(db.faculty, p.adviserId).accountId === account.id,
       cert = db.certificates.find((c) => c.placementId === p.id);
     return (
       <>
@@ -419,23 +426,27 @@ export function Placements({ id, action }: FeatureProps) {
           <EvaluationRows placementId={p.id} />
         </section>
         <section id="completion">
-          <h2>Completion eligibility</h2>
-          {p.status === "Completed" ? (
-            <WorkflowHandoff title="Completion recorded">
-              The coordinator confirmed this placement. The evaluation and
-              certificate records are available below.
-            </WorkflowHandoff>
-          ) : p.status === "Terminated" ? (
-            <p>
-              This placement is closed. Its hours and decisions remain in the
-              record.
-            </p>
-          ) : !canSeeReadiness ? (
-            <p>
-              The coordinator checks the full completion record. Use the
-              progress and evaluation records to review your assigned work.
-            </p>
-          ) : problems.length ? (
+          <h2>Placement Completion</h2>
+          <p>
+            Hours Completion:{" "}
+            {approvedHours
+              ? "Approved by Internship Supervisor"
+              : p.status === "Completed"
+                ? "Completed placement on record"
+                : "Awaiting Internship Supervisor approval"}
+          </p>
+          {p.status === "Ongoing" && assignedSupervisor && !approvedHours && (
+            <ActionButton
+              confirm="Approve completion of the recorded internship hours?"
+              action={async () => {
+                await mutate({ type: "placement.approve-hours", id: p.id });
+                setNotice("Hours Completion approved.");
+              }}
+            >
+              Approve Hours Completion
+            </ActionButton>
+          )}
+          {problems.length ? (
             <ul>
               {problems.map((problem) => (
                 <li key={problem}>{problem}</li>
@@ -448,17 +459,20 @@ export function Placements({ id, action }: FeatureProps) {
               can confirm completion.
             </p>
           )}
-          {coordinator && p.status === "Ongoing" && (
-            <ActionButton
-              confirm="Confirm placement completion? This preserves the placement and its capacity allocation."
-              action={async () => {
-                await mutate({ type: "placement.complete", id: p.id });
-                setNotice("Placement completed.");
-              }}
-            >
-              Confirm completion
-            </ActionButton>
-          )}
+          {assignedAdviser &&
+            p.status === "Ongoing" &&
+            approvedHours &&
+            !problems.length && (
+              <ActionButton
+                confirm="Approve placement completion after reviewing the requirements and evaluations?"
+                action={async () => {
+                  await mutate({ type: "placement.complete", id: p.id });
+                  setNotice("Placement Completion approved.");
+                }}
+              >
+                Approve Placement Completion
+              </ActionButton>
+            )}
         </section>
         <section>
           <h2>Certificate information</h2>
@@ -497,7 +511,8 @@ export function Placements({ id, action }: FeatureProps) {
               }}
             >
               <p>
-                Record the certificate number and issue date. This form does not issue certificates.
+                Record the certificate number and issue date. This form does not
+                issue certificates.
               </p>
               <div className="form-grid">
                 <Field label="Certificate number" name="number" />
@@ -571,8 +586,10 @@ export function Placements({ id, action }: FeatureProps) {
   return (
     <>
       <PageHeader
-        title="Placements"
-        description={`${rows.length} placement assignments · ${year}`}
+        title={
+          account.role === "Student" ? "My Internship Placement" : "Placements"
+        }
+        description={`${rows.length} official demonstration assignments · ${year}`}
       />
       <div className="metric-links metric-links--strip">
         {["Ongoing", "Completed", "Terminated"].map((status) => (

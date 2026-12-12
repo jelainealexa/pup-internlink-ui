@@ -2,6 +2,9 @@ import { Account, AccessCommand, AppError, Database, Mutation } from "./domain";
 import type { CommandContext } from "./commands";
 import {
   canReviewStudent,
+  hours,
+  sectionKey,
+  withinPlacement,
   assert,
   uniqueEmail,
   dateRange,
@@ -65,10 +68,9 @@ export function applyAccess(
     });
     return id;
   }
-  passwordPolicy(command.password, command.confirmPassword);
   const request = db.accountRequests?.find((r) => r.id === command.token);
   const purpose =
-    command.type === "account.activate" ? "Activation" : "Password Reset";
+    command.type === "password.reset" ? "Password Reset" : "Activation";
   assert(
     request &&
       request.purpose === purpose &&
@@ -83,35 +85,53 @@ export function applyAccess(
     "VALIDATION",
     "The registered email does not match this local request.",
   );
-  if (command.type === "account.activate") {
+  if (command.type !== "password.reset") {
     assert(
       !a.active && a.activationState === "Pending Activation",
       "FORBIDDEN",
       "Only a pending pre-registered account may be activated.",
     );
+    const student = db.students.find(
+      (s) =>
+        s.accountId === a.id &&
+        s.studentNumber.toLowerCase() ===
+          command.studentNumber.trim().toLowerCase(),
+    );
     assert(
-      db.students.some(
-        (s) =>
-          s.accountId === a.id &&
-          s.studentNumber.toLowerCase() ===
-            command.studentNumber.trim().toLowerCase(),
-      ),
+      student,
       "VALIDATION",
       "Student number and registered email must match the invitation.",
     );
-    a.active = true;
-    a.activationState = "Active";
+    if (command.type === "account.verify-activation") return a.name;
+    if (command.firstName !== undefined || command.lastName !== undefined) {
+      student.firstName = required(
+        command.firstName ?? student.firstName,
+        "First name",
+        80,
+      );
+      student.lastName = required(
+        command.lastName ?? student.lastName,
+        "Last name",
+        80,
+      );
+      a.name = `${student.firstName} ${student.lastName}`;
+    }
   } else
     assert(
       a.active && a.activationState === "Active",
       "FORBIDDEN",
       "Recovery cannot activate a pending or deactivated account.",
     );
+  passwordPolicy(command.password, command.confirmPassword);
   assert(
     context.newVerifier,
     "VALIDATION",
     "The new credential could not be processed.",
   );
+  if (purpose === "Activation") {
+    a.active = true;
+    a.activationState = "Active";
+  }
   a.verifier = context.newVerifier;
   a.credentialVersion = (a.credentialVersion ?? 1) + 1;
   invalidateRequests(db, a.id, now);
@@ -159,7 +179,7 @@ export function applyUpdate(
   };
   switch (command.type) {
     case "account.invite": {
-      requireRole(actor, "Coordinator", "Faculty Adviser");
+      requireRole(actor, "Faculty Adviser");
       const s = get(db.students, command.studentId),
         a = get(db.accounts, s.accountId);
       assert(
@@ -187,13 +207,13 @@ export function applyUpdate(
       break;
     }
     case "account.deactivate": {
-      requireRole(actor, "Coordinator", "Faculty Adviser");
+      requireRole(actor, "Faculty Adviser");
       const a = get(db.accounts, command.accountId),
         s = db.students.find((s) => s.accountId === a.id);
       assert(
         s && canReviewStudent(db, actor, s.id),
         "FORBIDDEN",
-        "Only an authorized adviser or coordinator may deactivate this student.",
+        "Only an assigned adviser may deactivate this student.",
       );
       assert(
         a.activationState !== "Deactivated",
@@ -207,6 +227,21 @@ export function applyUpdate(
       result = a.id;
       message = "Student account administratively deactivated";
       href = `/dashboard/students/${s.id}`;
+      break;
+    }
+    case "account.profile": {
+      const firstName = required(command.firstName, "Name", 120);
+      const student = db.students.find((s) => s.accountId === actor.id);
+      if (student) {
+        student.firstName = required(firstName, "First name", 80);
+        student.lastName = required(command.lastName ?? "", "Last name", 80);
+      }
+      actor.name = student
+        ? `${student.firstName} ${student.lastName}`
+        : firstName;
+      result = actor.id;
+      message = "Account information updated";
+      href = "/dashboard/settings";
       break;
     }
     case "account.credentials": {
@@ -295,6 +330,12 @@ export function applyUpdate(
         "VALIDATION",
         "Select an active faculty adviser.",
       );
+      const sectionAdviser = db.sectionAssignments?.[sectionKey(s)];
+      assert(
+        !sectionAdviser || sectionAdviser === f.id,
+        "CONFLICT",
+        "Change the section assignment before choosing a different adviser for this student.",
+      );
       assert(
         !db.placements.some(
           (p) =>
@@ -310,6 +351,110 @@ export function applyUpdate(
       message =
         "Student faculty assignment saved; historical placements preserved";
       href = `/dashboard/students/${s.id}`;
+      break;
+    }
+    case "faculty.assign-section": {
+      requireRole(actor, "Coordinator");
+      const f = get(db.faculty, command.adviserId);
+      assert(
+        get(db.accounts, f.accountId).active,
+        "VALIDATION",
+        "Select an active faculty adviser.",
+      );
+      const students = db.students.filter(
+        (student) => sectionKey(student) === command.section,
+      );
+      assert(students.length, "VALIDATION", "Select a registered section.");
+      const ids = new Set(students.map((student) => student.id));
+      assert(
+        !db.placements.some(
+          (p) =>
+            p.status === "Ongoing" &&
+            p.adviserId !== f.id &&
+            ids.has(studentFor(db, p).id),
+        ),
+        "CONFLICT",
+        "Resolve ongoing placements before changing this section's adviser.",
+      );
+      db.sectionAssignments ??= {};
+      db.sectionAssignments[command.section] = f.id;
+      for (const student of students) student.adviserId = f.id;
+      result = f.id;
+      message = "Section assigned to faculty adviser";
+      href = `/dashboard/faculty/${f.id}`;
+      break;
+    }
+    case "placement.approve-hours": {
+      requireRole(actor, "Intern Supervisor");
+      const p = placement(command.id);
+      assert(
+        get(db.supervisors, p.supervisorId).accountId === actor.id,
+        "FORBIDDEN",
+        "Only the assigned Internship Supervisor may approve hours completion.",
+      );
+      const approved = hours(db, p.id).reviewed;
+      assert(
+        approved >= p.requiredHours,
+        "VALIDATION",
+        "Approved hours must meet the required hours.",
+      );
+      assert(
+        !db.reports.some(
+          (r) =>
+            r.placementId === p.id &&
+            ["Pending", "Pending Review"].includes(r.status),
+        ),
+        "VALIDATION",
+        "Review the pending reports first.",
+      );
+      p.hoursApproval = {
+        approvedBy: actor.id,
+        approvedAt: ctx.now,
+        hours: approved,
+      };
+      result = p.id;
+      message = "Internship Supervisor approved hours completion";
+      href = `/dashboard/placements/${p.id}`;
+      break;
+    }
+    case "evaluation.student": {
+      requireRole(actor, "Student");
+      const p = get(db.placements, command.placementId);
+      assert(
+        studentFor(db, p).accountId === actor.id,
+        "FORBIDDEN",
+        "You may evaluate only your own placement.",
+      );
+      assert(
+        p.status !== "Terminated",
+        "VALIDATION",
+        "This placement is terminated.",
+      );
+      assert(
+        ["Faculty Adviser", "Host Training Establishment"].includes(
+          command.target,
+        ),
+        "VALIDATION",
+        "Select an evaluation recipient.",
+      );
+      db.studentFeedback ??= [];
+      assert(
+        !db.studentFeedback.some(
+          (entry) =>
+            entry.placementId === p.id && entry.target === command.target,
+        ),
+        "CONFLICT",
+        "You already submitted feedback for this recipient.",
+      );
+      db.studentFeedback.push({
+        placementId: p.id,
+        target: command.target,
+        comments: required(command.comments, "Evaluation comments", 4000),
+        submittedAt: ctx.now,
+      });
+      result = p.id;
+      message = "Student evaluation submitted";
+      href = "/dashboard/evaluations";
       break;
     }
     case "opportunity.assign": {
@@ -498,6 +643,7 @@ export function applyUpdate(
         at: ctx.now,
       });
       p.supervisorId = s.id;
+      delete p.hoursApproval;
       obligation.evaluatorId = a.id;
       result = p.id;
       message =
@@ -544,6 +690,12 @@ export function applyUpdate(
     }
     case "report.weekly": {
       const p = studentPlacement(command.placementId);
+      if (actor.role === "Student")
+        assert(
+          withinPlacement(p, today),
+          "VALIDATION",
+          "Submit reports during the placement dates.",
+        );
       dateRange(command.fromDate, command.toDate);
       assert(
         command.fromDate >= p.startDate &&

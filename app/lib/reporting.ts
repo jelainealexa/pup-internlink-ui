@@ -1,3 +1,4 @@
+import { evaluationResult } from "./grades";
 import { Database } from "./domain";
 import {
   companyFor,
@@ -245,6 +246,7 @@ export function generateReport(
         "Role",
         "Date",
         "Score",
+        "Grade",
         "Comments",
         "Status",
         "Academic year",
@@ -267,23 +269,26 @@ export function generateReport(
           person(e.evaluatorId),
           get(db.accounts, e.evaluatorId).role,
           e.submittedAt ?? "",
-          e.grade ?? "",
+          e.gradeScale === "PUP" ? "" : (e.grade ?? ""),
+          e.gradeScale === "PUP" ? (evaluationResult(e) ?? "") : "",
           e.comments ?? "",
           e.status,
           p.academicYear,
         ];
       });
-      const scored = selected.filter((e) => e.grade !== undefined);
+      const scores = selected.flatMap((e) =>
+        e.gradeScale !== "PUP" && typeof e.grade === "number" ? [e.grade] : [],
+      );
       totals = {
         "Submitted evaluations": selected.filter(
           (e) => e.status === "Submitted",
         ).length,
-        ...(scored.length
+        ...(scores.length
           ? {
               "Mean score":
                 Math.round(
-                  (scored.reduce((sum, e) => sum + e.grade!, 0) /
-                    scored.length) *
+                  (scores.reduce((sum, score) => sum + score, 0) /
+                    scores.length) *
                     100,
                 ) / 100,
             }

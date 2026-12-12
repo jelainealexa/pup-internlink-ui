@@ -1,4 +1,5 @@
 "use client";
+import { evaluationResult } from "../lib/grades";
 import { useApp } from "../components/AppProvider";
 import { Database, Placement } from "../lib/domain";
 import {
@@ -154,7 +155,8 @@ export function EvaluationRows({
   placementId?: string;
   studentId?: string;
 }) {
-  const { db } = useData();
+  const { db, account } = useData();
+  const adviser = account.role === "Faculty Adviser";
   const list = db.evaluations.filter(
     (e) =>
       (!placementId || e.placementId === placementId) &&
@@ -170,7 +172,7 @@ export function EvaluationRows({
         "Placement",
         "Evaluator",
         "Date",
-        "Score",
+        adviser ? "Grade" : "Evaluation result",
         "Status",
         "Actions",
       ]}
@@ -184,7 +186,7 @@ export function EvaluationRows({
         <Mono key="p">{e.placementId}</Mono>,
         accountName(db, e.evaluatorId),
         e.submittedAt?.slice(0, 10) ?? "—",
-        e.grade ?? "—",
+        evaluationResult(e, adviser) ?? "—",
         <Status key="st">{e.status}</Status>,
         <RowLink href={`/dashboard/evaluations/${e.id}`} key="open">
           Open evaluation

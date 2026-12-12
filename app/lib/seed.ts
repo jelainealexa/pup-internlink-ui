@@ -85,7 +85,7 @@ export async function createSeed(now = new Date()): Promise<Database> {
         "BS Computer Science",
       ][i % 3],
       yearLevel: i === 4 ? "3rd Year" : "4th Year",
-      section: `4-${(i % 3) + 1}`,
+      section: String((i % 3) + 1),
       academicYear: year,
     };
   });

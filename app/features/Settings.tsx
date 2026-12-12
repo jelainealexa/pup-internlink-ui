@@ -12,6 +12,7 @@ import { useData } from "./shared";
 
 export function Settings() {
   const { account, db, prefs, mutate } = useData();
+  const student = db.students.find((record) => record.accountId === account.id);
   const years = [
     ...new Set([
       prefs.academicYear,
@@ -56,7 +57,7 @@ export function Settings() {
   return (
     <>
       <PageHeader
-        title="Settings"
+        title="Account Settings"
         description="Manage your account and choose which reminders appear on your dashboard."
       />
       <div className="settings-layout">
@@ -145,6 +146,38 @@ export function Settings() {
                 The linked student email changes consistently. Existing sessions
                 are revoked.
               </p>
+            </SaveForm>
+          </section>
+          <section className="settings-profile">
+            <h2>Edit Account Information</h2>
+            <SaveForm
+              revision={db.revision}
+              submit="Save Account Information"
+              success="Account information saved."
+              save={async (data, revision) => {
+                await mutate(
+                  {
+                    type: "account.profile",
+                    firstName: text(data, "firstName"),
+                    lastName: student ? text(data, "lastName") : undefined,
+                  },
+                  undefined,
+                  revision,
+                );
+              }}
+            >
+              <Field
+                label={student ? "First name" : "Name"}
+                name="firstName"
+                value={student?.firstName ?? account.name}
+              />
+              {student && (
+                <Field
+                  label="Last name"
+                  name="lastName"
+                  value={student.lastName}
+                />
+              )}
             </SaveForm>
           </section>
           <section id="workspace-preferences">

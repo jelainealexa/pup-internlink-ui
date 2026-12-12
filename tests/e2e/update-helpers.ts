@@ -28,11 +28,17 @@ export async function activateRegisteredStudent(
   });
   await expect(link).toBeVisible();
   const href = (await link.getAttribute("href"))!;
+  const defaultPassword = (await page
+    .locator(".invite-note code")
+    .textContent())!;
   await auditLogout(page);
   await page.goto(href);
   await page.locator("[name=studentNumber]").fill(studentNumber);
+  await page.locator("[name=defaultPassword]").fill(defaultPassword);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.locator("[name=password]").fill(auditPassword);
   await page.locator("[name=confirmPassword]").fill(auditPassword);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page
     .getByRole("button", { name: "Activate Account", exact: true })
     .click();
@@ -41,7 +47,7 @@ export async function activateRegisteredStudent(
       exact: false,
     }),
   ).toBeVisible();
-  await auditLogin(page);
+  await auditLogin(page, "faculty@example.test");
   await page.goto(`/dashboard/students/${id}`);
   await expect(
     page
@@ -49,9 +55,36 @@ export async function activateRegisteredStudent(
       .filter({ hasText: /^Account status$/ })
       .locator(".."),
   ).toContainText("Active");
+  await auditLogout(page);
+  await auditLogin(page);
+}
+export async function approvePlacementCompletion(
+  page: Page,
+  placementId: string,
+  mentor: string,
+  adviser = "faculty@example.test",
+) {
+  await auditLogout(page);
+  await auditLogin(page, mentor);
+  await page.goto(`/dashboard/placements/${placementId}`);
+  await page
+    .getByRole("button", { name: "Approve Hours Completion", exact: true })
+    .click();
+  await auditConfirm(page);
+  await auditLogout(page);
+  await auditLogin(page, adviser);
+  await page.goto(`/dashboard/placements/${placementId}`);
+  await page
+    .getByRole("button", { name: "Approve Placement Completion", exact: true })
+    .click();
+  await auditConfirm(page);
+  await auditLogout(page);
+  await auditLogin(page);
+  await page.goto(`/dashboard/placements/${placementId}`);
 }
 export async function postingFields(page: Page, hours = "486") {
   await page.locator("[name=location]").fill("Synthetic City");
+  await page.locator("[name=acceptedProgram]").fill("BS Computer Science");
   await page.locator("[name=modality]").selectOption("Hybrid");
   await page.locator("[name=requiredHours]").fill(hours);
   await page.locator("[name=qualifications]").fill("Academic enrollment");

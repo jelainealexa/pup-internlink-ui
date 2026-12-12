@@ -49,7 +49,7 @@ export function ProgressReports() {
     <div className="report-workspace">
       <PageHeader
         title={
-          studentView ? "My progress reports" : "Submitted progress reports"
+          studentView ? "My progress reports" : "Submitted Progress Reports"
         }
         description={
           studentView
@@ -68,7 +68,11 @@ export function ProgressReports() {
           )}
         <Link href="/dashboard/progress">Placement progress</Link>
       </PageHeader>
-      <Filters count={rows.length} retainOnReset={["view", "year"]} className="progress-filters">
+      <Filters
+        count={rows.length}
+        retainOnReset={["view", "year"]}
+        className="progress-filters"
+      >
         <Search
           placeholder={
             studentView
@@ -117,6 +121,7 @@ export function ProgressReports() {
                 "Work summary",
                 "Reported hours",
                 "Review status",
+                "Supervisor remarks",
                 "Actions",
               ]
             : [
@@ -126,6 +131,7 @@ export function ProgressReports() {
                 "Work summary",
                 "Reported hours",
                 "Review status",
+                "Supervisor remarks",
                 "Actions",
               ]
         }
@@ -144,6 +150,7 @@ export function ProgressReports() {
             </span>,
             r.hours,
             <Status key="status">{reviewState(r.status)}</Status>,
+            r.remarks || "—",
             <RowLink key={r.id} href={`/dashboard/progress/reports/${r.id}`}>
               View report
             </RowLink>,

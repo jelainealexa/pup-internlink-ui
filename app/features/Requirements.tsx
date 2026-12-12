@@ -217,7 +217,13 @@ export function RequirementChecklist({
     </>
   );
 }
-export function AttachmentPreview({ fileId }: { fileId: string }) {
+export function AttachmentPreview({
+  fileId,
+  title = "Stored document",
+}: {
+  fileId: string;
+  title?: string;
+}) {
   const { service } = useData();
   const [preview, setPreview] = useState<{
       url: string;
@@ -252,7 +258,7 @@ export function AttachmentPreview({ fileId }: { fileId: string }) {
   if (!preview) return <p role="status">Loading saved attachment…</p>;
   return (
     <section className="attachment-preview">
-      <h2>Stored document</h2>
+      <h2>{title}</h2>
       <a href={preview.url} download={preview.name} className="simple-action">
         Download {preview.name}
       </a>
@@ -410,9 +416,15 @@ export function Requirements({ id, action }: FeatureProps) {
     return (
       <>
         <Back
-          href={`/dashboard/requirements?view=submissions&student=${s.studentId}`}
+          href={
+            account.role === "Company Supervisor"
+              ? "/dashboard/applications"
+              : `/dashboard/requirements?view=submissions&student=${s.studentId}`
+          }
         >
-          Student submissions
+          {account.role === "Company Supervisor"
+            ? "Applications"
+            : "Student submissions"}
         </Back>
         <PageHeader
           title={requirement.name}

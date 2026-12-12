@@ -41,8 +41,9 @@ describe("authentication and mode isolation", () => {
   });
   it("preserves valid records when session storage fails during recovery reset", async () => {
     const { store, service } = await fixture();
-    await service.signIn("coordinator@example.test", DEMO_PASSWORD);
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     await service.execute({ type: "student.save", input }, key());
+    await service.signIn("coordinator@example.test", DEMO_PASSWORD);
     const before = await store.read();
     const failedSession = new DemoService(
       store,
@@ -178,6 +179,7 @@ describe("persisted commands and relational consistency", () => {
       },
       key(),
     );
+    await service.signIn("company@example.test", DEMO_PASSWORD);
     await service.execute(
       {
         type: "application.decide",
@@ -187,6 +189,7 @@ describe("persisted commands and relational consistency", () => {
       },
       key(),
     );
+    await service.signIn("coordinator@example.test", DEMO_PASSWORD);
     const placement = {
       adviserId: "fac-1",
       supervisorId: "supervisor-1",
@@ -212,6 +215,7 @@ describe("persisted commands and relational consistency", () => {
   });
   it("creates and edits a student/account across independent service instances", async () => {
     const { service, name, session } = await persisted();
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     const id = await service.execute({ type: "student.save", input }, key());
     const reloaded = new DemoService(
       new IndexedDbStore(name),
@@ -236,12 +240,14 @@ describe("persisted commands and relational consistency", () => {
   });
   it("preserves new records rather than reseeding on ordinary reads", async () => {
     const { service, store } = await persisted();
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     await service.execute({ type: "student.save", input }, key());
     expect((await store.read()).students).toHaveLength(7);
     expect((await store.read()).students).toHaveLength(7);
   });
   it("rolls back invalid writes and rejects stale revisions", async () => {
     const { service, store } = await persisted();
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     const before = await store.read();
     await expect(
       service.execute(
@@ -255,6 +261,7 @@ describe("persisted commands and relational consistency", () => {
       key(),
       before.revision,
     );
+    await service.signIn("coordinator@example.test", DEMO_PASSWORD);
     await expect(
       service.execute(
         {
@@ -272,6 +279,7 @@ describe("persisted commands and relational consistency", () => {
   });
   it("deduplicates retried commands with the same request key", async () => {
     const { service } = await persisted();
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     const request = key();
     const first = await service.execute(
       { type: "student.save", input },
@@ -407,6 +415,7 @@ describe("persisted commands and relational consistency", () => {
   });
   it("persists application decisions and disallows repeats", async () => {
     const { service, store } = await persisted();
+    await service.signIn("company@example.test", DEMO_PASSWORD);
     await service.execute(
       {
         type: "application.decide",
@@ -435,6 +444,7 @@ describe("persisted commands and relational consistency", () => {
   });
   it("does not accept an ineligible pending application", async () => {
     const { service } = await persisted();
+    await service.signIn("company@example.test", DEMO_PASSWORD);
     await expect(
       service.execute(
         {

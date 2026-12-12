@@ -267,7 +267,7 @@
   color: var(--primary-ink);
   font-size: var(--fs-xs);
   font-weight: var(--weight-emphasis);
-  letter-spacing: .14em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .journey-intro h2 {
@@ -358,7 +358,9 @@
   border-radius: var(--radius-md);
   background: var(--surface);
 }
-.journey-details .journey-progress-label { gap: var(--sp-1) var(--sp-4); }
+.journey-details .journey-progress-label {
+  gap: var(--sp-1) var(--sp-4);
+}
 .journey-details progress {
   width: 100%;
   max-width: none;
@@ -399,13 +401,18 @@
   display: block;
   color: var(--text-muted);
 }
-.editorial-muted { margin-top: var(--sp-3); }
+.editorial-muted {
+  margin-top: var(--sp-3);
+}
 .editorial-disclosure {
   margin-block: var(--sp-5);
   padding-block: var(--sp-3);
   border-block: 1px solid var(--line);
 }
-.editorial-disclosure summary { cursor: pointer; font-weight: var(--weight-semibold); }
+.editorial-disclosure summary {
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+}
 .section-switcher {
   display: flex;
   flex-wrap: wrap;
@@ -428,14 +435,39 @@
   border-bottom-color: var(--primary);
   color: var(--text);
 }
-.section-switcher button:hover { color: var(--text); }
-.profile-position { margin-block: var(--sp-3); }
-.profile-facts { margin: 0; }
-.profile-facts > div { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
-.profile-facts dt { color: var(--text-muted); font-size: var(--fs-sm); }
-.profile-facts dd { margin: 0; overflow-wrap: anywhere; }
-.profile-links { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin-top: var(--sp-4); }
-.profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.section-switcher button:hover {
+  color: var(--text);
+}
+.profile-position {
+  margin-block: var(--sp-3);
+}
+.profile-facts {
+  margin: 0;
+}
+.profile-facts > div {
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.profile-facts dt {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.profile-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  margin-top: var(--sp-4);
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
 .compliance-summary {
   display: flex;
   flex-wrap: wrap;
@@ -443,7 +475,10 @@
   gap: var(--sp-2) var(--sp-4);
   padding-block: var(--sp-3);
 }
-.compliance-summary strong { color: var(--accent); font-family: var(--font-display); }
+.compliance-summary strong {
+  color: var(--accent);
+  font-family: var(--font-display);
+}
 .report-excerpt {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -452,12 +487,23 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.report-workspace .table-shell td:nth-last-child(4) { min-width: min(20vw, 14rem); }
+.report-workspace .table-shell td:nth-last-child(4) {
+  min-width: min(20vw, 14rem);
+}
 @media (max-width: 680px) {
-  .student-task-layout, .profile-overview { grid-template-columns: minmax(0, 1fr); }
-  .journey-stages { margin-top: var(--sp-5); }
-  .journey-stages strong { font-size: var(--fs-2xs); }
-  .journey-stages small { font-size: var(--fs-2xs); }
+  .student-task-layout,
+  .profile-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journey-stages {
+    margin-top: var(--sp-5);
+  }
+  .journey-stages strong {
+    font-size: var(--fs-2xs);
+  }
+  .journey-stages small {
+    font-size: var(--fs-2xs);
+  }
 }
 .dashboard-grid {
   display: grid;
@@ -610,8 +656,13 @@
 .quick-actions a > svg:first-child {
   color: var(--primary);
 }
-.quick-actions a > svg { flex: none; }
-.quick-actions a > span { min-width: 0; overflow-wrap: anywhere; }
+.quick-actions a > svg {
+  flex: none;
+}
+.quick-actions a > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .quick-actions a small {
   display: block;
   margin-top: var(--sp-1);
@@ -1049,11 +1100,7 @@
   width: 3rem;
   height: 0.25rem;
   border-radius: var(--radius-pill, 999px);
-  background: linear-gradient(
-    90deg,
-    var(--primary) 70%,
-    var(--accent) 70%
-  );
+  background: linear-gradient(90deg, var(--primary) 70%, var(--accent) 70%);
 }
 .login-page > h1 + p {
   margin: 0 0 var(--sp-6);
@@ -1129,7 +1176,6 @@
   }
 }
 
-
 .workspace-content:has(
   :is(
     .student-edit-fields,
@@ -1155,7 +1201,6 @@
   max-width: none;
 }
 
-
 #submission-decision > .functional-form {
   max-width: none;
 }
@@ -1174,7 +1219,6 @@
   flex: 1;
   padding-top: var(--sp-5);
 }
-
 
 /* Accept card on Application decision */
 #application-decision .decision-accept {
@@ -1240,7 +1284,9 @@
     background: var(--surface);
   }
 
-  .settings-layout .settings-content > :is(.settings-account, #workspace-preferences) {
+  .settings-layout
+    .settings-content
+    > :is(.settings-account, .settings-profile, #workspace-preferences) {
     grid-column: 1 / -1;
   }
 
@@ -1317,4 +1363,17 @@
       padding: var(--sp-4);
     }
   }
+}
+
+.student-name-fields {
+  grid-column: 1 / -1;
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.student-name-fields legend {
+  margin-block-end: 0.5rem;
+  font-weight: 600;
 }

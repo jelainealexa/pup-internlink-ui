@@ -21,8 +21,8 @@ export async function fillStudent(
   email: string,
   firstName = "Flow",
 ) {
-  await page.getByLabel("Student ID", { exact: false }).fill(id);
-  await page.getByLabel("Email *", { exact: true }).fill(email);
+  await page.getByLabel("Student Number", { exact: false }).fill(id);
+  await page.getByLabel("Email Address *", { exact: true }).fill(email);
   await page.getByLabel("First name").fill(firstName);
   await page.getByLabel("Last name").fill("Synthetic");
   await page
