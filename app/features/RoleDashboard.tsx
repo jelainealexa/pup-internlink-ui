@@ -57,11 +57,9 @@ export function RoleDashboard() {
         message="Ask the coordinator to check the account relationship."
       />
     );
-  const companyCounts = db.companyApplicationCounts?.[year] ?? {
-    Pending: 0,
-    Accepted: 0,
-    Rejected: 0,
-  };
+  const companyApplications = db.applications.filter(
+    (application) => application.academicYear === year,
+  );
   const student = db.students.find((s) => s.accountId === account.id);
   const ps = db.placements.filter((p) => p.academicYear === year),
     opps = db.opportunities.filter((o) => o.academicYear === year);
@@ -418,6 +416,7 @@ export function RoleDashboard() {
       : []),
     ...(account.role === "Company Supervisor" && company
       ? ([
+          ["Application Management", "/dashboard/applications", FileText],
           [
             "Company Profile and Intern Supervisor Management",
             `/dashboard/partners/${company.id}`,
@@ -436,11 +435,6 @@ export function RoleDashboard() {
             "Supervisor Profile",
             `/dashboard/partners/${profile.companyId}/supervisors/${profile.id}`,
             UserRound,
-          ],
-          [
-            "Application Management",
-            "/dashboard/applications?assigned=true",
-            FileText,
           ],
           ["My Interns", "/dashboard/students?interns=true", Users],
         ] as Action[])
@@ -529,18 +523,19 @@ export function RoleDashboard() {
                   <dl className="partnership-card">
                     <div>
                       <dt>Total applications received</dt>
-                      <dd>
-                        {Object.values(companyCounts).reduce(
-                          (sum, count) => sum + count,
-                          0,
-                        )}
-                      </dd>
+                      <dd>{companyApplications.length}</dd>
                     </div>
                     {(["Pending", "Accepted", "Rejected"] as const).map(
                       (status) => (
                         <div key={status}>
                           <dt>{status} applications</dt>
-                          <dd>{companyCounts[status]}</dd>
+                          <dd>
+                            {
+                              companyApplications.filter(
+                                (application) => application.status === status,
+                              ).length
+                            }
+                          </dd>
                         </div>
                       ),
                     )}

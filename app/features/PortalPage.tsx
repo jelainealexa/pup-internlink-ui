@@ -39,7 +39,9 @@ export function PortalPage({
     account.role !== "Coordinator" &&
     (section === "reports" ||
       section === "faculty" ||
-      (section === "requirements" && account.role === "Company Supervisor") ||
+      (section === "requirements" &&
+        account.role === "Company Supervisor" &&
+        props.action !== "submission-detail") ||
       (section === "partners" && !props.id && !props.parentId) ||
       (props.action &&
         ["edit", "create", "supervisor-create", "supervisor-edit"].includes(

@@ -292,7 +292,6 @@ export interface Database {
     comments: string;
     submittedAt: string;
   }[];
-  companyApplicationCounts?: Record<string, Record<ApplicationStatus, number>>;
   /** Read projection only: authoritative availability without exposing other students' placements. */
   availability?: Record<
     string,

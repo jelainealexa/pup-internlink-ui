@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, today, future } from "./helpers";
+import { login, logout, today, future } from "./helpers";
 test("F: placement date/hour/affiliation guards and capacity are enforced before persistence", async ({
   page,
 }) => {
@@ -54,7 +54,25 @@ test("F: placement date/hour/affiliation guards and capacity are enforced before
 test("E: acceptance blocks missing approvals; requirement rejection and application reason guards", async ({
   page,
 }) => {
-  await login(page);
+  await login(page, "company@example.test");
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Application Management", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Application Management" }),
+  ).toBeVisible();
+  await page.goto("/dashboard/applications/app-003");
+  await expect(
+    page.getByRole("heading", { name: "Record not found" }),
+  ).toBeVisible();
+  await page.goto("/dashboard/requirements/submissions/sub-2024-0005-req-1");
+  await expect(
+    page.getByRole("heading", { name: "Stored document" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Approve submission" }),
+  ).toHaveCount(0);
   await page.goto("/dashboard/applications/app-001");
   await page
     .getByRole("button", { name: "Accept Application", exact: true })
@@ -76,6 +94,8 @@ test("E: acceptance blocks missing approvals; requirement rejection and applicat
       .getByLabel("Rejection reason")
       .evaluate((el) => (el as HTMLTextAreaElement).validity.valid),
   ).toBe(false);
+  await logout(page);
+  await login(page);
   await page.goto("/dashboard/requirements/submissions/sub-2024-0005-req-1");
   await page
     .getByRole("button", { name: "Reject submission", exact: true })

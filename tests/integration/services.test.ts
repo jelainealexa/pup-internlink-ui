@@ -167,6 +167,7 @@ describe("persisted commands and relational consistency", () => {
       },
       key(),
     );
+    await service.signIn("company@example.test", DEMO_PASSWORD);
     await service.execute(
       {
         type: "application.decide",
@@ -176,6 +177,7 @@ describe("persisted commands and relational consistency", () => {
       },
       key(),
     );
+    await service.signIn("coordinator@example.test", DEMO_PASSWORD);
     const placement = {
       adviserId: "fac-1",
       supervisorId: "supervisor-1",
@@ -401,6 +403,7 @@ describe("persisted commands and relational consistency", () => {
   });
   it("persists application decisions and disallows repeats", async () => {
     const { service, store } = await persisted();
+    await service.signIn("company@example.test", DEMO_PASSWORD);
     await service.execute(
       {
         type: "application.decide",
@@ -429,6 +432,7 @@ describe("persisted commands and relational consistency", () => {
   });
   it("does not accept an ineligible pending application", async () => {
     const { service } = await persisted();
+    await service.signIn("company@example.test", DEMO_PASSWORD);
     await expect(
       service.execute(
         {

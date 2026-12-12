@@ -194,6 +194,7 @@ export function Workspace({ children }: { children: ReactNode }) {
             ? [
                 ["My company", `/dashboard/partners/${profile?.companyId}`],
                 ["Internship Postings", "/dashboard/internships"],
+                ["Application Management", "/dashboard/applications"],
                 [
                   "Intern Supervisor Management",
                   `/dashboard/partners/${profile?.companyId}#supervisors`,
@@ -209,10 +210,6 @@ export function Workspace({ children }: { children: ReactNode }) {
                 [
                   "Assigned Opportunities",
                   "/dashboard/internships?assigned=true",
-                ],
-                [
-                  "Application Management",
-                  "/dashboard/applications?assigned=true",
                 ],
                 ["My Interns", "/dashboard/students?interns=true"],
               ]

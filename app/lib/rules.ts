@@ -466,11 +466,13 @@ export function canDecideApplication(
   opportunityId: string,
 ) {
   return (
-    actor.role === "Coordinator" ||
-    (actor.role === "Intern Supervisor" &&
-      get(db.opportunities, opportunityId).supervisorIds?.some((id) =>
-        db.supervisors.some((s) => s.id === id && s.accountId === actor.id),
-      ))
+    actor.active &&
+    actor.role === "Company Supervisor" &&
+    db.supervisors.some(
+      (profile) =>
+        profile.accountId === actor.id &&
+        profile.companyId === get(db.opportunities, opportunityId).companyId,
+    )
   );
 }
 export function reportingGap(db: Database, p: Placement, today: string) {

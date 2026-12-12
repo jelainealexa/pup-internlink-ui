@@ -252,13 +252,15 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   await expect(page).toHaveURL(/applications\/(?!create$)[^/?]+$/);
   const applicationId = page.url().split("/").at(-1)!;
   await auditLogout(page);
-  await auditLogin(page);
+  await auditLogin(page, `admin-${companyId}@example.test`);
   await page.goto(`/dashboard/applications/${applicationId}`);
   await expect(page.locator("h1")).toContainText('Audit, "CSV" Revised');
   await page
     .getByRole("button", { name: "Accept Application", exact: true })
     .click();
   await auditConfirm(page);
+  await auditLogout(page);
+  await auditLogin(page);
   await page.goto(`/dashboard/students/${studentId}`);
   await page.locator("[name=adviserId]").selectOption("fac-2");
   await page

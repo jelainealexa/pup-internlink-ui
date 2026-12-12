@@ -159,9 +159,12 @@ export function Applications({ id, action }: FeatureProps) {
       canDecideApplication(db, account, application.opportunityId) &&
       application.status === "Pending";
     const showChecklist =
-      account.role !== "Company Supervisor" &&
-      (account.role !== "Intern Supervisor" ||
-        canDecideApplication(db, account, opportunity.id));
+      account.role !== "Intern Supervisor" ||
+      opportunity.supervisorIds?.some((id) =>
+        db.supervisors.some(
+          (profile) => profile.id === id && profile.accountId === account.id,
+        ),
+      );
     return (
       <>
         <Back href="/dashboard/applications">Applications</Back>
@@ -413,7 +416,13 @@ export function Applications({ id, action }: FeatureProps) {
   return (
     <>
       <PageHeader
-        title={account.role === "Student" ? "My Applications" : "Applications"}
+        title={
+          account.role === "Student"
+            ? "My Applications"
+            : account.role === "Company Supervisor"
+              ? "Application Management"
+              : "Applications"
+        }
         description={`${rows.length} records · ${year}`}
       >
         {["Coordinator", "Student"].includes(account.role) && (

@@ -327,6 +327,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await expect(page.locator("[name=moaEnd]")).toHaveAttribute("readonly", "");
   await page.locator("[name=address]").fill("12 Updated Synthetic Avenue");
   await page.getByRole("button", { name: "Save Partner", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/partners/${companyId}$`));
   await page.goto(`/dashboard/partners/${companyId}/supervisors/create`);
   await fill(page, {
     name: "Updated Intern Mentor",
@@ -350,6 +351,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await page
     .getByRole("button", { name: "Save supervisor", exact: true })
     .click();
+  await expect(page).toHaveURL(new RegExp(`/supervisors/${supervisorId}$`));
   await page.goto("/dashboard/internships/create");
   await page.locator("[name=companyId]").selectOption(companyId);
   await fill(page, {
@@ -515,9 +517,14 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   ).toHaveCount(0);
   await changeRole(page, "updated-mentor@example.test");
   await page.goto(`/dashboard/applications/${applicationId}`);
+  await expect(
+    page.getByRole("button", { name: "Accept Application", exact: true }),
+  ).toHaveCount(0);
+  await changeRole(page, "updated-company@example.test");
+  await page.goto(`/dashboard/applications/${applicationId}`);
   await page
     .getByLabel("Acceptance remarks (optional)")
-    .fill("Assigned mentor accepts");
+    .fill("Company coordinator accepts");
   await page
     .getByRole("button", { name: "Accept Application", exact: true })
     .click();
@@ -526,7 +533,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await changeRole(page);
   await page.goto(`/dashboard/applications/${applicationId}`);
   await expect(page.locator("#main-content")).toContainText(
-    "Assigned mentor accepts",
+    "Company coordinator accepts",
   );
   await page
     .getByRole("link", { name: "Create Placement", exact: true })

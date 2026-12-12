@@ -308,9 +308,15 @@ export function Requirements({ id, action }: FeatureProps) {
     return (
       <>
         <Back
-          href={`/dashboard/requirements?view=submissions&student=${s.studentId}`}
+          href={
+            account.role === "Company Supervisor"
+              ? "/dashboard/applications"
+              : `/dashboard/requirements?view=submissions&student=${s.studentId}`
+          }
         >
-          Student submissions
+          {account.role === "Company Supervisor"
+            ? "Applications"
+            : "Student submissions"}
         </Back>
         <PageHeader
           title={requirement.name}

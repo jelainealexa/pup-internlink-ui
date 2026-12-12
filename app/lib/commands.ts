@@ -661,7 +661,7 @@ export function applyCommand(
       assert(
         canDecideApplication(db, actor, a.opportunityId),
         "FORBIDDEN",
-        "Only assigned Intern Supervisors or coordinator oversight may decide this application.",
+        "Only the associated Company OJT Coordinator or Company OJT Supervisor may decide this application.",
       );
       assert(
         a.status === "Pending",
@@ -1074,6 +1074,8 @@ export function scopedDatabase(
           get(db.students, a.studentId).accountId === actor.id) ||
         (actor.role === "Faculty Adviser" &&
           canReviewStudent(db, actor, a.studentId)) ||
+        (actor.role === "Company Supervisor" &&
+          ownCompanies.has(get(db.opportunities, a.opportunityId).companyId)) ||
         (actor.role === "Intern Supervisor" &&
           assignedOpps.has(a.opportunityId)),
     );
@@ -1112,14 +1114,16 @@ export function scopedDatabase(
         out.placements.some((p) => p.adviserId === f.id) ||
         out.students.some((s) => s.adviserId === f.id),
     );
-    if (actor.role === "Intern Supervisor")
+    if (
+      actor.role === "Intern Supervisor" ||
+      actor.role === "Company Supervisor"
+    )
       out.requirements = db.requirements.filter(
         (r) => (r.phase ?? "Before Internship") === "Before Internship",
       );
     out.submissions = db.submissions.filter(
       (s) =>
         out.students.some((x) => x.id === s.studentId) &&
-        actor.role !== "Company Supervisor" &&
         (actor.role !== "Faculty Adviser" ||
           canReviewStudent(db, actor, s.studentId)) &&
         (actor.role !== "Intern Supervisor" ||
@@ -1159,17 +1163,6 @@ export function scopedDatabase(
           delete evaluation.grade;
           delete evaluation.comments;
         }
-      }
-    }
-    if (actor.role === "Company Supervisor") {
-      const ids = new Set(out.opportunities.map((o) => o.id));
-      out.companyApplicationCounts = {};
-      for (const application of db.applications) {
-        if (!ids.has(application.opportunityId)) continue;
-        const counts = (out.companyApplicationCounts[
-          application.academicYear
-        ] ??= { Pending: 0, Accepted: 0, Rejected: 0 });
-        counts[application.status]++;
       }
     }
     out.certificates = db.certificates.filter((c) =>

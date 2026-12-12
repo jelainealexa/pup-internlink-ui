@@ -21,7 +21,7 @@ Reviewed against the complete **DASHBOARD CONTENTS** tab of [DSI – Interface C
 | Adviser · Progress Monitoring and Student Evaluation | `/progress?view=reports`, `/placements/[id]`, `/evaluations`, `ProgressReports.tsx`, `Placements.tsx`, `Evaluations.tsx` | Company-filtered student-submitted activities, hours, dates, supervisor decisions and remarks, adviser placement completion, and evaluation submission/history. |
 | Company OJT Coordinator / Company OJT Supervisor · Dashboard Overview, Company Profile | `/`, `/partners/[id]`, `RoleDashboard.tsx`, `Partners.tsx` | Company-only postings, assignments, intern and supervisor counts, application aggregates, MOA state/date, and company contact edits. Assigned opportunities are those with at least one supervisor assignment. |
 | Company OJT Coordinator / Company OJT Supervisor · Internship Posting and Supervisor-Intern Management | `/internships`, `/internships/[id]`, `/partners/[id]#supervisors`, `Opportunities.tsx`, `PostingControls.tsx`, `Partners.tsx` | Posting fields including Accepted Program, company submission to coordinator, posting activation and status, supervisor accounts and assignments. Existing company review remains a separate internal posting stage. |
-| Company OJT Coordinator / Company OJT Supervisor · Application Management | Application aggregate on `/`, records managed from `/applications?assigned=true` | The table puts actions under the company dashboard, while a comment questions whether they belong to the Internship Supervisor. The existing Coordinator and assigned Internship Supervisor decision scope is preserved pending confirmation. The company dashboard uses aggregate counts without expanding applicant or document access. |
+| Company OJT Coordinator / Company OJT Supervisor · Application Management | Company totals on `/`, list and decisions at `/applications` and `/applications/[id]` | The company role reviews and decides applications to its own postings. Applicant and academic details, Before Internship submissions, remarks, status, dates, and decision history are available to the company reviewer. |
 | Intern Lead / Internship Supervisor · Overview, Supervisor Profile and My Interns | `/`, `/partners/[id]/supervisors/[supervisorId]`, `/students?interns=true`, `RoleDashboard.tsx`, `Partners.tsx`, `Students.tsx` | Five dashboard metrics, assigned opportunities and interns, contact updates, placement details, date and hours progress, evaluation status and Hours Completion approval. |
 | Intern Lead / Internship Supervisor · Progress Management and Student Evaluation | `/progress?view=reports`, `/progress/reports/[id]`, `/evaluations`, `Progress.tsx`, `Evaluations.tsx` | Assigned report review, approve/reject with remarks and history, and company evaluation creation and submission. |
 | FOR LOGIC · Applications, reports, grading and reminders | `commands.ts`, `updates.ts`, `rules.ts`, `RoleDashboard.tsx` | Before Internship approval at initial submission, active posting and duplicate guards, student report date and hours guards, rejected report correction history, locked submitted evaluations, grade suppression, and local current-week and pending-review reminders. The browser demo has no email delivery integration. |
@@ -30,7 +30,11 @@ Existing completed placements remain complete after the update. For an ongoing p
 
 Partnership expiry blocks posting activation, new applications and new placements through the existing eligibility rules. Existing records remain accessible by their assigned roles. The separate status labels distinguish operational pause from the MOA state. The student company profile shows the MOA status, dates, and any authorized PDF the Coordinator has saved. The public demo includes no real MOA documents.
 
-## Verification
+## Application Management ownership
+
+The Company OJT Coordinator or Company OJT Supervisor is the company account represented by `Company Supervisor` in the domain. The school OJT Coordinator monitors applications and creates placements from accepted applications. The Internship Supervisor retains existing assigned record visibility and manages intern progress and evaluations. Only the associated company role can record a new accept or reject decision. Decision history preserves its original reviewers.
+
+## Previous interface revision verification
 
 | Check | Result |
 | --- | --- |
@@ -40,3 +44,7 @@ Partnership expiry blocks posting activation, new applications and new placement
 | `npm run test:e2e` | 53 passed in the full desktop and mobile Chromium run. One pre-existing password-control test still opened the old single-step activation screen. Its setup was updated to create an invitation and advance to the new password step. The targeted rerun passed against the same production build, covering the remaining test. |
 
 The five-role screen audit checks the dashboard and feature routes against the table above. The browser workflows also exercise account invitation and activation, phased requirement review, the application gate and browse exclusion, report rejection and resubmission, both completion approvals, MOA upload and student retrieval, and responsive navigation. Service tests check rejected application attempts, scoped grades and feedback, and section assignment permissions.
+
+## Application Management verification
+
+TypeScript, lint, the production build, and all 135 native tests passed. Eight Chromium tests passed in the targeted regression run. The remaining lifecycle test passed on rerun after waiting for the supervisor account save before moving to the posting form.
