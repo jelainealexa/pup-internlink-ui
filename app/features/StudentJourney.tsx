@@ -13,6 +13,8 @@ import {
 import { PageHeader } from "../components/ui";
 import {
   completionProblems,
+  hoursCompletionApproved,
+  missingWeeklyReport,
   companyFor,
   hours,
   latestSubmission,
@@ -117,7 +119,11 @@ export function StudentJourney() {
       (entry) => entry.placementId === ongoing.id && !entry.reportId,
     );
   const readyForCompletion =
-    ongoing && completionProblems(db, ongoing.id).length === 0;
+    ongoing &&
+    hoursCompletionApproved(db, ongoing) &&
+    completionProblems(db, ongoing.id).length === 0;
+  const weeklyReportDue =
+    prefs.progressAlerts && ongoing && missingWeeklyReport(db, ongoing, today);
   const [message, action, href] = (() => {
     if (stage === 4)
       return [
@@ -129,13 +135,19 @@ export function StudentJourney() {
       ];
     if (stage === 3 && readyForCompletion)
       return [
-        "Your recorded obligations are complete. The coordinator can confirm completion.",
+        "Your recorded obligations are complete. Your Faculty Adviser can approve placement completion.",
         "View completion readiness",
         `${placementHref}#completion`,
       ];
     if (stage === 3 && unsubmittedAttendance)
       return [
         "Recorded attendance is waiting to be included in a weekly report.",
+        "Submit weekly report",
+        `/dashboard/progress/weekly/create?placement=${ongoing.id}`,
+      ];
+    if (stage === 3 && weeklyReportDue)
+      return [
+        "Your weekly report is due.",
         "Submit weekly report",
         `/dashboard/progress/weekly/create?placement=${ongoing.id}`,
       ];
@@ -375,7 +387,7 @@ export function StudentJourney() {
                 <li>Placement assignment by the coordinator</li>
               )}
               {readyForCompletion && (
-                <li>Completion confirmation by the coordinator</li>
+                <li>Placement completion approval by your Faculty Adviser</li>
               )}
             </ul>
           </section>

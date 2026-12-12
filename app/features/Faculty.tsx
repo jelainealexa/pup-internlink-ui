@@ -18,7 +18,7 @@ import {
   Table,
   text,
 } from "../components/ui";
-import { get, nameOf } from "../lib/rules";
+import { get, nameOf, sectionKey, sectionName } from "../lib/rules";
 import { FeatureProps, searchMatches, useData } from "./shared";
 
 export function Faculty({ id, action }: FeatureProps) {
@@ -86,6 +86,12 @@ export function Faculty({ id, action }: FeatureProps) {
   if (id) {
     if (!faculty || !person) return <RecordState />;
     const assigned = db.students.filter((s) => s.adviserId === id);
+    const sections = new Map(
+      db.students.map((student) => [sectionKey(student), sectionName(student)]),
+    );
+    const assignedSections = [...sections].filter(
+      ([key]) => db.sectionAssignments?.[key] === id,
+    );
     return (
       <>
         <Back href="/dashboard/faculty">Faculty records</Back>
@@ -93,10 +99,13 @@ export function Faculty({ id, action }: FeatureProps) {
           title={person.name}
           description="Faculty Adviser account and student assignments"
         >
-          <Link className="secondary-action" href={`/dashboard/faculty/${id}/edit`}>
+          <Link
+            className="secondary-action"
+            href={`/dashboard/faculty/${id}/edit`}
+          >
             Edit Faculty Account
           </Link>
-        </PageHeader> 
+        </PageHeader>
         <nav className="record-links" aria-label="Faculty responsibilities">
           <a href="#faculty-students">Assigned students</a>
           <Link href={`/dashboard/placements?adviser=${id}`}>
@@ -113,6 +122,10 @@ export function Faculty({ id, action }: FeatureProps) {
             ["Status", person.active ? "Active" : "Deactivated"],
             ["Assigned students", assigned.length],
             [
+              "Assigned sections",
+              assignedSections.map(([, label]) => label).join("; ") || "None",
+            ],
+            [
               "Ongoing placements",
               db.placements.filter(
                 (p) => p.adviserId === id && p.status === "Ongoing",
@@ -120,30 +133,27 @@ export function Faculty({ id, action }: FeatureProps) {
             ],
           ]}
         />
-        <h2 id="faculty-assignment">Assign a student</h2>
+        <h2 id="faculty-assignment">Assign a Section</h2>
         <SaveForm
           revision={db.revision}
-          submit="Assign Student"
+          submit="Assign Section"
           save={async (data, revision) => {
             await mutate(
               {
-                type: "faculty.assign",
-                studentId: text(data, "studentId"),
+                type: "faculty.assign-section",
+                section: text(data, "section"),
                 adviserId: id,
               },
               undefined,
               revision,
             );
-            setNotice("Student assignment saved.");
+            setNotice("Section assignment saved.");
           }}
         >
           <Field
-            label="Student"
-            name="studentId"
-            options={db.students.map((s) => ({
-              value: s.id,
-              label: `${nameOf(s)} (${s.studentNumber})`,
-            }))}
+            label="Section"
+            name="section"
+            options={[...sections].map(([value, label]) => ({ value, label }))}
           />
           <p className="faculty-form-note">
             Ongoing placements retain their original adviser. Historical

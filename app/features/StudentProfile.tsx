@@ -47,7 +47,9 @@ export function StudentProfile({ student }: { student: Student }) {
         title={nameOf(student)}
         description={`${student.studentNumber} / ${student.program} / ${student.yearLevel} / ${student.section}`}
       >
-        <Status>{studentStatus(db, student.id)}</Status>
+        <span>
+          Placement Status <Status>{studentStatus(db, student.id)}</Status>
+        </span>
       </PageHeader>
       <nav className="section-switcher" aria-label="Profile sections">
         {sections.map(([key, label]) => (
@@ -81,13 +83,19 @@ export function StudentProfile({ student }: { student: Student }) {
                   required={current.requiredHours}
                 />
                 <p className="editorial-muted">
-                  {progress.submitted} rendered hours · {progress.remaining} approved hours remaining
+                  {progress.submitted} rendered hours · {progress.remaining}{" "}
+                  approved hours remaining
                 </p>
                 <div className="profile-actions">
-                  <Link className="accent-action" href={`/dashboard/progress/${current.id}`}>
+                  <Link
+                    className="accent-action"
+                    href={`/dashboard/progress/${current.id}`}
+                  >
                     View placement progress
                   </Link>
-                  <Link href={`/dashboard/attendance?placement=${current.id}`}>Attendance records</Link>
+                  <Link href={`/dashboard/attendance?placement=${current.id}`}>
+                    Attendance records
+                  </Link>
                 </div>
               </>
             ) : (
@@ -102,6 +110,26 @@ export function StudentProfile({ student }: { student: Student }) {
               <div>
                 <dt>Academic year</dt>
                 <dd>{student.academicYear}</dd>
+              </div>
+              <div>
+                <dt>Profile completion</dt>
+                <dd>
+                  {Math.round(
+                    ([
+                      student.studentNumber,
+                      student.firstName,
+                      student.lastName,
+                      student.email,
+                      student.program,
+                      student.yearLevel,
+                      student.section,
+                      student.academicYear,
+                    ].filter((value) => value.trim()).length /
+                      8) *
+                      100,
+                  )}
+                  %
+                </dd>
               </div>
               <div>
                 <dt>Contact</dt>

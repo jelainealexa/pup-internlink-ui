@@ -20,7 +20,14 @@ import {
   text,
   useFilters,
 } from "../components/ui";
-import { available, get, remainingSlots, postingStatus } from "../lib/rules";
+import {
+  appliedTo,
+  available,
+  get,
+  missingRequirements,
+  remainingSlots,
+  postingStatus,
+} from "../lib/rules";
 import { PostingControls } from "./PostingControls";
 import {
   ApplicationRows,
@@ -38,6 +45,9 @@ export function Opportunities({ id, action }: FeatureProps) {
     router = useRouter(),
     year = useYear();
   const coordinator = account.role === "Coordinator";
+  const student = db.students.find((record) => record.accountId === account.id);
+  const canBrowse = (id: string) =>
+    available(db, id) && (!student || !appliedTo(db, student.id, id));
   const manager = coordinator || account.role === "Company Supervisor";
   const opportunity = db.opportunities.find((o) => o.id === id);
   if (action === "create" || action === "edit") {
@@ -83,6 +93,7 @@ export function Opportunities({ id, action }: FeatureProps) {
                   requiredHours: number(data, "requiredHours"),
                   qualifications: text(data, "qualifications"),
                   skills: text(data, "skills"),
+                  acceptedProgram: text(data, "acceptedProgram") || undefined,
                   responsibilities: text(data, "responsibilities"),
                 },
               },
@@ -134,6 +145,12 @@ export function Opportunities({ id, action }: FeatureProps) {
                 label="Location"
                 name="location"
                 value={opportunity?.location}
+              />
+              <Field
+                label="Accepted Program"
+                name="acceptedProgram"
+                value={opportunity?.acceptedProgram}
+                required={!opportunity || !!opportunity.acceptedProgram}
               />
               <Field
                 label="Modality"
@@ -237,13 +254,14 @@ export function Opportunities({ id, action }: FeatureProps) {
             </div>
           </dl>
           {["Coordinator", "Student"].includes(account.role) &&
-            available(db, opportunity.id) && (
+            canBrowse(opportunity.id) &&
+            (!student || !missingRequirements(db, student.id).length) && (
               <div className="action-bar">
                 <Link
                   className="accent-action"
                   href={`/dashboard/applications/create?opportunity=${opportunity.id}`}
                 >
-                  Submit application
+                  Apply for Internship
                 </Link>
               </div>
             )}
@@ -257,7 +275,17 @@ export function Opportunities({ id, action }: FeatureProps) {
               </Link>,
             ],
             ["Description", opportunity.description],
+            [
+              "MOA",
+              <Link key="moa" href={`/dashboard/partners/${company.id}#moa`}>
+                View MOA
+              </Link>,
+            ],
             ["Location", opportunity.location ?? "Not specified"],
+            [
+              "Accepted Program",
+              opportunity.acceptedProgram ?? "Not specified",
+            ],
             ["Modality", opportunity.modality ?? "Not specified"],
             ["Required hours", opportunity.requiredHours ?? "Not specified"],
             ["Qualifications", opportunity.qualifications ?? "Not specified"],
@@ -314,7 +342,7 @@ export function Opportunities({ id, action }: FeatureProps) {
     .filter(
       (o) =>
         o.academicYear === year &&
-        (account.role !== "Student" || available(db, o.id)) &&
+        (account.role !== "Student" || canBrowse(o.id)) &&
         searchMatches(
           filters.value("q"),
           o.title,
@@ -325,9 +353,15 @@ export function Opportunities({ id, action }: FeatureProps) {
           ? o.status.startsWith("Pending Approval")
           : matches(filters.value("status"), postingStatus(db, o.id))) &&
         (!filters.value("assigned") ||
+          (account.role === "Company Supervisor" &&
+            !!o.supervisorIds?.length) ||
           o.supervisorIds?.includes(
             db.supervisors.find((s) => s.accountId === account.id)?.id ?? "",
           )) &&
+        matches(
+          filters.value("program"),
+          o.acceptedProgram ?? "Not specified",
+        ) &&
         matches(filters.value("location"), o.location ?? "Not specified") &&
         matches(filters.value("modality"), o.modality ?? "Not specified") &&
         (!filters.value("hours") ||
@@ -355,6 +389,15 @@ export function Opportunities({ id, action }: FeatureProps) {
           <Link href="/dashboard/applications">My applications</Link>
         </nav>
       )}
+      {student && missingRequirements(db, student.id).length > 0 && (
+        <p>
+          Complete your mandatory Before Internship requirements before
+          applying.{" "}
+          <Link href="/dashboard/requirements?view=submissions">
+            View requirements
+          </Link>
+        </p>
+      )}
       <Filters count={rows.length}>
         <Search placeholder="Position or company" />
         <Filter
@@ -375,6 +418,13 @@ export function Opportunities({ id, action }: FeatureProps) {
             "Deactivated",
             "Rejected",
           ])}
+        />
+        <Filter
+          name="program"
+          label="Program"
+          choices={options(
+            db.opportunities.map((o) => o.acceptedProgram ?? "Not specified"),
+          )}
         />
         <Filter
           name="location"
@@ -419,8 +469,14 @@ export function Opportunities({ id, action }: FeatureProps) {
         hrefs={rows.map((o) => `/dashboard/internships/${o.id}`)}
         numeric={[3]}
         rows={rows.map((o) => [
-          <Stack key="t" primary={o.title} />,
-          get(db.companies, o.companyId).name,
+          <Stack
+            key="t"
+            primary={o.title}
+            secondary={student ? o.description : undefined}
+          />,
+          <Link href={`/dashboard/partners/${o.companyId}`} key="company">
+            {get(db.companies, o.companyId).name}
+          </Link>,
           `${remainingSlots(db, o.id)} / ${o.capacity}`,
           db.availability?.[o.id]?.applications ??
             db.applications.filter((a) => a.opportunityId === o.id).length,

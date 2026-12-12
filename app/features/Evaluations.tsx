@@ -1,6 +1,11 @@
 "use client";
 import Link from "next/link";
 import {
+  adviserGradeOptions,
+  evaluationResult,
+  parseAdviserGrade,
+} from "../lib/grades";
+import {
   Back,
   Details,
   Field,
@@ -37,6 +42,7 @@ export function Evaluations({ id }: FeatureProps) {
   const { db, account, mutate, setNotice } = useData();
   const filters = useFilters(),
     year = useYear();
+  const adviser = account.role === "Faculty Adviser";
   if (id) {
     const e = db.evaluations.find((e) => e.id === id);
     if (!e) return <RecordState />;
@@ -101,13 +107,22 @@ export function Evaluations({ id }: FeatureProps) {
               "Submission date",
               e.submittedAt ? new Date(e.submittedAt).toLocaleString() : "—",
             ],
+            [
+              adviser || e.gradeScale === "PUP"
+                ? "Grade"
+                : "Demonstration score",
+              evaluationResult(e, adviser) ?? "—",
+            ],
             ["Comments", e.comments],
           ]}
         />
         <p className="scope-note">
-          Enter a score from 0 to 100.
-          Exactly two assigned obligations exist per placement, one per
-          evaluator role.
+          {adviser
+            ? "Select a grade using the supplied grade scale."
+            : e.gradeScale === "PUP"
+              ? "The assigned Faculty Adviser recorded this grade."
+              : "The company evaluation uses a 0–100 performance score."}{" "}
+          Each placement has one evaluation per evaluator role.
         </p>
         {e.evaluatorId === account.id &&
         e.status === "Pending" &&
@@ -120,7 +135,10 @@ export function Evaluations({ id }: FeatureProps) {
                 {
                   type: "evaluation.submit",
                   id: e.id,
-                  grade: number(data, "grade"),
+                  grade: adviser
+                    ? parseAdviserGrade(text(data, "grade"))
+                    : number(data, "grade"),
+                  ...(adviser ? { gradeScale: "PUP" as const } : {}),
                   comments: text(data, "comments"),
                   evaluationDate: text(data, "evaluationDate"),
                 },
@@ -139,14 +157,22 @@ export function Evaluations({ id }: FeatureProps) {
                 min={p.startDate}
                 max={new Date().toISOString().slice(0, 10)}
               />
-              <Field
-                label="Score (0–100)"
-                name="grade"
-                type="number"
-                min={0}
-                max={100}
-                step={0.01}
-              />
+              {adviser ? (
+                <Field
+                  label="Grade"
+                  name="grade"
+                  options={adviserGradeOptions}
+                />
+              ) : (
+                <Field
+                  label="Demonstration score (0–100)"
+                  name="grade"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.01}
+                />
+              )}
               <Field
                 label="Evaluation comments"
                 name="comments"
@@ -158,7 +184,7 @@ export function Evaluations({ id }: FeatureProps) {
           <p>
             {e.status === "Submitted"
               ? "This obligation has been submitted and cannot be submitted again."
-              : "Only the assigned active faculty adviser or company supervisor may submit this evaluation for an ongoing placement."}
+              : "Only the assigned active Faculty Adviser or Internship Supervisor may submit this evaluation for an ongoing placement."}
           </p>
         )}
         <h2>Placement evaluation obligations</h2>
@@ -178,6 +204,15 @@ export function Evaluations({ id }: FeatureProps) {
       </>
     );
   }
+  const feedbackPlacements = db.placements.filter(
+    (p) =>
+      p.status !== "Terminated" &&
+      p.academicYear === year &&
+      matches(filters.value("placement"), p.id),
+  );
+  const feedback = (db.studentFeedback ?? []).filter((entry) =>
+    feedbackPlacements.some((p) => p.id === entry.placementId),
+  );
   const rows = db.evaluations.filter((e) => {
     const p = get(db.placements, e.placementId);
     return (
@@ -199,9 +234,76 @@ export function Evaluations({ id }: FeatureProps) {
   return (
     <>
       <PageHeader
-        title="Evaluations"
-        description={`${rows.length} individual obligations · ${year}. Completion depends on both required submissions, not a hardcoded placement label.`}
+        title={
+          account.role === "Student"
+            ? "Internship Evaluation"
+            : "Student Evaluation"
+        }
+        description={`${rows.length} individual obligations · ${year}`}
       />
+      {account.role === "Student" && (
+        <section>
+          <h2>My Evaluations</h2>
+          {feedbackPlacements.length ? (
+            <SaveForm
+              revision={db.revision}
+              submit="Submit Evaluation Feedback"
+              save={async (data, revision) => {
+                await mutate(
+                  {
+                    type: "evaluation.student",
+                    placementId: text(data, "placementId"),
+                    target: text(data, "target") as
+                      "Faculty Adviser" | "Host Training Establishment",
+                    comments: text(data, "comments"),
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice("Evaluation feedback submitted.");
+              }}
+            >
+              <Field
+                label="Placement"
+                name="placementId"
+                value={
+                  feedbackPlacements.length === 1
+                    ? feedbackPlacements[0].id
+                    : undefined
+                }
+                options={feedbackPlacements.map((p) => ({
+                  value: p.id,
+                  label: `${companyFor(db, p).name} · ${p.id}`,
+                }))}
+              />
+              <Field
+                label="Evaluate"
+                name="target"
+                options={options([
+                  "Faculty Adviser",
+                  "Host Training Establishment",
+                ])}
+              />
+              <Field label="Feedback" name="comments" type="textarea" />
+            </SaveForm>
+          ) : (
+            <p>Feedback is available once you have a placement.</p>
+          )}
+          {feedback.length > 0 && (
+            <Table
+              headers={["Placement", "Recipient", "Submitted", "Feedback"]}
+              rows={feedback.map((entry) => [
+                entry.placementId,
+                entry.target,
+                entry.submittedAt.slice(0, 10),
+                entry.comments,
+              ])}
+            />
+          )}
+          <h2>Supervisor Evaluations</h2>
+          <p>Grades are available after your placement is completed.</p>
+        </section>
+      )}
       <Filters count={rows.length}>
         <Search placeholder="Student, placement or evaluator" />
         <Filter
@@ -242,7 +344,7 @@ export function Evaluations({ id }: FeatureProps) {
           "Placement",
           "Evaluator",
           "Date",
-          "Score",
+          adviser ? "Grade" : "Evaluation result",
           "Status",
           "Actions",
         ]}
@@ -254,8 +356,8 @@ export function Evaluations({ id }: FeatureProps) {
             companyFor(db, p).name,
             p.id,
             `${accountName(db, e.evaluatorId)} (${get(db.accounts, e.evaluatorId).role})`,
-            e.submittedAt?.slice(0, 10) ?? "—",
-            e.grade ?? "—",
+            e.evaluationDate ?? e.submittedAt?.slice(0, 10) ?? "—",
+            evaluationResult(e, adviser) ?? "—",
             e.status,
             <Link href={`/dashboard/evaluations/${e.id}`} key={4397}>
               Open evaluation

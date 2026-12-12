@@ -23,6 +23,7 @@ import {
   studentFor,
   sumHours,
   reviewState,
+  withinPlacement,
 } from "../lib/rules";
 import { FeatureProps, useData } from "./shared";
 
@@ -229,8 +230,19 @@ export function WeeklyReport() {
     [to, setTo] = useState(filters.value("to"));
   if (!["Student", "Coordinator"].includes(account.role))
     return <RecordState title="Access denied" />;
-  const ps = db.placements.filter((p) => p.status === "Ongoing");
-  if (!ps.length) return <RecordState title="No ongoing placement" />;
+  const today = new Date().toISOString().slice(0, 10);
+  const ps = db.placements.filter((p) =>
+    account.role === "Student"
+      ? withinPlacement(p, today)
+      : p.status === "Ongoing",
+  );
+  if (!ps.length)
+    return (
+      <RecordState
+        title="No placement accepting reports today"
+        back="/dashboard/placements"
+      />
+    );
   const sourcePlacement = ps.find(
     (placement) => placement.id === filters.value("placement"),
   );
