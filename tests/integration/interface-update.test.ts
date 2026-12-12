@@ -26,6 +26,7 @@ const studentInput = {
 describe("interface update account and relationship boundaries", () => {
   it("pre-registers, binds an invitation, activates the existing account once and changes credentials without plaintext", async () => {
     const { store, service } = await setup();
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     const id = await service.execute(
       { type: "student.save", input: studentInput },
       key(),
@@ -117,7 +118,7 @@ describe("interface update account and relationship boundaries", () => {
       ),
     ).rejects.toThrow(/active/);
     const id = await (async () => {
-      await service.signIn("coordinator@example.test", DEMO_PASSWORD);
+      await service.signIn("faculty@example.test", DEMO_PASSWORD);
       return service.execute(
         { type: "student.save", input: studentInput },
         key(),
@@ -203,13 +204,13 @@ describe("interface update account and relationship boundaries", () => {
       service.execute(
         {
           type: "application.decide",
-          id: "app-005",
+          id: "app-001",
           decision: "Rejected",
           reason: "Synthetic decision",
         },
         key(),
       ),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await service.signIn("company@example.test", DEMO_PASSWORD);
     await expect(
       service.execute(
@@ -231,17 +232,39 @@ describe("interface update account and relationship boundaries", () => {
         key(),
       ),
     ).rejects.toThrow(/same company/);
+    const decision = {
+      type: "application.decide" as const,
+      id: "app-001",
+      decision: "Rejected" as const,
+      reason: "Reviewed by the associated company",
+    };
+    const applicantFile = "file-sub-2024-0005-req-1";
+    const companyView = await service.read();
+    expect(companyView.applications.some((a) => a.id === "app-001")).toBe(true);
+    expect(companyView.applications.some((a) => a.id === "app-003")).toBe(
+      false,
+    );
+    await expect(service.attachment(applicantFile)).resolves.toMatchObject({
+      id: applicantFile,
+    });
+    await service.signIn("company2@example.test", DEMO_PASSWORD);
+    await expect(service.execute(decision, key())).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
     await expect(
-      service.execute(
-        {
-          type: "application.decide",
-          id: "app-001",
-          decision: "Rejected",
-          reason: "Synthetic",
-        },
-        key(),
-      ),
-    ).rejects.toThrow(/Only/);
+      service.attachment("file-sub-2024-0004-req-1"),
+    ).rejects.toThrow(/not exist/);
+    await service.signIn("coordinator@example.test", DEMO_PASSWORD);
+    await expect(service.execute(decision, key())).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await service.signIn("company@example.test", DEMO_PASSWORD);
+    await expect(service.execute(decision, key())).resolves.toBe("app-001");
+    expect(
+      (await store.read()).applications
+        .find((a) => a.id === "app-001")
+        ?.history.at(-1),
+    ).toMatchObject({ status: "Rejected", reason: decision.reason });
   });
   it("enforces company then coordinator approval then activation and preserves decisions after material edits", async () => {
     const { store, service } = await setup();

@@ -27,6 +27,7 @@ import {
   companyFor,
   get,
   hours,
+  withinPlacement,
   nameOf,
   reportingGap,
   studentFor,
@@ -48,17 +49,23 @@ export function Progress({ id, action }: FeatureProps) {
   const router = useRouter(),
     filters = useFilters(),
     year = useYear();
+  const today = new Date().toISOString().slice(0, 10);
+  const reportPlacements = db.placements.filter((p) =>
+    account.role === "Student"
+      ? withinPlacement(p, today)
+      : p.status === "Ongoing",
+  );
   const canSubmit = ["Coordinator", "Student"].includes(account.role);
   if (action === "weekly-create") return <WeeklyReport />;
   if (action === "create") {
     const replaced = db.reports.find((r) => r.id === filters.value("replace"));
     if (filters.value("replace") && !replaced) return <RecordState />;
     if (!canSubmit) return <RecordState title="Access denied" />;
-    if (!db.placements.some((p) => p.status === "Ongoing"))
+    if (!reportPlacements.length)
       return (
         <RecordState
           title="No ongoing placement"
-          message="Progress reports can only be submitted for an ongoing placement."
+          message="Student progress reports can only be submitted during the placement dates."
           back="/dashboard/placements"
         />
       );
@@ -95,12 +102,10 @@ export function Progress({ id, action }: FeatureProps) {
               label="Placement"
               name="placementId"
               value={filters.value("placement")}
-              options={db.placements
-                .filter((p) => p.status === "Ongoing")
-                .map((p) => ({
-                  value: p.id,
-                  label: `${p.id} — ${nameOf(studentFor(db, p))}`,
-                }))}
+              options={reportPlacements.map((p) => ({
+                value: p.id,
+                label: `${p.id} — ${nameOf(studentFor(db, p))}`,
+              }))}
             />
             <Field
               label="Work date"
@@ -388,7 +393,6 @@ export function Progress({ id, action }: FeatureProps) {
     );
   }
   if (filters.value("view") === "reports") return <ProgressReports />;
-  const today = new Date().toISOString().slice(0, 10);
   const yearPlacements = db.placements.filter((p) => p.academicYear === year);
   const ps = db.placements.filter(
     (p) =>

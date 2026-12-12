@@ -1,5 +1,7 @@
 # Decision log
 
+Current revised Google Doc scope and verification are recorded in [Revised interface content review](REVISED_INTERFACE_CONTENT.md). The evidence below refers to the earlier release.
+
 ## Autonomous front-end implementation decisions — 2026-11-19
 
 The user's complete front-end instruction supersedes Phase 0-only execution limits and excludes actual backend development/integration. The following reversible demonstration policies are implemented in `app/lib/rules.ts` and `commands.ts`; none is asserted to be an approved institutional rule.

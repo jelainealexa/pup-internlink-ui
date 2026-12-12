@@ -9,6 +9,10 @@ import {
 import { applyUpdate } from "./updates";
 import {
   allocated,
+  appliedTo,
+  hoursCompletionApproved,
+  sectionKey,
+  withinPlacement,
   applicationFor,
   available,
   canReviewStudent,
@@ -83,7 +87,7 @@ export function applyCommand(
   let href = "/dashboard";
   switch (command.type) {
     case "student.save": {
-      requireRole(actor, "Coordinator", "Faculty Adviser");
+      requireRole(actor, "Faculty Adviser");
       const input = command.input;
       const existing = command.id ? get(db.students, command.id) : undefined;
       assert(
@@ -119,6 +123,20 @@ export function applyCommand(
         section: required(input.section, "Section", 40),
         academicYear: validAcademicYear(input.academicYear),
       };
+      const adviser = db.faculty.find(
+        (faculty) => faculty.accountId === actor.id,
+      );
+      assert(
+        adviser,
+        "FORBIDDEN",
+        "An assigned faculty adviser profile is required.",
+      );
+      const sectionAdviser = db.sectionAssignments?.[sectionKey(data)];
+      assert(
+        !sectionAdviser || sectionAdviser === adviser.id,
+        "FORBIDDEN",
+        "This section is assigned to another adviser.",
+      );
       if (existing) {
         const account = get(db.accounts, existing.accountId);
         if (account.email.toLowerCase() !== contact)
@@ -147,14 +165,7 @@ export function applyCommand(
           accountId,
           ...data,
           registeredBy: actor.id,
-          ...(actor.role === "Faculty Adviser"
-            ? {
-                adviserId: get(
-                  db.faculty,
-                  db.faculty.find((f) => f.accountId === actor.id)!.id,
-                ).id,
-              }
-            : {}),
+          adviserId: adviser.id,
         });
       }
       message = "Student record saved";
@@ -204,7 +215,9 @@ export function applyCommand(
       const phone = validatePhone(input.phone);
       dateRange(input.moaStart, input.moaEnd);
       const data = {
-        ...input,
+        moaFileId: existing?.moaFileId,
+        moaStart: input.moaStart,
+        moaEnd: input.moaEnd,
         name,
         email: contact,
         phone,
@@ -219,6 +232,35 @@ export function applyCommand(
       else db.companies.push({ id: result, ...data });
       message = "Industry partner saved";
       href = `/dashboard/partners/${result}`;
+      break;
+    }
+    case "company.moa.attach": {
+      coordinator();
+      const company = get(db.companies, command.id);
+      const file = command.file;
+      assert(
+        file.blob instanceof Blob &&
+          file.size === file.blob.size &&
+          file.size > 0 &&
+          file.size <= 5 * 1024 * 1024 &&
+          file.mime === "application/pdf" &&
+          file.blob.type === file.mime,
+        "VALIDATION",
+        "Select a nonempty PDF no larger than 5 MB.",
+      );
+      const previous = company.moaFileId;
+      const fileId = id();
+      db.files.push({
+        ...file,
+        id: fileId,
+        name: required(file.name.replace(/[\\/]/g, "_"), "Filename", 180),
+      });
+      company.moaFileId = fileId;
+      if (previous)
+        db.files = db.files.filter((attachment) => attachment.id !== previous);
+      result = fileId;
+      message = "MOA document saved";
+      href = `/dashboard/partners/${company.id}#moa`;
       break;
     }
     case "supervisor.save": {
@@ -501,6 +543,10 @@ export function applyCommand(
           "Skills",
           2000,
         ),
+        acceptedProgram:
+          input.acceptedProgram === undefined
+            ? existing?.acceptedProgram
+            : required(input.acceptedProgram, "Accepted Program", 120),
         responsibilities: required(
           input.responsibilities ??
             existing?.responsibilities ??
@@ -587,11 +633,14 @@ export function applyCommand(
         "This opportunity is unavailable: check approval, MOA eligibility and remaining capacity.",
       );
       assert(
-        !db.applications.some(
-          (a) => a.studentId === command.studentId && a.opportunityId === o.id,
-        ),
+        !appliedTo(db, command.studentId, o.id),
         "CONFLICT",
         "An application for this student and opportunity already exists. Its history is retained.",
+      );
+      assert(
+        !missingRequirements(db, command.studentId).length,
+        "VALIDATION",
+        "Mandatory Before Internship requirements must be approved before applying.",
       );
       result = id();
       db.applications.push({
@@ -612,7 +661,7 @@ export function applyCommand(
       assert(
         canDecideApplication(db, actor, a.opportunityId),
         "FORBIDDEN",
-        "Only assigned Intern Supervisors or coordinator oversight may decide this application.",
+        "Only the associated Company OJT Coordinator or Company OJT Supervisor may decide this application.",
       );
       assert(
         a.status === "Pending",
@@ -747,9 +796,19 @@ export function applyCommand(
       break;
     }
     case "placement.complete": {
-      coordinator();
+      requireRole(actor, "Faculty Adviser");
       const p = get(db.placements, command.id);
       ongoing(p);
+      assert(
+        get(db.faculty, p.adviserId).accountId === actor.id,
+        "FORBIDDEN",
+        "Only the assigned Faculty Adviser may approve placement completion.",
+      );
+      assert(
+        hoursCompletionApproved(db, p),
+        "VALIDATION",
+        "The assigned Internship Supervisor must approve hours completion first.",
+      );
       const problems = completionProblems(db, p.id);
       assert(!problems.length, "VALIDATION", problems.join(" "));
       p.status = "Completed";
@@ -764,6 +823,12 @@ export function applyCommand(
       const p = get(db.placements, command.placementId);
       ongoing(p);
       ownStudent(db, actor, studentFor(db, p).id);
+      if (actor.role === "Student")
+        assert(
+          withinPlacement(p, today),
+          "VALIDATION",
+          "Submit reports during the placement dates.",
+        );
       validDate(command.workDate);
       assert(
         command.workDate >= p.startDate &&
@@ -1009,6 +1074,8 @@ export function scopedDatabase(
           get(db.students, a.studentId).accountId === actor.id) ||
         (actor.role === "Faculty Adviser" &&
           canReviewStudent(db, actor, a.studentId)) ||
+        (actor.role === "Company Supervisor" &&
+          ownCompanies.has(get(db.opportunities, a.opportunityId).companyId)) ||
         (actor.role === "Intern Supervisor" &&
           assignedOpps.has(a.opportunityId)),
     );
@@ -1047,14 +1114,16 @@ export function scopedDatabase(
         out.placements.some((p) => p.adviserId === f.id) ||
         out.students.some((s) => s.adviserId === f.id),
     );
-    if (actor.role === "Intern Supervisor")
+    if (
+      actor.role === "Intern Supervisor" ||
+      actor.role === "Company Supervisor"
+    )
       out.requirements = db.requirements.filter(
         (r) => (r.phase ?? "Before Internship") === "Before Internship",
       );
     out.submissions = db.submissions.filter(
       (s) =>
         out.students.some((x) => x.id === s.studentId) &&
-        actor.role !== "Company Supervisor" &&
         (actor.role !== "Faculty Adviser" ||
           canReviewStudent(db, actor, s.studentId)) &&
         (actor.role !== "Intern Supervisor" ||
@@ -1064,8 +1133,10 @@ export function scopedDatabase(
           )) &&
         out.requirements.some((r) => r.id === s.requirementId),
     );
-    out.files = db.files.filter((f) =>
-      out.submissions.some((s) => s.fileId === f.id),
+    out.files = db.files.filter(
+      (f) =>
+        out.submissions.some((s) => s.fileId === f.id) ||
+        out.companies.some((company) => company.moaFileId === f.id),
     );
     out.reports = db.reports.filter((r) =>
       out.placements.some((p) => p.id === r.placementId),
@@ -1073,9 +1144,27 @@ export function scopedDatabase(
     out.attendance = (db.attendance ?? []).filter((a) =>
       out.placements.some((p) => p.id === a.placementId),
     );
-    out.evaluations = db.evaluations.filter((e) =>
+    out.evaluations = out.evaluations.filter((e) =>
       out.placements.some((p) => p.id === e.placementId),
     );
+    out.studentFeedback =
+      actor.role === "Student"
+        ? (out.studentFeedback ?? []).filter((feedback) =>
+            out.placements.some((p) => p.id === feedback.placementId),
+          )
+        : [];
+    out.sectionAssignments = undefined;
+    if (actor.role === "Student") {
+      for (const evaluation of out.evaluations) {
+        if (
+          out.placements.find((p) => p.id === evaluation.placementId)
+            ?.status !== "Completed"
+        ) {
+          delete evaluation.grade;
+          delete evaluation.comments;
+        }
+      }
+    }
     out.certificates = db.certificates.filter((c) =>
       out.placements.some((p) => p.id === c.placementId),
     );
@@ -1106,6 +1195,7 @@ export function scopedDatabase(
   });
   out.accountRequests = (db.accountRequests ?? []).filter(
     (r) =>
+      actor.role === "Faculty Adviser" &&
       r.purpose === "Activation" &&
       db.students.some(
         (s) => s.accountId === r.accountId && canReviewStudent(db, actor, s.id),

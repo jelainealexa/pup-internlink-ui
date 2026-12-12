@@ -25,6 +25,7 @@ import {
   completionProblems,
   get,
   hours,
+  hoursCompletionApproved,
   missingRequirements,
   nameOf,
   opportunityFor,
@@ -242,6 +243,13 @@ export function Placements({ id, action }: FeatureProps) {
       student = studentFor(db, p),
       company = companyFor(db, p),
       problems = completionProblems(db, p.id),
+      approvedHours = hoursCompletionApproved(db, p),
+      assignedSupervisor =
+        account.role === "Intern Supervisor" &&
+        get(db.supervisors, p.supervisorId).accountId === account.id,
+      assignedAdviser =
+        account.role === "Faculty Adviser" &&
+        get(db.faculty, p.adviserId).accountId === account.id,
       cert = db.certificates.find((c) => c.placementId === p.id);
     return (
       <>
@@ -380,7 +388,26 @@ export function Placements({ id, action }: FeatureProps) {
           <EvaluationRows placementId={p.id} />
         </section>
         <section>
-          <h2>Completion eligibility</h2>
+          <h2>Placement Completion</h2>
+          <p>
+            Hours Completion:{" "}
+            {approvedHours
+              ? "Approved by Internship Supervisor"
+              : p.status === "Completed"
+                ? "Completed placement on record"
+                : "Awaiting Internship Supervisor approval"}
+          </p>
+          {p.status === "Ongoing" && assignedSupervisor && !approvedHours && (
+            <ActionButton
+              confirm="Approve completion of the recorded internship hours?"
+              action={async () => {
+                await mutate({ type: "placement.approve-hours", id: p.id });
+                setNotice("Hours Completion approved.");
+              }}
+            >
+              Approve Hours Completion
+            </ActionButton>
+          )}
           {problems.length ? (
             <ul>
               {problems.map((problem) => (
@@ -393,22 +420,20 @@ export function Placements({ id, action }: FeatureProps) {
               Creation-time mandatory documents are approved.
             </p>
           )}
-          <p className="scope-note">
-            Demonstration policy only: scores use a 0–100 example scale, with no
-            invented institutional passing threshold. Completion is a
-            coordinator confirmation after all obligations are met.
-          </p>
-          {coordinator && p.status === "Ongoing" && (
-            <ActionButton
-              confirm="Confirm demonstration completion? This preserves the placement and its capacity allocation."
-              action={async () => {
-                await mutate({ type: "placement.complete", id: p.id });
-                setNotice("Placement completed under demonstration policy.");
-              }}
-            >
-              Confirm completion
-            </ActionButton>
-          )}
+          {assignedAdviser &&
+            p.status === "Ongoing" &&
+            approvedHours &&
+            !problems.length && (
+              <ActionButton
+                confirm="Approve placement completion after reviewing the requirements and evaluations?"
+                action={async () => {
+                  await mutate({ type: "placement.complete", id: p.id });
+                  setNotice("Placement Completion approved.");
+                }}
+              >
+                Approve Placement Completion
+              </ActionButton>
+            )}
         </section>
         <section>
           <h2>Certificate information</h2>
@@ -522,7 +547,9 @@ export function Placements({ id, action }: FeatureProps) {
   return (
     <>
       <PageHeader
-        title="Placements"
+        title={
+          account.role === "Student" ? "My Internship Placement" : "Placements"
+        }
         description={`${rows.length} official demonstration assignments · ${year}`}
       />
       <div className="metric-links metric-links--strip">

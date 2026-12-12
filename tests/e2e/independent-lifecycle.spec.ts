@@ -1,5 +1,6 @@
 import {
   activateRegisteredStudent,
+  approvePlacementCompletion,
   postingFields,
   stagedPostingApproval,
 } from "./update-helpers";
@@ -22,7 +23,7 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   test.setTimeout(300000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await auditLogin(page);
+  await auditLogin(page, "faculty@example.test");
   await page.goto("/dashboard/students/create");
   await page.getByRole("button", { name: "Save Student", exact: true }).click();
   expect(
@@ -251,13 +252,22 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   await expect(page).toHaveURL(/applications\/(?!create$)[^/?]+$/);
   const applicationId = page.url().split("/").at(-1)!;
   await auditLogout(page);
-  await auditLogin(page);
+  await auditLogin(page, `admin-${companyId}@example.test`);
   await page.goto(`/dashboard/applications/${applicationId}`);
   await expect(page.locator("h1")).toContainText('Audit, "CSV" Revised');
   await page
     .getByRole("button", { name: "Accept Application", exact: true })
     .click();
   await auditConfirm(page);
+  await auditLogout(page);
+  await auditLogin(page);
+  await page.goto(`/dashboard/students/${studentId}`);
+  await page.locator("[name=adviserId]").selectOption("fac-2");
+  await page
+    .getByRole("button", { name: "Assign Faculty Adviser", exact: true })
+    .click();
+  await expect(page.locator("dl")).toContainText("Casey Sample");
+  await page.goto(`/dashboard/applications/${applicationId}`);
   await page
     .getByRole("link", { name: "Create Placement", exact: true })
     .click();
@@ -391,10 +401,12 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   await auditLogin(page);
   await page.goto(`/dashboard/placements/${placementId}`);
   await expect(page.locator("dl")).toContainText("100%");
-  await page
-    .getByRole("button", { name: "Confirm completion", exact: true })
-    .click();
-  await auditConfirm(page);
+  await approvePlacementCompletion(
+    page,
+    placementId,
+    "audit-supervisor@example.test",
+    "faculty2@example.test",
+  );
   await page.locator("[name=number]").fill("SYN-INDEPENDENT-CERT");
   await page.locator("[name=issueDate]").fill(auditDay());
   await page

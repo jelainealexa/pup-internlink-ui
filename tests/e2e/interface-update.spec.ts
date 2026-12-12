@@ -1,3 +1,4 @@
+import { approvePlacementCompletion } from "./update-helpers";
 import { test, expect, Page } from "@playwright/test";
 import {
   auditLogin,
@@ -63,71 +64,71 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
   await page.getByRole("button", { name: "Save Faculty", exact: true }).click();
   await expect(page).toHaveURL(/faculty\/(?!create$)[^/?]+$/);
   const facultyId = page.url().split("/").at(-1)!;
+  await page.goto("/dashboard/students/create");
+  await expect(
+    page.getByRole("heading", { name: "Access denied" }),
+  ).toBeVisible();
+  await changeRole(page, "updated-faculty@example.test");
   const id = await registerStudent(
     page,
     "IU-BROWSER-01",
     "updated-student@example.test",
   );
   await expect(detail(page, "Account status")).toHaveText("Pending Activation");
-  await page
-    .getByRole("button", { name: "Generate Invitation", exact: true })
-    .click();
-  const original = await page
-    .getByRole("link", { name: "Open demonstration activation link" })
-    .getAttribute("href");
-  expect(original).toContain("token=");
-  await page.goto(`/dashboard/faculty/${facultyId}`);
-  await page.locator("[name=studentId]").selectOption(id);
-  await page
-    .getByRole("button", { name: "Assign Student", exact: true })
-    .click();
-  await page.reload();
-  await expect(page.locator("tbody")).toContainText("IU-BROWSER-01");
-  await changeRole(page, "updated-faculty@example.test");
-  await page.goto(`/dashboard/students/${id}`);
   await expect(detail(page, "Assigned Faculty Adviser")).toHaveText(
     "Updated Faculty",
   );
   await page
     .getByRole("button", { name: "Generate Invitation", exact: true })
     .click();
-  await expect
-    .poll(() =>
-      page
-        .getByRole("link", { name: "Open demonstration activation link" })
-        .getAttribute("href"),
-    )
-    .not.toBe(original);
+  const code = page.locator(".invite-note code");
+  await expect(code).toBeVisible();
+  const original = await code.textContent();
+  await page
+    .getByRole("button", { name: "Generate Invitation", exact: true })
+    .click();
+  await expect(code).not.toHaveText(original!);
+  const defaultPassword = (await code.textContent())!;
   const currentInvitation = (await page
     .getByRole("link", { name: "Open demonstration activation link" })
     .getAttribute("href"))!;
+  expect(currentInvitation).not.toContain(defaultPassword);
   const extra = await registerStudent(
     page,
     "IU-FACULTY-02",
     "faculty-preregistered@example.test",
   );
-  await expect(detail(page, "Assigned Faculty Adviser")).toHaveText(
-    "Updated Faculty",
-  );
   expect(extra).not.toBe(id);
+  await changeRole(page);
+  await page.goto(`/dashboard/faculty/${facultyId}`);
+  const section = page
+    .locator("[name=section] option")
+    .filter({ hasText: "4-U" });
+  await page
+    .locator("[name=section]")
+    .selectOption((await section.getAttribute("value"))!);
+  await page
+    .getByRole("button", { name: "Assign Section", exact: true })
+    .click();
+  await expect(detail(page, "Assigned sections")).toContainText("4-U");
   await auditLogout(page);
   await page.goto(currentInvitation);
-  await fill(page, {
-    studentNumber: "WRONG-STUDENT",
-    password: "Activated!2026",
-    confirmPassword: "Activated!2026",
-  });
-  await page
-    .getByRole("button", { name: "Activate Account", exact: true })
-    .click();
+  await fill(page, { studentNumber: "WRONG-STUDENT", defaultPassword });
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.locator(".error-message")).toContainText("must match");
   await page.locator("[name=studentNumber]").fill("IU-BROWSER-01");
-  await page.locator("[name=confirmPassword]").fill("Different!2026");
-  await page
-    .getByRole("button", { name: "Activate Account", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await fill(page, {
+    password: "Activated!2026",
+    confirmPassword: "Different!2026",
+  });
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.locator(".error-message")).toContainText("confirmation");
   await page.locator("[name=confirmPassword]").fill("Activated!2026");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Update Information" }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Activate Account", exact: true })
     .click();
@@ -237,7 +238,7 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
   await expect(page.locator(".error-message")).toContainText("already used");
   await manualLogin(page, "updated-email@example.test", "Recovered!2026");
   await auditLogout(page);
-  await auditLogin(page);
+  await auditLogin(page, "updated-faculty@example.test");
   await page.goto(`/dashboard/students/${id}`);
   await expect(detail(page, "Email")).toHaveText("updated-email@example.test");
   await page
@@ -319,11 +320,14 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
     .getByRole("button", { name: "Assign Faculty Adviser", exact: true })
     .click();
   await changeRole(page, "updated-company@example.test");
-  await expect(page.locator("h1")).toHaveText("Company Supervisor dashboard");
+  await expect(page.locator("h1")).toHaveText(
+    "Company OJT Coordinator / Company OJT Supervisor Dashboard",
+  );
   await page.goto(`/dashboard/partners/${companyId}/edit`);
   await expect(page.locator("[name=moaEnd]")).toHaveAttribute("readonly", "");
   await page.locator("[name=address]").fill("12 Updated Synthetic Avenue");
   await page.getByRole("button", { name: "Save Partner", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/partners/${companyId}$`));
   await page.goto(`/dashboard/partners/${companyId}/supervisors/create`);
   await fill(page, {
     name: "Updated Intern Mentor",
@@ -347,6 +351,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await page
     .getByRole("button", { name: "Save supervisor", exact: true })
     .click();
+  await expect(page).toHaveURL(new RegExp(`/supervisors/${supervisorId}$`));
   await page.goto("/dashboard/internships/create");
   await page.locator("[name=companyId]").selectOption(companyId);
   await fill(page, {
@@ -355,6 +360,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
     capacity: "1",
     location: "Synthetic Town",
     requiredHours: "1",
+    acceptedProgram: "BS Computer Science",
     qualifications: "Academic enrollment",
     skills: "Communication",
     responsibilities: "Synthetic academic work",
@@ -425,6 +431,9 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
     .selectOption("Synthetic Town");
   await page.getByLabel("Modality", { exact: true }).selectOption("Remote");
   await page.getByLabel("Required hours", { exact: true }).selectOption("1");
+  await page
+    .getByLabel("Program", { exact: true })
+    .selectOption("BS Computer Science");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByRole("link", { name: "Open opportunity" }).click();
   await page
@@ -436,32 +445,19 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await page.goto(
     `/dashboard/applications/create?opportunity=${opportunityId}`,
   );
-  await page
-    .getByRole("button", { name: "Submit Application", exact: true })
-    .click();
-  await expect(page).toHaveURL(/applications\/(?!create$)[^/?]+$/);
-  const applicationId = page.url().split("/").at(-1)!;
+  await expect(
+    page.getByRole("heading", {
+      name: "Before Internship requirements incomplete",
+    }),
+  ).toBeVisible();
   await changeRole(page, "updated-mentor@example.test");
-  await expect(page.locator("h1")).toHaveText("Intern Supervisor dashboard");
+  await expect(page.locator("h1")).toHaveText(
+    "Intern Lead / Internship Supervisor Dashboard",
+  );
   await page.goto("/dashboard/internships/opp-1");
   await expect(
     page.getByRole("heading", { name: "Record not found", exact: true }),
   ).toBeVisible();
-  await page.goto(`/dashboard/applications/${applicationId}`);
-  await page
-    .getByRole("button", { name: "Accept Application", exact: true })
-    .click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Confirm", exact: true })
-    .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "mandatory",
-  );
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Close dialog", exact: true })
-    .click();
   const submit = async (phase: string, version: string) => {
     await page.goto(
       `/dashboard/requirements/submissions/create?requirement=${definitions[phase]}`,
@@ -506,11 +502,29 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
     .getByRole("button", { name: "Approve submission", exact: true })
     .click();
   await auditConfirm(page);
+  await changeRole(page, "student4@example.test");
+  await page.goto(
+    `/dashboard/applications/create?opportunity=${opportunityId}`,
+  );
+  await page
+    .getByRole("button", { name: "Submit Application", exact: true })
+    .click();
+  await expect(page).toHaveURL(/applications\/(?!create$)[^/?]+$/);
+  const applicationId = page.url().split("/").at(-1)!;
+  await page.goto("/dashboard/internships");
+  await expect(
+    page.locator(`tbody a[href="/dashboard/internships/${opportunityId}"]`),
+  ).toHaveCount(0);
   await changeRole(page, "updated-mentor@example.test");
+  await page.goto(`/dashboard/applications/${applicationId}`);
+  await expect(
+    page.getByRole("button", { name: "Accept Application", exact: true }),
+  ).toHaveCount(0);
+  await changeRole(page, "updated-company@example.test");
   await page.goto(`/dashboard/applications/${applicationId}`);
   await page
     .getByLabel("Acceptance remarks (optional)")
-    .fill("Assigned mentor accepts");
+    .fill("Company coordinator accepts");
   await page
     .getByRole("button", { name: "Accept Application", exact: true })
     .click();
@@ -519,7 +533,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await changeRole(page);
   await page.goto(`/dashboard/applications/${applicationId}`);
   await expect(page.locator("#main-content")).toContainText(
-    "Assigned mentor accepts",
+    "Company coordinator accepts",
   );
   await page
     .getByRole("link", { name: "Create Placement", exact: true })
@@ -599,6 +613,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await page
     .getByRole("button", { name: "Approve Report", exact: true })
     .click();
+  await expect(detail(page, "Report approval status")).toHaveText("Approved");
   await page.reload();
   await expect(detail(page, "Report approval status")).toHaveText("Approved");
   await expect(page.locator("#main-content")).toContainText(
@@ -658,10 +673,11 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await changeRole(page);
   await page.goto(`/dashboard/placements/${placementId}`);
   await expect(detail(page, "Approved / Required hours")).toHaveText("1 / 1");
-  await page
-    .getByRole("button", { name: "Confirm completion", exact: true })
-    .click();
-  await auditConfirm(page);
+  await approvePlacementCompletion(
+    page,
+    placementId,
+    "updated-mentor@example.test",
+  );
   await fill(page, { number: "SYN-UPDATED-CERT", issueDate: auditDay() });
   await page
     .getByRole("button", {

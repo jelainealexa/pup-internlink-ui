@@ -6,7 +6,6 @@ test("invalid edit and nested record identifiers remain explicit not-found state
 }) => {
   await enter(page);
   for (const route of [
-    "/dashboard/students/unknown/edit",
     "/dashboard/partners/unknown/edit",
     "/dashboard/partners/company-1/supervisors/unknown",
     "/dashboard/partners/company-1/supervisors/unknown/edit",
@@ -21,8 +20,17 @@ test("invalid edit and nested record identifiers remain explicit not-found state
       page.getByRole("heading", { name: "Record not found", exact: true }),
     ).toBeVisible();
   }
+  await page.goto("/dashboard/students/unknown/edit");
+  await expect(
+    page.getByRole("heading", { name: "Access denied", exact: true }),
+  ).toBeVisible();
   await page.goto("/dashboard/placements/create?application=unknown");
-  await expect(page.getByRole("heading",{name:"Choose an accepted application",exact:true})).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "Choose an accepted application",
+      exact: true,
+    }),
+  ).toBeVisible();
 });
 test("accepted unplaced students have an accurate status and no forbidden placement action", async ({
   page,
@@ -75,17 +83,17 @@ test("IV-10: a stale edit must not overwrite another tab's persisted student cha
   page,
   context,
 }) => {
-  await enter(page);
+  await enter(page, "faculty@example.test");
   const peer = await context.newPage();
   await page.goto("/dashboard/students/2024-0001/edit");
   await peer.goto("/dashboard/students/2024-0001/edit");
-  await expect(peer.getByLabel("Email *", { exact: true })).toHaveValue(
+  await expect(peer.getByLabel("Email Address *", { exact: true })).toHaveValue(
     "student@example.test",
   );
   await peer.getByLabel("Last name").fill("Peer Synthetic");
   await page.bringToFront();
   await page
-    .getByLabel("Email *", { exact: true })
+    .getByLabel("Email Address *", { exact: true })
     .fill("audit-preserved@example.test");
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(
@@ -97,7 +105,7 @@ test("IV-10: a stale edit must not overwrite another tab's persisted student cha
     "audit-preserved@example.test",
   );
   await peer.bringToFront();
-  await expect(peer.getByLabel("Email *", { exact: true })).toHaveValue(
+  await expect(peer.getByLabel("Email Address *", { exact: true })).toHaveValue(
     "student@example.test",
   );
   await peer.getByRole("button", { name: "Save Changes", exact: true }).click();
@@ -112,7 +120,7 @@ test("IV-10: a stale edit must not overwrite another tab's persisted student cha
   await peer
     .getByRole("button", { name: "Reload latest form", exact: true })
     .click();
-  await expect(peer.getByLabel("Email *", { exact: true })).toHaveValue(
+  await expect(peer.getByLabel("Email Address *", { exact: true })).toHaveValue(
     "audit-preserved@example.test",
   );
   await peer.getByLabel("Last name").fill("Peer Synthetic");
@@ -128,15 +136,15 @@ test("IV-10: a stale edit must not overwrite another tab's persisted student cha
 test("IV-14: failed confirmed mutation explains the failure inside its active dialog", async ({
   page,
 }) => {
-  await enter(page);
+  await enter(page, "supervisor@example.test");
   await page.goto("/dashboard/placements/PL-001");
   await page
-    .getByRole("button", { name: "Confirm completion", exact: true })
+    .getByRole("button", { name: "Approve Hours Completion", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText(
-    "Required reviewed hours",
+    "Approved hours must meet the required hours",
   );
 });
 test("IV-11: unauthenticated contextual placement URL survives sign in", async ({

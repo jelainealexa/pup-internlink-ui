@@ -10,6 +10,61 @@ import {
   ErrorCode,
 } from "./domain";
 
+export const sectionKey = (
+  s: Pick<Student, "program" | "yearLevel" | "section" | "academicYear">,
+) =>
+  JSON.stringify(
+    [s.academicYear, s.program, s.yearLevel, s.section].map((value) =>
+      value.trim().toLowerCase(),
+    ),
+  );
+
+export const sectionName = (
+  s: Pick<Student, "program" | "yearLevel" | "section" | "academicYear">,
+) => `${s.program} / ${s.yearLevel} / ${s.section} · ${s.academicYear}`;
+
+export const appliedTo = (
+  db: Database,
+  studentId: string,
+  opportunityId: string,
+) =>
+  db.applications.some(
+    (application) =>
+      application.studentId === studentId &&
+      application.opportunityId === opportunityId,
+  );
+
+export const withinPlacement = (placement: Placement, date: string) =>
+  placement.status === "Ongoing" &&
+  placement.startDate <= date &&
+  date <= placement.endDate;
+
+export function hoursCompletionApproved(db: Database, placement: Placement) {
+  return (
+    placement.hoursApproval?.approvedBy ===
+      get(db.supervisors, placement.supervisorId).accountId &&
+    placement.hoursApproval.hours === hours(db, placement.id).reviewed
+  );
+}
+
+export function missingWeeklyReport(
+  db: Database,
+  placement: Placement,
+  today: string,
+) {
+  if (!withinPlacement(placement, today)) return false;
+  const monday = new Date(`${today}T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const start = monday.toISOString().slice(0, 10);
+  return !db.reports.some(
+    (report) =>
+      report.placementId === placement.id &&
+      report.kind === "Weekly" &&
+      (report.periodEnd ?? report.workDate) >= start &&
+      report.status !== "Rejected",
+  );
+}
+
 export const nameOf = (s: Student) => `${s.firstName} ${s.lastName}`;
 export function assert(
   condition: unknown,
@@ -411,11 +466,13 @@ export function canDecideApplication(
   opportunityId: string,
 ) {
   return (
-    actor.role === "Coordinator" ||
-    (actor.role === "Intern Supervisor" &&
-      get(db.opportunities, opportunityId).supervisorIds?.some((id) =>
-        db.supervisors.some((s) => s.id === id && s.accountId === actor.id),
-      ))
+    actor.active &&
+    actor.role === "Company Supervisor" &&
+    db.supervisors.some(
+      (profile) =>
+        profile.accountId === actor.id &&
+        profile.companyId === get(db.opportunities, opportunityId).companyId,
+    )
   );
 }
 export function reportingGap(db: Database, p: Placement, today: string) {

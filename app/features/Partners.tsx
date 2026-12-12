@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AttachmentPreview } from "./Requirements";
 import { useRouter } from "next/navigation";
 import {
   Back,
@@ -338,6 +339,15 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             ["Contact person", company.contactPerson],
             ["Email", company.email],
             ["Phone", company.phone],
+            [
+              "Company Account Status",
+              partnership(db, company.id) === "Expired"
+                ? "Paused"
+                : company.approved
+                  ? "Active"
+                  : "Pending",
+            ],
+            ["MOA Status", partnership(db, company.id)],
             ["MOA start", company.moaStart],
             ["MOA expiration", company.moaEnd],
             [
@@ -352,6 +362,56 @@ export function Partners({ id, action, parentId }: FeatureProps) {
           Demo policy: approved MOAs ending within 30 days are Expiring Soon.
           Expired/pending partnerships cannot receive new placements.
         </p>
+        <section id="moa">
+          {company.moaFileId ? (
+            <AttachmentPreview
+              key={company.moaFileId}
+              fileId={company.moaFileId}
+              title="MOA Document"
+            />
+          ) : (
+            <>
+              <h2>MOA Document</h2>
+              <p>No MOA PDF has been added.</p>
+            </>
+          )}
+          {coordinator && (
+            <SaveForm
+              revision={db.revision}
+              submit="Save MOA PDF"
+              save={async (data, revision) => {
+                const file = data.get("moa");
+                if (!(file instanceof File))
+                  throw new Error("Select an MOA PDF.");
+                await mutate(
+                  {
+                    type: "company.moa.attach",
+                    id: company.id,
+                    file: {
+                      name: file.name,
+                      mime: file.type,
+                      size: file.size,
+                      blob: file,
+                    },
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice("MOA document saved.");
+              }}
+            >
+              <label className="field">
+                MOA PDF{" "}
+                <input
+                  name="moa"
+                  type="file"
+                  accept="application/pdf"
+                  required
+                />
+              </label>
+            </SaveForm>
+          )}
+        </section>
         <section id="supervisors">
           <h2>Company supervisors</h2>
           {administrator && (
@@ -493,7 +553,8 @@ export function Partners({ id, action, parentId }: FeatureProps) {
           "Contact",
           "Available slots",
           "MOA expiration",
-          "Status",
+          "MOA Status",
+          "Company Account Status",
           "Actions",
         ]}
         hrefs={rows.map((c) => `/dashboard/partners/${c.id}`)}
@@ -518,6 +579,13 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             .reduce((n, o) => n + remainingSlots(db, o.id), 0),
           c.moaEnd,
           <Status key="st">{partnership(db, c.id)}</Status>,
+          <Status key="company-status">
+            {partnership(db, c.id) === "Expired"
+              ? "Paused"
+              : c.approved
+                ? "Active"
+                : "Pending"}
+          </Status>,
           <RowLink href={`/dashboard/partners/${c.id}`} key={8514}>
             Open company
           </RowLink>,

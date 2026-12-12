@@ -1,7 +1,9 @@
 "use client";
+import { useApp } from "../components/AppProvider";
 import { useState } from "react";
 import { PasswordField } from "./AccountAccess";
 import {
+  ActionButton,
   Details,
   Field,
   PageHeader,
@@ -13,6 +15,8 @@ import { useData } from "./shared";
 
 export function Settings() {
   const { account, db, prefs, mutate, service, refresh } = useData();
+  const { logout } = useApp();
+  const student = db.students.find((record) => record.accountId === account.id);
   const [resetOpen, setResetOpen] = useState(false);
   const years = [
     ...new Set([
@@ -58,7 +62,7 @@ export function Settings() {
   return (
     <>
       <PageHeader
-        title="Settings"
+        title="Account Settings"
         description="Preferences are personal to this synthetic account in this browser. Reminder counts are local dashboard indicators, not email or SMS notifications."
       />
       <h2>Account information</h2>
@@ -140,6 +144,35 @@ export function Settings() {
           </p>
         </SaveForm>
       </section>
+      <section>
+        <h2>Edit Account Information</h2>
+        <SaveForm
+          revision={db.revision}
+          submit="Save Account Information"
+          success="Account information saved."
+          save={async (data, revision) => {
+            await mutate(
+              {
+                type: "account.profile",
+                firstName: text(data, "firstName"),
+                lastName: student ? text(data, "lastName") : undefined,
+              },
+              undefined,
+              revision,
+            );
+          }}
+        >
+          <Field
+            label={student ? "First name" : "Name"}
+            name="firstName"
+            value={student?.firstName ?? account.name}
+          />
+          {student && (
+            <Field label="Last name" name="lastName" value={student.lastName} />
+          )}
+        </SaveForm>
+      </section>
+      <ActionButton action={logout}>Logout</ActionButton>
       <h2>Workspace preferences</h2>
       <SaveForm
         revision={db.revision}

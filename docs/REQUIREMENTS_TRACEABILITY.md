@@ -1,5 +1,7 @@
 # Current requirements traceability
 
+Current revised Google Doc scope and verification are recorded in [Revised interface content review](REVISED_INTERFACE_CONTENT.md). The evidence below refers to the earlier release.
+
 Final tested application/test commit `59a5a5f5210c5803f14bda7fca9a0499cbd4ff0e`. **131 IDs: 126 bounded demonstration PASS, 1 external provisioning-policy BLOCKED, 4 NOT APPLICABLE.** Original 94 IDs and 37 appended IDs retained; five IU delta rows reuse existing requirements. All entries were reconciled against both complete PDFs, source and executed regression evidence. Six final findings required focused repair; prior PASS labels were not accepted without challenge.
 
 Description, acceptance criteria, dependencies and historical baseline: [REQUIREMENTS](REQUIREMENTS.md) and [canonical inventory](evidence/requirements-inventory.json). Original-versus-repaired row assessments: [final requirements review](evidence/final-review/requirements-review.json). Actual 130-native/49-browser results, production checks and failures-before-repair: [TEST_REPORT](TEST_REPORT.md). Source/backend limitations and same-session independence disclosure: [FINAL_RELEASE_REVIEW](FINAL_RELEASE_REVIEW.md). Exact backend compatibility and fresh-context/personnel independence remain UNVERIFIED; AUTH-004 requires institutional agreement only. The scoped PASS rows do not certify either.

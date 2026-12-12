@@ -223,6 +223,12 @@ export class DemoService implements InternLinkService {
     return result;
   }
   async access(command: AccessCommand, requestId: string) {
+    if (command.type === "account.verify-activation")
+      return applyAccess(await this.store.read(), command, {
+        now: this.clock().toISOString(),
+        id: this.makeId,
+        verifier: "",
+      });
     if (
       !["password.request", "account.activate", "password.reset"].includes(
         command.type,

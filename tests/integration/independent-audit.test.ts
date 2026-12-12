@@ -171,6 +171,7 @@ describe("independent adversarial verification", () => {
     const db = await store.read();
     expect(db.students).toHaveLength(1006);
     const student = db.students.at(-1)!;
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     await service.execute(
       {
         type: "student.save",
@@ -288,6 +289,12 @@ describe("independent adversarial verification", () => {
       );
     const { store, service } = await audit(seed);
     const data = await store.read();
+    await service.signIn("supervisor@example.test", DEMO_PASSWORD);
+    await service.execute(
+      { type: "placement.approve-hours", id: placement.id },
+      request(),
+    );
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     await expect(
       service.execute(
         { type: "placement.complete", id: placement.id },
@@ -316,6 +323,8 @@ describe("independent adversarial verification", () => {
     async (module) => {
       const { store, service } = await audit();
       const db = await store.read();
+      if (module === "student")
+        await service.signIn("faculty@example.test", DEMO_PASSWORD);
       const command =
         module === "student"
           ? {

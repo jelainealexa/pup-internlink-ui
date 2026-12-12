@@ -13,11 +13,35 @@ test("FR-02 My Interns follows placement year rather than hiding an earlier stud
   page,
 }) => {
   await auditLogin(page);
-  await page.goto("/dashboard/students/2024-0001/edit");
-  const y = new Date().getUTCFullYear();
-  await page.locator("[name=academicYear]").fill(`${y - 1}-${y}`);
-  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
-  await expect(page.locator("h1")).toHaveText("Mira Demo");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("pup-internlink-demo-v1", 1);
+        request.onerror = reject;
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("state", "readwrite");
+          const store = tx.objectStore("state");
+          const read = store.get("snapshot");
+          read.onsuccess = () => {
+            const y = new Date().getUTCFullYear();
+            const student = read.result.students.find(
+              (record: { id: string }) => record.id === "2024-0001",
+            );
+            student.academicYear = `${y - 1}-${y}`;
+            store.put(read.result, "snapshot");
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+  );
   await auditLogout(page);
   await auditLogin(page, "supervisor@example.test");
   const card = page.getByRole("link", { name: /Total assigned interns$/ });
@@ -70,12 +94,7 @@ test("FR-03 Active posting state and application availability have distinct accu
     "Active",
   );
   await expect(page.locator("tbody tr")).toHaveCount(active.length);
-  await page.goto("/dashboard");
-  const available = page.getByRole("link", {
-    name: /Available opportunities$/,
-  });
-  await expect(available.locator("strong")).toHaveText(String(eligible.length));
-  await available.click();
+  await page.goto("/dashboard/internships?available=true");
   await expect(page.locator("tbody tr")).toHaveCount(eligible.length);
 });
 
@@ -226,14 +245,18 @@ test("final I: genuine original snapshot upgrades with retrievable attachments a
   ).toHaveLength(1);
   await auditLogout(page);
   await auditLogin(page, "legacy-admin@example.test");
-  await expect(page.locator("h1")).toHaveText("Company Supervisor dashboard");
+  await expect(page.locator("h1")).toHaveText(
+    "Company OJT Coordinator / Company OJT Supervisor Dashboard",
+  );
   await page.goto("/dashboard/students/create");
   await expect(
     page.getByRole("heading", { name: "Access denied", exact: true }),
   ).toBeVisible();
   await auditLogout(page);
   await auditLogin(page, "supervisor@example.test");
-  await expect(page.locator("h1")).toHaveText("Intern Supervisor dashboard");
+  await expect(page.locator("h1")).toHaveText(
+    "Intern Lead / Internship Supervisor Dashboard",
+  );
 });
 
 test("final H: supported same-account tabs revoke together after a password change", async ({
@@ -301,11 +324,9 @@ test("FR-05 the original student directory retains rendered hours and rendered-h
   await expect(
     page.getByRole("columnheader", { name: "Rendered Hours", exact: true }),
   ).toBeVisible();
-  const target = page
-    .locator("tbody tr")
-    .filter({
-      hasText: db.students.find((s) => s.id === "2024-0001")!.studentNumber,
-    });
+  const target = page.locator("tbody tr").filter({
+    hasText: db.students.find((s) => s.id === "2024-0001")!.studentNumber,
+  });
   await expect(target.locator("td").nth(6)).toHaveText(
     String(total("2024-0001")),
   );

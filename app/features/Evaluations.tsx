@@ -138,7 +138,7 @@ export function Evaluations({ id }: FeatureProps) {
           <p>
             {e.status === "Submitted"
               ? "This obligation has been submitted and cannot be submitted again."
-              : "Only the assigned active faculty adviser or company supervisor may submit this evaluation for an ongoing placement."}
+              : "Only the assigned active Faculty Adviser or Internship Supervisor may submit this evaluation for an ongoing placement."}
           </p>
         )}
         <h2>Placement evaluation obligations</h2>
@@ -158,6 +158,15 @@ export function Evaluations({ id }: FeatureProps) {
       </>
     );
   }
+  const feedbackPlacements = db.placements.filter(
+    (p) =>
+      p.status !== "Terminated" &&
+      p.academicYear === year &&
+      matches(filters.value("placement"), p.id),
+  );
+  const feedback = (db.studentFeedback ?? []).filter((entry) =>
+    feedbackPlacements.some((p) => p.id === entry.placementId),
+  );
   const rows = db.evaluations.filter((e) => {
     const p = get(db.placements, e.placementId);
     return (
@@ -179,9 +188,76 @@ export function Evaluations({ id }: FeatureProps) {
   return (
     <>
       <PageHeader
-        title="Evaluations"
-        description={`${rows.length} individual obligations · ${year}. Completion depends on both required submissions, not a hardcoded placement label.`}
+        title={
+          account.role === "Student"
+            ? "Internship Evaluation"
+            : "Student Evaluation"
+        }
+        description={`${rows.length} individual obligations · ${year}`}
       />
+      {account.role === "Student" && (
+        <section>
+          <h2>My Evaluations</h2>
+          {feedbackPlacements.length ? (
+            <SaveForm
+              revision={db.revision}
+              submit="Submit Evaluation Feedback"
+              save={async (data, revision) => {
+                await mutate(
+                  {
+                    type: "evaluation.student",
+                    placementId: text(data, "placementId"),
+                    target: text(data, "target") as
+                      "Faculty Adviser" | "Host Training Establishment",
+                    comments: text(data, "comments"),
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice("Evaluation feedback submitted.");
+              }}
+            >
+              <Field
+                label="Placement"
+                name="placementId"
+                value={
+                  feedbackPlacements.length === 1
+                    ? feedbackPlacements[0].id
+                    : undefined
+                }
+                options={feedbackPlacements.map((p) => ({
+                  value: p.id,
+                  label: `${companyFor(db, p).name} · ${p.id}`,
+                }))}
+              />
+              <Field
+                label="Evaluate"
+                name="target"
+                options={options([
+                  "Faculty Adviser",
+                  "Host Training Establishment",
+                ])}
+              />
+              <Field label="Feedback" name="comments" type="textarea" />
+            </SaveForm>
+          ) : (
+            <p>Feedback is available once you have a placement.</p>
+          )}
+          {feedback.length > 0 && (
+            <Table
+              headers={["Placement", "Recipient", "Submitted", "Feedback"]}
+              rows={feedback.map((entry) => [
+                entry.placementId,
+                entry.target,
+                entry.submittedAt.slice(0, 10),
+                entry.comments,
+              ])}
+            />
+          )}
+          <h2>Supervisor Evaluations</h2>
+          <p>Grades are available after your placement is completed.</p>
+        </section>
+      )}
       <Filters>
         <Search placeholder="Student, placement or evaluator" />
         <Filter
@@ -234,7 +310,7 @@ export function Evaluations({ id }: FeatureProps) {
             companyFor(db, p).name,
             p.id,
             `${accountName(db, e.evaluatorId)} (${get(db.accounts, e.evaluatorId).role})`,
-            e.submittedAt?.slice(0, 10) ?? "—",
+            e.evaluationDate ?? e.submittedAt?.slice(0, 10) ?? "—",
             e.grade ?? "—",
             e.status,
             <Link href={`/dashboard/evaluations/${e.id}`} key={4397}>
