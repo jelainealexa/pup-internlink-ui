@@ -58,7 +58,7 @@ export function PortalPage({
     return (
       <RecordState
         title="Access denied"
-        message="This action belongs to the coordinator portal. Your demonstration account can use its own or assigned workflows from the navigation."
+        message="This action belongs to the coordinator portal. Your account can use its own or assigned workflows from the navigation."
       />
     );
   const key = `${section}:${props.parentId ?? ""}:${props.id ?? ""}:${props.action ?? ""}`;

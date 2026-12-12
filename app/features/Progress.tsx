@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { WorkflowHandoff } from "../components/WorkflowHandoff";
+
 import { useRouter } from "next/navigation";
 import {
   Back,
@@ -62,9 +64,23 @@ export function Progress({ id, action }: FeatureProps) {
           back="/dashboard/placements"
         />
       );
+    const sourcePlacement = db.placements.find(
+      (p) => p.id === filters.value("placement"),
+    );
+    const returnHref = replaced
+      ? `/dashboard/progress/reports/${replaced.id}`
+      : sourcePlacement
+        ? `/dashboard/progress/${sourcePlacement.id}`
+        : "/dashboard/progress";
     return (
       <>
-        <Back href="/dashboard/progress">Progress monitoring</Back>
+        <Back href={returnHref}>
+          {replaced
+            ? "Previous report"
+            : sourcePlacement
+              ? "Placement progress"
+              : "Progress monitoring"}
+        </Back>
         <PageHeader
           title="Submit progress report"
           description="Alternative daily report, up to 12 hours per date. Use attendance and a weekly report for the updated workflow. Only supervisor-approved hours count toward completion."
@@ -72,7 +88,7 @@ export function Progress({ id, action }: FeatureProps) {
         <SaveForm
           revision={db.revision}
           submit="Submit Report"
-          cancel="/dashboard/progress"
+          cancel={returnHref}
           save={async (data, revision) => {
             const result = await mutate(
               {
@@ -90,7 +106,7 @@ export function Progress({ id, action }: FeatureProps) {
             router.push(`/dashboard/progress/reports/${result}`);
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid full-width-form">
             <Field
               label="Placement"
               name="placementId"
@@ -134,6 +150,12 @@ export function Progress({ id, action }: FeatureProps) {
     const report = db.reports.find((r) => r.id === id);
     if (!report) return <RecordState />;
     const p = get(db.placements, report.placementId);
+    const supervisor = get(db.supervisors, p.supervisorId);
+    const review = reviewState(report.status);
+    const mayReview =
+      account.role === "Intern Supervisor" &&
+      supervisor.accountId === account.id &&
+      p.status === "Ongoing";
     return (
       <>
         <Back href={`/dashboard/progress/${p.id}`}>Placement progress</Back>
@@ -141,6 +163,30 @@ export function Progress({ id, action }: FeatureProps) {
           title={report.id}
           description={`${nameOf(studentFor(db, p))} · ${reviewState(report.status)}`}
         />
+        <WorkflowHandoff
+          title={
+            review === "Pending"
+              ? "Report awaiting review"
+              : review === "Approved"
+                ? "Hours approved"
+                : "Report decision recorded"
+          }
+          action={
+            review === "Pending" && mayReview
+              ? { href: "#report-decision", label: "Open review form" }
+              : undefined
+          }
+        >
+          {review === "Pending"
+            ? p.status !== "Ongoing"
+              ? "The placement is closed to further report decisions."
+              : mayReview
+                ? "Review the reported work and record your decision. Approval updates approved hours."
+                : `Assigned Intern Supervisor: ${accountName(db, supervisor.accountId)}. Hours are pending approval.`
+            : review === "Approved"
+              ? "The approved hours are included in this placement's progress."
+              : "Rendered work and the decision remain in the report history."}
+        </WorkflowHandoff>
         <Details
           items={[
             [
@@ -173,63 +219,60 @@ export function Progress({ id, action }: FeatureProps) {
             ["Report approval status", reviewState(report.status)],
           ]}
         />
-        {account.role === "Intern Supervisor" &&
-          get(db.supervisors, p.supervisorId).accountId === account.id &&
-          reviewState(report.status) === "Pending" &&
-          p.status === "Ongoing" && (
-            <section>
-              <h2>Review report</h2>
-              <SaveForm
-                revision={db.revision}
-                submit="Approve Report"
-                save={async (data, revision) => {
-                  await mutate(
-                    {
-                      type: "report.decide",
-                      decision: "Approved",
-                      id: report.id,
-                      remarks: text(data, "remarks"),
-                    },
-                    undefined,
-                    revision,
-                  );
-                  setNotice("Review saved and hours recalculated everywhere.");
-                }}
-              >
-                <Field
-                  label="Reviewer remarks"
-                  name="remarks"
-                  type="textarea"
-                  value={report.remarks}
-                />
-              </SaveForm>
-              <SaveForm
-                revision={db.revision}
-                submit="Reject Report"
-                save={async (data, revision) => {
-                  await mutate(
-                    {
-                      type: "report.decide",
-                      id: report.id,
-                      decision: "Rejected",
-                      remarks: text(data, "rejectionRemarks"),
-                    },
-                    undefined,
-                    revision,
-                  );
-                  setNotice(
-                    "Report rejected; history and rendered work retained.",
-                  );
-                }}
-              >
-                <Field
-                  label="Report rejection remarks"
-                  name="rejectionRemarks"
-                  type="textarea"
-                />
-              </SaveForm>
-            </section>
-          )}
+        {mayReview && review === "Pending" && (
+          <section id="report-decision">
+            <h2>Review report</h2>
+            <SaveForm
+              revision={db.revision}
+              submit="Approve Report"
+              save={async (data, revision) => {
+                await mutate(
+                  {
+                    type: "report.decide",
+                    decision: "Approved",
+                    id: report.id,
+                    remarks: text(data, "remarks"),
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice("Review saved and hours recalculated everywhere.");
+              }}
+            >
+              <Field
+                label="Reviewer remarks"
+                name="remarks"
+                type="textarea"
+                value={report.remarks}
+              />
+            </SaveForm>
+            <SaveForm
+              revision={db.revision}
+              submit="Reject Report"
+              save={async (data, revision) => {
+                await mutate(
+                  {
+                    type: "report.decide",
+                    id: report.id,
+                    decision: "Rejected",
+                    remarks: text(data, "rejectionRemarks"),
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice(
+                  "Report rejected; history and rendered work retained.",
+                );
+              }}
+            >
+              <Field
+                label="Report rejection remarks"
+                name="rejectionRemarks"
+                type="textarea"
+              />
+            </SaveForm>
+          </section>
+        )}
         {account.role === "Faculty Adviser" &&
           get(db.faculty, p.adviserId).accountId === account.id && (
             <SaveForm
@@ -317,6 +360,43 @@ export function Progress({ id, action }: FeatureProps) {
             </Link>
           )}
         </PageHeader>
+        <section
+          className="workflow-overview"
+          aria-labelledby="hours-overview-title"
+        >
+          <h2 id="hours-overview-title">Approved internship progress</h2>
+          <dl className="stat-row">
+            <div>
+              <dt>Required hours</dt>
+              <dd>{p.requiredHours}</dd>
+            </div>
+            <div>
+              <dt>Rendered hours</dt>
+              <dd>{h.submitted}</dd>
+            </div>
+            <div>
+              <dt>Approved hours</dt>
+              <dd>{h.reviewed}</dd>
+            </div>
+            <div>
+              <dt>Remaining hours</dt>
+              <dd>{h.remaining}</dd>
+            </div>
+            <div>
+              <dt>Completion</dt>
+              <dd>{h.percent}%</dd>
+            </div>
+          </dl>
+          <progress
+            aria-label="Approved internship progress"
+            value={Math.min(100, h.percent)}
+            max={100}
+          />
+          <Status>{p.status}</Status>
+          {reportingGap(db, p, new Date().toISOString().slice(0, 10)) && (
+            <Status tone="warning">Missing / delayed report</Status>
+          )}
+        </section>
         <div className="record-links">
           <Link href={`/dashboard/attendance?placement=${p.id}`}>
             Daily Attendance Record
@@ -341,11 +421,6 @@ export function Progress({ id, action }: FeatureProps) {
                 {p.id}
               </Link>,
             ],
-            ["Required hours", p.requiredHours],
-            ["Rendered hours", h.submitted],
-            ["Approved hours", h.reviewed],
-            ["Remaining hours", h.remaining],
-            ["Completion", `${h.percent}%`],
             [
               "Faculty adviser",
               accountName(db, get(db.faculty, p.adviserId).accountId),
@@ -402,6 +477,7 @@ export function Progress({ id, action }: FeatureProps) {
       matches(filters.value("company"), companyFor(db, p).id) &&
       matches(filters.value("adviser"), p.adviserId) &&
       matches(filters.value("status"), p.status) &&
+      (!filters.value("gap") || reportingGap(db, p, today)) &&
       (!filters.value("near") ||
         (p.status === "Ongoing" && hours(db, p.id).percent >= 75)) &&
       (!filters.value("review") ||
@@ -413,7 +489,7 @@ export function Progress({ id, action }: FeatureProps) {
     <>
       <PageHeader
         title="Progress monitoring"
-        description="Rendered and supervisor-approved totals remain separate. Demonstration reporting policy: monitoring flags seven calendar days without a report during an ongoing placement."
+        description="Rendered and supervisor-approved totals remain separate. Monitoring flags seven calendar days without a report during an ongoing placement."
       >
         {canSubmit && (
           <>
@@ -431,6 +507,11 @@ export function Progress({ id, action }: FeatureProps) {
       <Link href="/dashboard/progress?view=reports">
         View submitted progress reports
       </Link>
+      <div className="record-links">
+        <Link href="/dashboard/progress?status=Ongoing&gap=true">
+          Missing / delayed reports
+        </Link>
+      </div>
       <div className="metric-links metric-links--strip metric-links--pair">
         <MetricLink
           href="/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing"
@@ -455,7 +536,7 @@ export function Progress({ id, action }: FeatureProps) {
           label="Near completion (75%+ approved)"
         />
       </div>
-      <Filters>
+      <Filters count={ps.length} retainOnReset={["view", "year"]} className="progress-filters">
         <Search placeholder="Student name or number" />
         <Filter
           name="near"
@@ -466,16 +547,19 @@ export function Progress({ id, action }: FeatureProps) {
         />
         <Filter
           name="student"
+          secondary
           label="Student"
           choices={db.students.map((s) => ({ value: s.id, label: nameOf(s) }))}
         />
         <Filter
           name="company"
+          secondary
           label="Company"
           choices={db.companies.map((c) => ({ value: c.id, label: c.name }))}
         />
         <Filter
           name="adviser"
+          secondary
           label="Faculty adviser"
           choices={db.faculty.map((f) => ({
             value: f.id,
@@ -489,6 +573,7 @@ export function Progress({ id, action }: FeatureProps) {
         />
         <Filter
           name="review"
+          secondary
           label="Review queue"
           choices={[{ value: "pending", label: "Has pending reports" }]}
         />

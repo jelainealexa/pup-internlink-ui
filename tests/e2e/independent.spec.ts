@@ -144,7 +144,7 @@ test("IV-11: unauthenticated contextual placement URL survives sign in", async (
 }) => {
   await page.goto("/dashboard/placements/create?application=app-002");
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
   await page.getByLabel("Email address").fill("coordinator@example.test");
   await page.getByLabel("Password", { exact: false }).fill(password);

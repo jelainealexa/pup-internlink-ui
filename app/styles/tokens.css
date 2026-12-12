@@ -1,84 +1,110 @@
-/* =========================================================
-   PUP INTERNLINK — DESIGN TOKENS + BASE
-   Single source of truth for colour, type, space, radius,
-   elevation and motion. Every other stylesheet consumes these
-   variables; nothing downstream should hard-code a colour.
-   ========================================================= */
+/* INtrack design tokens and document defaults */
 
 :root {
-  /* ---- Brand: PUP maroon (accent, never a wash) ---- */
-  --maroon-950: #2b0b12;
-  --maroon-900: #4b1220;
-  --maroon-800: #611827;
-  --maroon-700: #7a1f31;
-  --maroon-600: #942a3e;
-  --maroon-200: #e8c9d0;
-  --maroon-100: #f4e4e8;
-  --maroon-50: #faf2f4;
+  /* Brand: hot pink, peach lighting and champagne gold. */
+  --rose-900: #ffe0d9;
+  --rose-800: #ff9aab;
+  --rose-700: #ff718d;
+  --rose-600: #ff3e83;
+  --rose-400: #d92b65;
+  --rose-300: #8c2a48;
+  --rose-200: #743346;
+  --rose-100: #3b1a28;
+  --rose-50: #26131b;
+  --champagne-900: #fff2c8;
+  --champagne-800: #ffdf8f;
+  --champagne-700: #ffca60;
+  --champagne-300: #a47d54;
+  --champagne-100: #51402f;
+  --champagne-50: #2e251d;
 
-  /* ---- Secondary accent: PUP gold (used sparingly for meaning) ---- */
-  --gold-500: #c08a24;
-  --gold-400: #e3b24f;
-  --gold-700: #8a5c0d;
-  --gold-100: #f8ecd2;
+  /* Brand roles: these aliases feed controls, links and selected surfaces. */
+  --primary: var(--rose-600);
+  --primary-hover: var(--rose-700);
+  --primary-active: var(--rose-800);
+  --primary-soft: var(--rose-100);
+  --primary-soft-line: var(--rose-200);
+  --on-primary: #1d0b12;
+  --accent: var(--champagne-700);
+  --accent-hover: var(--champagne-800);
+  --accent-active: var(--champagne-900);
+  --accent-ink: var(--champagne-900);
+  --accent-soft: var(--champagne-50);
+  --accent-highlight: var(--champagne-100);
+  --on-accent: #251910;
+  --primary-tint: var(--rose-50);
+  --primary-ink: var(--rose-800);
+  --peach: #ffa078;
+  --violet: #aa829f;
+  --plum: #2e1922;
+  --link: var(--rose-800);
+  --link-hover: var(--rose-900);
+  --focus: var(--accent);
 
-  /* ---- Warm neutrals ---- */
-  --canvas: #f6f3ee;
-  --surface: #ffffff;
-  --surface-muted: #faf8f4;
-  --sunken: #ede8e0;
-  --line: #e3ddd3;
-  --line-strong: #cfc7bb;
-  --control-border: #8a8178;
+  /* Neutrals and navigation */
+  --canvas: #100b0e;
+  --surface: #20161a;
+  --surface-muted: #291c21;
+  --sunken: #342329;
+  --line: #463239;
+  --line-strong: #68515a;
+  --select-indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbbbd4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --search-indicator: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbbbd4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+  --control-border: #896c76;
+  --text: #fff4ef;
+  --text-muted: #e5ced2;
+  --text-subtle: #c2a6ae;
 
-  --text: #1b1715;
-  --text-muted: #5f5851;
-  --text-subtle: #6b635b;
-  --text-on-dark: #e6dfd6;
-  --text-on-dark-muted: #a99f94;
+  /* Semantic states: independent of the brand ramps. */
+  --success: #f0d7ad;
+  --success-soft: #30261f;
+  --success-line: #69533a;
+  --warning: #ffce85;
+  --warning-soft: #332619;
+  --warning-line: #745733;
+  --danger: #b82f45;
+  --danger-hover: #a22a3e;
+  --danger-active: #8a2437;
+  --danger-soft: #351a27;
+  --danger-line: #703549;
+  --info: #e9c5c7;
+  --info-soft: #302227;
+  --info-line: #684951;
+  --review: #dbc4ff;
+  --review-soft: #2e2046;
+  --review-line: #604781;
+  --on-success: #251910;
+  --on-danger: #fff;
+  --neutral: #decad0;
+  --neutral-soft: #302229;
+  --neutral-line: #5d4850;
 
-  /* ---- Semantic roles ---- */
-  --primary: var(--maroon-700);
-  --primary-hover: var(--maroon-800);
-  --primary-active: var(--maroon-900);
-  --primary-soft: var(--maroon-100);
-  --primary-soft-line: var(--maroon-200);
-  --on-primary: #ffffff;
-  --focus: #2457a6;
+  /* Navigation surfaces and states */
+  --rail-bg: #160e12;
+  --rail-raised: #21161b;
+  --rail-line: var(--line);
+  --rail-hover: #2a1921;
+  --rail-active: var(--primary-soft);
+  --rail-text: var(--text);
+  --rail-muted: var(--text-muted);
 
-  --success: #1b6a40;
-  --success-soft: #e4f2ea;
-  --success-line: #b9dcc7;
-  --warning: #85500a;
-  --warning-soft: #fbefd3;
-  --warning-line: #ecd29a;
-  --danger: #a3241b;
-  --danger-soft: #fae6e3;
-  --danger-line: #efbdb7;
-  --info: #1f4e7a;
-  --info-soft: #e5edf6;
-  --info-line: #b8cde3;
-  --neutral: #4a443e;
-  --neutral-soft: #ece7df;
-  --neutral-line: #d6cec2;
+  /* Typography: display, interface and record identifiers. */
+  --font-display: "Sora Variable", system-ui, sans-serif;
+  --font-ui: "Geist Variable", system-ui, sans-serif;
+  --danger-text: #ff9aad;
+  --danger-emphasis: #482034;
+  --warning-text: #ffda9e;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
-  /* ---- Sidebar (dark charcoal rail) ---- */
-  --rail-bg: #1f1a18;
-  --rail-raised: #2a2321;
-  --rail-line: #3a312e;
-  --rail-hover: rgba(255, 255, 255, 0.06);
-  --rail-active: #3a2f2b;
-
-  /* ---- Typography ---- */
-  --font-display:
-    "Bricolage Grotesque Variable", "Public Sans Variable", system-ui,
-    -apple-system, "Segoe UI", sans-serif;
-  --font-ui:
-    "Public Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
-  --font-mono:
-    ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-medium-strong: 550;
+  --weight-semibold: 600;
+  --weight-heading: 620;
+  --weight-emphasis: 650;
+  --weight-bold: 700;
+  --tracking-title: -0.022em;
+  --tracking-heading: -0.012em;
   --fs-2xs: 0.6875rem; /* 11 */
   --fs-xs: 0.75rem; /* 12 */
   --fs-sm: 0.8125rem; /* 13 */
@@ -92,6 +118,74 @@
   --lh-tight: 1.2;
   --lh-snug: 1.4;
   --lh-body: 1.6;
+
+  /* Feature surfaces: tune the mesh, texture and glass here. */
+  --peach-light: color-mix(in srgb, var(--peach) 27%, transparent);
+  --pink-light: color-mix(in srgb, var(--primary) 32%, transparent);
+  --champagne-light: color-mix(in srgb, var(--accent) 13%, transparent);
+  --ambient-mesh:
+    radial-gradient(ellipse at 83% 0%, var(--peach-light), transparent 51%),
+    radial-gradient(ellipse at 5% 20%, var(--pink-light), transparent 46%),
+    radial-gradient(ellipse at 90% 88%, var(--champagne-light), transparent 42%);
+  --feature-mesh:
+    radial-gradient(ellipse at 80% 35%, var(--pink-light), transparent 56%),
+    radial-gradient(ellipse at 65% 85%, var(--peach-light), transparent 68%),
+    radial-gradient(ellipse at 100% 110%, var(--champagne-light), transparent 40%),
+    linear-gradient(120deg, var(--surface), var(--plum));
+  --bloom-arc: color-mix(in srgb, var(--primary) 66%, var(--peach));
+  --bloom-glow: color-mix(in srgb, var(--primary) 46%, transparent);
+  --bloom-inner-glow: color-mix(in srgb, var(--peach) 32%, transparent);
+  --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23808080' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  --grain-opacity: .85;
+  --ambient-grain-opacity: .15;
+  --glass-grain-opacity: .12;
+  --glass-opacity: 63%;
+  --smoke-opacity: 72%;
+  --edge-light: color-mix(in srgb, var(--violet) 20%, var(--line));
+  --inner-light: color-mix(in srgb, var(--text) 14%, transparent);
+  --glass-fill: color-mix(in srgb, var(--plum) var(--glass-opacity), transparent);
+  --smoke-fill: color-mix(in srgb, var(--surface) var(--smoke-opacity), transparent);
+  --glass-line: color-mix(in srgb, var(--text) 13%, var(--line));
+  --glass-blur: 22px;
+  --dialog-blur: 8px;
+  --glass-sheen: linear-gradient(150deg, var(--inner-light), transparent 42%);
+  --glass-shadow: inset 0 1px var(--inner-light), 0 15px 40px -24px var(--canvas);
+  --primary-glass: linear-gradient(150deg, var(--primary-hover), var(--primary));
+  --primary-glass-hover: linear-gradient(150deg, var(--primary-active), var(--primary-hover));
+  --primary-glass-ink: var(--on-primary);
+  --primary-edge: color-mix(in srgb, var(--primary) 66%, var(--line));
+  --primary-glow: inset 0 1px var(--inner-light), 0 0 20px -5px var(--bloom-glow);
+  --selection-fill: linear-gradient(90deg, var(--primary-soft), var(--glass-fill));
+  --secondary-glass: linear-gradient(155deg, var(--accent-hover), var(--accent));
+  --secondary-glass-hover: linear-gradient(155deg, var(--accent-active), var(--accent-hover));
+  --secondary-glow: inset 0 1px var(--inner-light), 0 0 12px var(--champagne-light);
+  --table-heading: color-mix(in srgb, var(--text) 5%, var(--smoke-fill));
+  --table-divider: color-mix(in srgb, var(--text) 12%, transparent);
+  --progress-fill: var(--text);
+  --progress-track: color-mix(in srgb, var(--text) 13%, transparent);
+  --progress-glow: 0 0 8px color-mix(in srgb, var(--progress-fill) 34%, transparent);
+  --row-highlight: color-mix(in srgb, var(--peach) 9%, transparent);
+  --shadow-ink: var(--canvas);
+  --shadow-xs: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 4%, transparent);
+  --shadow-sm: 0 2px 6px color-mix(in srgb, var(--shadow-ink) 7%, transparent);
+  --shadow-md: 0 8px 24px -8px color-mix(in srgb, var(--shadow-ink) 16%, transparent);
+  --shadow-lg: 0 24px 48px -12px color-mix(in srgb, var(--shadow-ink) 24%, transparent);
+  --scrim: color-mix(in srgb, var(--shadow-ink) 55%, transparent);
+
+  /* Data visualization and print */
+  --chart-accent: var(--accent);
+  --chart-primary: var(--primary);
+  --chart-success: var(--success);
+  --chart-warning: var(--warning);
+  --chart-error: var(--danger);
+  --chart-grid: var(--line);
+  --chart-label: var(--text-muted);
+  --chart-surface: var(--surface);
+  --chart-track: var(--progress-track);
+  --print-surface: #fff;
+  --print-ink: #000;
+  --print-secondary: #ece7ef;
+  --print-line: #b8adb9;
 
   /* ---- Spacing (4px base) ---- */
   --sp-1: 0.25rem;
@@ -111,27 +205,24 @@
   --radius-lg: 12px;
   --radius-pill: 999px;
 
-  /* ---- Elevation (warm-tinted, low) ---- */
-  --shadow-xs: 0 1px 0 rgba(43, 11, 18, 0.04);
-  --shadow-sm:
-    0 1px 2px rgba(43, 11, 18, 0.06), 0 1px 1px rgba(43, 11, 18, 0.04);
-  --shadow-md:
-    0 6px 16px -4px rgba(43, 11, 18, 0.12), 0 2px 4px rgba(43, 11, 18, 0.05);
-  --shadow-lg: 0 24px 48px -12px rgba(43, 11, 18, 0.28);
-
   /* ---- Motion ---- */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --t-fast: 120ms;
   --t-base: 180ms;
 
   /* ---- Layout ---- */
-  --rail-width: 268px;
+  --rail-width: 220px;
+  --rail-width-tablet: 204px;
   --rail-width-collapsed: 76px;
   --topbar-height: 60px;
   --content-max: 1280px;
   --control-height: 2.5rem; /* 40 */
   --control-height-sm: 2.25rem; /* 36 */
-  --row-pad-y: 0.8125rem;
+  --row-pad-y: 0.75rem;
+  --row-pad-compact: 0.4375rem;
+  --target-touch: 2.75rem;
+  --auth-max: 34rem;
+  --dialog-max: 34rem;
 }
 
 /* Preference: larger interface text. Tokens scale, components follow. */
@@ -143,7 +234,7 @@
 }
 /* Preference: compact table density. */
 .compact-tables {
-  --row-pad-y: 0.4375rem;
+  --row-pad-y: var(--row-pad-compact);
 }
 
 /* ---------- Reset ---------- */
@@ -168,6 +259,7 @@ body {
   line-height: var(--lh-body);
   color: var(--text);
   background: var(--canvas);
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -187,31 +279,31 @@ h4 {
 }
 h1 {
   font-size: var(--fs-3xl);
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   line-height: var(--lh-tight);
-  letter-spacing: -0.022em;
+  letter-spacing: var(--tracking-title);
 }
 h2 {
   font-size: var(--fs-xl);
-  font-weight: 620;
+  font-weight: var(--weight-heading);
   line-height: var(--lh-tight);
-  letter-spacing: -0.012em;
+  letter-spacing: var(--tracking-heading);
 }
 h3 {
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: var(--lh-snug);
 }
 p {
   margin: 0 0 var(--sp-3);
 }
 a {
-  color: var(--primary);
+  color: var(--link);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
 a:hover {
-  color: var(--primary-hover);
+  color: var(--link-hover);
   text-decoration-thickness: 2px;
 }
 button,
@@ -240,8 +332,8 @@ progress {
   accent-color: var(--primary);
 }
 ::selection {
-  background: var(--maroon-200);
-  color: var(--maroon-950);
+  background: var(--primary-soft-line);
+  color: var(--rose-900);
 }
 
 /* ---------- Accessibility ---------- */
@@ -271,7 +363,7 @@ progress {
   color: var(--text);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .skip-link:focus {
   top: var(--sp-3);

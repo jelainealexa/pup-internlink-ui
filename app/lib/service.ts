@@ -45,7 +45,7 @@ export class BrowserSessionStorage implements SessionStorage {
       }
       throw new AppError(
         "STORAGE_UNAVAILABLE",
-        "The local demonstration session cannot be read. Enable browser storage or use the explicit recovery reset.",
+        "Could not read your session. Check that browser storage is enabled.",
       );
     }
   }
@@ -56,7 +56,7 @@ export class BrowserSessionStorage implements SessionStorage {
     } catch {
       throw new AppError(
         "STORAGE_UNAVAILABLE",
-        "The demonstration session could not be saved or cleared.",
+        "Could not save or clear your session.",
       );
     }
   }
@@ -110,17 +110,17 @@ export class DemoService implements InternLinkService {
     if (account?.activationState === "Pending Activation")
       throw new AppError(
         "FORBIDDEN",
-        "This pre-registered account is pending activation. Use its demonstration invitation.",
+        "This pre-registered account is pending activation. Use its invitation.",
       );
     if (!account || account.verifier !== (await passwordVerifier(password)))
       throw new AppError(
         "UNAUTHENTICATED",
-        "Invalid demonstration email or password.",
+        "Invalid email or password.",
       );
     if (!account.active)
       throw new AppError(
         "FORBIDDEN",
-        "This demonstration account is inactive.",
+        "This account is inactive.",
       );
     this.sessions.set({
       accountId: account.id,
@@ -159,7 +159,7 @@ export class DemoService implements InternLinkService {
     if (!actor)
       throw new AppError(
         "UNAUTHENTICATED",
-        "Sign in with an active demonstration account. Your previous session may have expired.",
+        "Sign in with an active account. Your previous session may have expired.",
       );
     return scopedDatabase(db, actor, this.clock().toISOString().slice(0, 10));
   }
@@ -184,7 +184,7 @@ export class DemoService implements InternLinkService {
       if (!actor)
         throw new AppError(
           "UNAUTHENTICATED",
-          "The demonstration session has expired. Sign in again.",
+          "Your session has expired. Sign in again.",
         );
       const receipt = db.receipts.find(
         (r) => r.key === requestId && r.actorId === actor.id,
@@ -318,7 +318,7 @@ export class UnconnectedApiService implements InternLinkService {
   private unavailable(): never {
     throw new AppError(
       "BACKEND_UNAVAILABLE",
-      "API mode is not connected. Supply an approved backend adapter; no demonstration data was read or written.",
+      "The service is currently unavailable.",
     );
   }
   async signIn(): Promise<Account> {

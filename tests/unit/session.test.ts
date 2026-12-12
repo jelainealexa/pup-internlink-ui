@@ -31,5 +31,5 @@ it("reports unavailable browser session storage instead of fake success", () => 
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
     throw new DOMException("Storage disabled", "SecurityError");
   });
-  expect(() => new BrowserSessionStorage().get()).toThrow(/cannot be read/);
+  expect(() => new BrowserSessionStorage().get()).toThrow(/could not read your session/i);
 });

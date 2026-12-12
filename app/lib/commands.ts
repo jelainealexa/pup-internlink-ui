@@ -390,7 +390,7 @@ export function applyCommand(
           f.mime,
         ),
         "VALIDATION",
-        "Supported demonstration files: TXT, PDF, PNG or JPEG.",
+        "Supported files: TXT, PDF, PNG or JPEG.",
       );
       const fileId = id();
       db.files.push({
@@ -633,7 +633,7 @@ export function applyCommand(
         assert(
           !missingRequirements(db, a.studentId).length,
           "VALIDATION",
-          "All current mandatory requirements must be approved under the demonstration policy.",
+          "All current mandatory requirements must be approved.",
         );
         assert(
           available(db, a.opportunityId, today),
@@ -755,7 +755,7 @@ export function applyCommand(
       p.status = "Completed";
       p.completedAt = context.now;
       result = p.id;
-      message = "Placement marked complete under demonstration policy";
+      message = "Placement marked complete";
       href = `/dashboard/placements/${result}`;
       break;
     }
@@ -862,7 +862,7 @@ export function applyCommand(
           command.grade >= 0 &&
           command.grade <= 100,
         "VALIDATION",
-        "The demonstration score must be between 0 and 100.",
+        "The score must be between 0 and 100.",
       );
       assert(
         db.evaluations.filter((x) => x.placementId === p.id).length === 2,
@@ -902,7 +902,7 @@ export function applyCommand(
       );
       const number = required(
         command.number,
-        "Demonstration certificate number",
+        "Certificate number",
         100,
       );
       validDate(command.issueDate);
@@ -928,7 +928,7 @@ export function applyCommand(
         recordedBy: actor.id,
       });
       message =
-        "Demonstration certificate information recorded (not an official issuance)";
+        "Certificate information recorded";
       href = `/dashboard/placements/${p.id}`;
       break;
     }
@@ -962,7 +962,7 @@ export function applyCommand(
         );
       db.preferences[actor.id] = { ...input };
       result = actor.id;
-      message = "Personal browser-local preferences saved";
+      message = "Preferences saved";
       href = "/dashboard/settings";
       break;
     }

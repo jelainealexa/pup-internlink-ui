@@ -1,5 +1,23 @@
 # Final updated-release test report
 
+See [Hot-pink, blue and frost refinement](INTRACK_DESIGN.md#hot-pink-blue-and-frost-refinement) for the current presentation checks.
+
+See [Atmospheric refinement](INTRACK_DESIGN.md#atmospheric-refinement) for current design verification.
+
+See [Neon Bloom verification](INTRACK_DESIGN.md#neon-bloom) for the current redesign evidence.
+
+The [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement) records the current branch checks separately from the historical release results.
+
+See [Phase 4 verification](INTRACK_DESIGN.md#phase-4-cross-role-workflows) for current cross-role and lifecycle evidence.
+
+See [Phase 3 verification](INTRACK_DESIGN.md#phase-3-supporting-modules) for current supporting-module evidence.
+
+The [Phase 2 workflow verification](INTRACK_DESIGN.md#phase-2-workflow-screens) applies to the current browser-local workflow screens.
+
+The [INtrack design reference](INTRACK_DESIGN.md) records separately executed Phase 1C–1F checks. Historical results below retain their original scope and attribution.
+
+The [INtrack Phase 1 milestone record](INTRACK_PHASE1_FOUNDATION.md) contains separately executed checks for the current visual changes.
+
 ## Targeted reference refinement — 2026-11-20
 
 Application/test commit `ceb64b7fc8647155993ada3ec67b42548dadf6b7`, branch `frontend/reference-refinement`. Final executed gates: lint PASS, TypeScript PASS, production build PASS, native **132/132** (55 unit, 7 component, 70 integration; 11 files), production browser **52/52** (49 desktop Chromium, 3 mobile Chromium; 269.05 seconds, 0 failed/skipped/flaky). All original 130 native and 49 browser cases remain unchanged; added 2 component and 3 browser cases cover password visibility and shared responsive/accessibility behavior. Nine representative accessibility scans found zero violations; recorded views had zero page overflow. Both production ports returned HTTP200. These are implementation/regression results, not a new independent release certification. The optimized worktree/server on3001 was not changed. See [refinement report](UI_REFERENCE_REFINEMENT.md) and [raw logs/manifests](evidence/refinement/), including initial failures and their repairs. The historical results below remain attributed to their original commits.

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { WorkflowHandoff } from "../components/WorkflowHandoff";
+
 import { useRouter } from "next/navigation";
 import {
   ActionButton,
@@ -9,6 +11,7 @@ import {
   Filter,
   Filters,
   MetricLink,
+  Status,
   PageHeader,
   RecordState,
   SaveForm,
@@ -21,6 +24,7 @@ import {
 } from "../components/ui";
 import {
   available,
+  canReviewStudent,
   companyFor,
   completionProblems,
   get,
@@ -175,7 +179,7 @@ export function Placements({ id, action }: FeatureProps) {
             />
           </section>
           <section>
-            <h2>Placement information and assignments</h2>
+            <h2>Placement schedule</h2>
             <div className="form-grid">
               <Field label="Start date" name="startDate" type="date" />
               <Field label="End date" name="endDate" type="date" />
@@ -188,6 +192,9 @@ export function Placements({ id, action }: FeatureProps) {
                 step="any"
                 value={486}
               />
+            </div>
+            <h2>Supervision assignments</h2>
+            <div className="form-grid">
               <Field
                 label="Faculty adviser"
                 name="adviserId"
@@ -241,7 +248,9 @@ export function Placements({ id, action }: FeatureProps) {
       h = hours(db, p.id),
       student = studentFor(db, p),
       company = companyFor(db, p),
-      problems = completionProblems(db, p.id),
+      canSeeReadiness =
+        account.role === "Student" || canReviewStudent(db, account, student.id),
+      problems = canSeeReadiness ? completionProblems(db, p.id) : [],
       cert = db.certificates.find((c) => c.placementId === p.id);
     return (
       <>
@@ -250,6 +259,36 @@ export function Placements({ id, action }: FeatureProps) {
           title={p.id}
           description={`${nameOf(student)} · ${company.name} · ${p.status}`}
         />
+        <section
+          className="workflow-overview"
+          aria-labelledby="placement-progress-title"
+        >
+          <h2 id="placement-progress-title">Placement progress</h2>
+          <dl className="stat-row">
+            <div>
+              <dt>Status</dt>
+              <dd>
+                <Status>{p.status}</Status>
+              </dd>
+            </div>
+            <div>
+              <dt>Rendered hours</dt>
+              <dd>{h.submitted}</dd>
+            </div>
+            <div>
+              <dt>Approved / Required hours</dt>
+              <dd>
+                {h.reviewed} / {p.requiredHours}
+              </dd>
+            </div>
+            <div>
+              <dt>Remaining / Completion</dt>
+              <dd>
+                {h.remaining} hours / {h.percent}%
+              </dd>
+            </div>
+          </dl>
+        </section>
         <Details
           items={[
             [
@@ -291,10 +330,6 @@ export function Placements({ id, action }: FeatureProps) {
               accountName(db, get(db.supervisors, p.supervisorId).accountId),
             ],
             ["Start / End", `${p.startDate} – ${p.endDate}`],
-            ["Rendered hours", h.submitted],
-            ["Approved / Required hours", `${h.reviewed} / ${p.requiredHours}`],
-            ["Remaining / Completion", `${h.remaining} hours / ${h.percent}%`],
-            ["Status", p.status],
             ["Termination reason", p.terminationReason],
             ["Academic year", p.academicYear],
           ]}
@@ -303,13 +338,17 @@ export function Placements({ id, action }: FeatureProps) {
           <Link href={`/dashboard/progress/${p.id}`}>
             Progress details and reports
           </Link>
+          <a href="#completion">Completion readiness</a>
+          <Link href={`/dashboard/attendance?placement=${p.id}`}>
+            Attendance
+          </Link>
           <Link href={`/dashboard/evaluations?placement=${p.id}`}>
             Related evaluations
           </Link>
         </div>
         {(coordinator || account.role === "Company Supervisor") &&
           p.status === "Ongoing" && (
-            <section>
+            <section className="full-width-form">
               <h2>Intern Supervisor assignment</h2>
               <SaveForm
                 revision={db.revision}
@@ -379,9 +418,24 @@ export function Placements({ id, action }: FeatureProps) {
           <h2>Required evaluations</h2>
           <EvaluationRows placementId={p.id} />
         </section>
-        <section>
+        <section id="completion">
           <h2>Completion eligibility</h2>
-          {problems.length ? (
+          {p.status === "Completed" ? (
+            <WorkflowHandoff title="Completion recorded">
+              The coordinator confirmed this placement. The evaluation and
+              certificate records are available below.
+            </WorkflowHandoff>
+          ) : p.status === "Terminated" ? (
+            <p>
+              This placement is closed. Its hours and decisions remain in the
+              record.
+            </p>
+          ) : !canSeeReadiness ? (
+            <p>
+              The coordinator checks the full completion record. Use the
+              progress and evaluation records to review your assigned work.
+            </p>
+          ) : problems.length ? (
             <ul>
               {problems.map((problem) => (
                 <li key={problem}>{problem}</li>
@@ -390,20 +444,16 @@ export function Placements({ id, action }: FeatureProps) {
           ) : (
             <p>
               Both evaluations and required reviewed hours are complete.
-              Creation-time mandatory documents are approved.
+              Creation-time mandatory documents are approved. The coordinator
+              can confirm completion.
             </p>
           )}
-          <p className="scope-note">
-            Demonstration policy only: scores use a 0–100 example scale, with no
-            invented institutional passing threshold. Completion is a
-            coordinator confirmation after all obligations are met.
-          </p>
           {coordinator && p.status === "Ongoing" && (
             <ActionButton
-              confirm="Confirm demonstration completion? This preserves the placement and its capacity allocation."
+              confirm="Confirm placement completion? This preserves the placement and its capacity allocation."
               action={async () => {
                 await mutate({ type: "placement.complete", id: p.id });
-                setNotice("Placement completed under demonstration policy.");
+                setNotice("Placement completed.");
               }}
             >
               Confirm completion
@@ -415,7 +465,7 @@ export function Placements({ id, action }: FeatureProps) {
           {cert ? (
             <Details
               items={[
-                ["Demonstration certificate number", cert.number],
+                ["Certificate number", cert.number],
                 ["Issue date", cert.issueDate],
                 ["Recorded by", accountName(db, cert.recordedBy)],
               ]}
@@ -429,7 +479,7 @@ export function Placements({ id, action }: FeatureProps) {
           {coordinator && p.status === "Completed" && !cert && (
             <SaveForm
               revision={db.revision}
-              submit="Record demonstration certificate"
+              submit="Record certificate information"
               save={async (data, revision) => {
                 await mutate(
                   {
@@ -442,23 +492,22 @@ export function Placements({ id, action }: FeatureProps) {
                   revision,
                 );
                 setNotice(
-                  "Demonstration certificate information saved; no official certificate was issued.",
+                  "Certificate information saved. No certificate was issued.",
                 );
               }}
             >
               <p>
-                This records synthetic certificate metadata only; it does not
-                issue an official PUP certificate.
+                Record the certificate number and issue date. This form does not issue certificates.
               </p>
               <div className="form-grid">
-                <Field label="Demonstration certificate number" name="number" />
+                <Field label="Certificate number" name="number" />
                 <Field label="Issue date" name="issueDate" type="date" />
               </div>
             </SaveForm>
           )}
         </section>
         {coordinator && p.status === "Ongoing" && (
-          <section>
+          <section className="full-width-form">
             <h2>Terminate placement</h2>
             <SaveForm
               revision={db.revision}
@@ -523,7 +572,7 @@ export function Placements({ id, action }: FeatureProps) {
     <>
       <PageHeader
         title="Placements"
-        description={`${rows.length} official demonstration assignments · ${year}`}
+        description={`${rows.length} placement assignments · ${year}`}
       />
       <div className="metric-links metric-links--strip">
         {["Ongoing", "Completed", "Terminated"].map((status) => (
@@ -539,7 +588,7 @@ export function Placements({ id, action }: FeatureProps) {
           />
         ))}
       </div>
-      <Filters>
+      <Filters count={rows.length}>
         <Search placeholder="Student name or placement ID" />
         <Filter
           name="student"

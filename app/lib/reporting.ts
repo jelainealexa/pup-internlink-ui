@@ -280,7 +280,7 @@ export function generateReport(
         ).length,
         ...(scored.length
           ? {
-              "Mean demonstration score":
+              "Mean score":
                 Math.round(
                   (scored.reduce((sum, e) => sum + e.grade!, 0) /
                     scored.length) *

@@ -24,7 +24,7 @@ export function uniqueEmail(db: Database, value: string, except?: string) {
       (a) => a.id !== except && a.email.toLowerCase() === value,
     ),
     "CONFLICT",
-    "This email address already belongs to another demonstration account.",
+    "This email address already belongs to another account.",
   );
 }
 export function get<T extends { id: string }>(items: T[], id: string): T {
@@ -314,12 +314,12 @@ export function requireRole(actor: Account, ...roles: Role[]) {
   if (!actor.active)
     throw new AppError(
       "UNAUTHENTICATED",
-      "This demonstration account is inactive.",
+      "This account is inactive.",
     );
   if (!roles.includes(actor.role))
     throw new AppError(
       "FORBIDDEN",
-      "This demonstration account cannot perform this action.",
+      "This account cannot perform this action.",
     );
 }
 export function canReviewStudent(

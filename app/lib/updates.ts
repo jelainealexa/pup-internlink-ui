@@ -52,7 +52,7 @@ export function applyAccess(
     assert(
       account?.active && account.activationState === "Active",
       "VALIDATION",
-      "Password recovery requires an active, activated demonstration account.",
+      "Password recovery requires an active, activated account.",
     );
     invalidateRequests(db, account.id, now);
     const id = context.id();
@@ -75,7 +75,7 @@ export function applyAccess(
       !request.usedAt &&
       request.expiresAt > now,
     "VALIDATION",
-    "This local link is invalid, expired or already used.",
+    "This link is invalid, expired or already used.",
   );
   const a = get(db.accounts, request.accountId);
   assert(
@@ -122,7 +122,7 @@ export function applyAccess(
     message:
       purpose === "Activation"
         ? "Pre-registered account activated locally"
-        : "Local demonstration password reset",
+        : "Password reset",
     href: "/dashboard/settings",
   });
   return a.id;
@@ -679,7 +679,7 @@ export function applyUpdate(
     default:
       throw new AppError(
         "VALIDATION",
-        "Unsupported demonstration operation. No records were changed.",
+        "Unsupported operation. No records were changed.",
       );
   }
   db.activities.unshift({

@@ -5,7 +5,7 @@ export function assertIntegrity(db: Database) {
   const fail = () => {
     throw new AppError(
       "STORAGE_UNAVAILABLE",
-      "The saved demonstration dataset has invalid records or relationships. It has not been overwritten; use the explicit recovery reset to discard it.",
+      "Saved records could not be validated. They have been preserved.",
     );
   };
   try {

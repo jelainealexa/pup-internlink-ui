@@ -73,7 +73,7 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
     .getByRole("button", { name: "Generate Invitation", exact: true })
     .click();
   const original = await page
-    .getByRole("link", { name: "Open demonstration activation link" })
+    .getByRole("link", { name: "Open activation link" })
     .getAttribute("href");
   expect(original).toContain("token=");
   await page.goto(`/dashboard/faculty/${facultyId}`);
@@ -94,12 +94,12 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
   await expect
     .poll(() =>
       page
-        .getByRole("link", { name: "Open demonstration activation link" })
+        .getByRole("link", { name: "Open activation link" })
         .getAttribute("href"),
     )
     .not.toBe(original);
   const currentInvitation = (await page
-    .getByRole("link", { name: "Open demonstration activation link" })
+    .getByRole("link", { name: "Open activation link" })
     .getAttribute("href"))!;
   const extra = await registerStudent(
     page,
@@ -110,6 +110,8 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
     "Updated Faculty",
   );
   expect(extra).not.toBe(id);
+  await page.goto(`/dashboard/students/${id}`);
+  await expect(detail(page, "Profile completion")).toContainText("100%");
   await auditLogout(page);
   await page.goto(currentInvitation);
   await fill(page, {
@@ -141,10 +143,9 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
     page.getByRole("button", { name: "Log out", exact: true }),
   ).toBeVisible();
   await page.goto(`/dashboard/students/${id}`);
-  await expect(detail(page, "Assigned Faculty Adviser")).toHaveText(
+  await expect(detail(page, "Faculty adviser")).toHaveText(
     "Updated Faculty",
   );
-  await expect(detail(page, "Profile completion")).toContainText("100%");
   await page.goto("/dashboard/settings");
   const emailForm = page.locator("form").filter({
     has: page.getByRole("button", {
@@ -163,7 +164,7 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
     .getByRole("button", { name: "Update Email Address", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in", exact: true }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
   await manualLogin(page, "updated-student@example.test", "Activated!2026");
   await expect(page.locator(".error-message")).toContainText("Invalid");
@@ -192,29 +193,29 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
     .getByRole("button", { name: "Change Password", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in", exact: true }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
   await manualLogin(page, "updated-email@example.test", "Activated!2026");
   await expect(page.locator(".error-message")).toContainText("Invalid");
   await manualLogin(page, "updated-email@example.test", "Changed!2026");
   await auditLogout(page);
   await page
-    .getByRole("link", { name: "Forgot Password", exact: true })
+    .getByRole("link", { name: "Forgot password?", exact: true })
     .click();
   await page
     .getByLabel("Registered email address")
     .fill("updated-email@example.test");
   await page
     .getByRole("button", {
-      name: "Send Password Reset Link (local demo)",
+      name: "Create Password Reset Link",
       exact: true,
     })
     .click();
   const reset = (await page
-    .getByRole("link", { name: "Open local password reset link" })
+    .getByRole("link", { name: "Open password reset link" })
     .getAttribute("href"))!;
   await page
-    .getByRole("link", { name: "Open local password reset link" })
+    .getByRole("link", { name: "Open password reset link" })
     .click();
   await fill(page, {
     password: "Recovered!2026",
@@ -224,7 +225,7 @@ test("updated A-B: pre-registration, faculty scope, invitation activation, recov
     .getByRole("button", { name: "Reset Password", exact: true })
     .click();
   await expect(
-    page.getByText("Demonstration password reset.", { exact: false }),
+    page.getByText("Password reset.", { exact: false }),
   ).toBeVisible();
   await page.goto(reset);
   await fill(page, {
@@ -420,6 +421,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await auditConfirm(page);
   await changeRole(page, "student4@example.test");
   await page.goto("/dashboard/internships");
+  await page.getByText("More filters", { exact: true }).click();
   await page
     .getByLabel("Location", { exact: true })
     .selectOption("Synthetic Town");
@@ -665,7 +667,7 @@ test("updated C-H: five-role posting, phased documents, application, attendance,
   await fill(page, { number: "SYN-UPDATED-CERT", issueDate: auditDay() });
   await page
     .getByRole("button", {
-      name: "Record demonstration certificate",
+      name: "Record certificate information",
       exact: true,
     })
     .click();
