@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -89,7 +88,7 @@ export function Workspace({ children }: { children: ReactNode }) {
     query = useSearchParams();
 
   const [open, setOpen] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches
+    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
   );
 
   const [logoutError, setLogoutError] = useState("");
@@ -98,7 +97,7 @@ export function Workspace({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loading && !error && !account)
       router.replace(
-        `/?next=${encodeURIComponent(pathname + (query.size ? `?${query}` : ""))}`
+        `/?next=${encodeURIComponent(pathname + (query.size ? `?${query}` : ""))}`,
       );
   }, [loading, error, account, pathname, router, query]);
 
@@ -217,6 +216,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                   "Intern Supervisor Management",
                   `/dashboard/partners/${profile?.companyId}#supervisors`,
                 ],
+                ["Applications", "/dashboard/applications"],
               ]
             : []),
           ...(account.role === "Intern Supervisor"
@@ -228,10 +228,6 @@ export function Workspace({ children }: { children: ReactNode }) {
                 [
                   "Assigned Opportunities",
                   "/dashboard/internships?assigned=true",
-                ],
-                [
-                  "Application Management",
-                  "/dashboard/applications?assigned=true",
                 ],
                 ["My Interns", "/dashboard/students?interns=true"],
               ]
@@ -258,14 +254,14 @@ export function Workspace({ children }: { children: ReactNode }) {
       ? /\/settings([?#]|$)/.test(href)
         ? "Account"
         : /\/(students|requirements|internships|applications)([/?#]|$)/.test(
-              href
+              href,
             )
           ? "Your records"
           : "Internship"
       : /\/(reports|settings)([?#]|$)/.test(href)
         ? "System"
         : /\/(applications|placements|progress|attendance|evaluations)([?#]|$)/.test(
-              href
+              href,
             ) ||
             (account.role === "Intern Supervisor" &&
               href.startsWith("/dashboard/students"))
@@ -273,6 +269,7 @@ export function Workspace({ children }: { children: ReactNode }) {
           : "Management";
 
   const isActive = (href: string) => {
+    if (href.includes("#")) return false;
     const base = href.split(/[?#]/)[0];
     return (
       pathname === base ||
@@ -330,7 +327,9 @@ export function Workspace({ children }: { children: ReactNode }) {
               <Link
                 className={`sidebar-link ${isActive(href) ? "sidebar-link-active" : ""}`}
                 aria-current={
-                  pathname === href.split(/[?#]/)[0] ? "page" : undefined
+                  isActive(href) && pathname === href.split("?")[0]
+                    ? "page"
+                    : undefined
                 }
                 aria-label={open ? undefined : label}
                 href={href}
@@ -401,7 +400,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                   setLogoutError(
                     error instanceof Error
                       ? error.message
-                      : "Could not sign out."
+                      : "Could not sign out.",
                   );
                 }
               }}
