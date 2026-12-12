@@ -61,6 +61,7 @@ describe("final review: account revocation and posting policy", () => {
       const email = `revised-${kind}@example.test`;
       const db = await store.read();
       if (kind === "student") {
+        await service.signIn("faculty@example.test", DEMO_PASSWORD);
         const student = db.students.find((s) => s.id === id)!;
         await service.execute(
           { type: "student.save", id, input: { ...student, email } },
@@ -118,6 +119,7 @@ describe("final review: account revocation and posting policy", () => {
       { type: "password.request", email: "student@example.test" },
       key(),
     );
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     const s = (await store.read()).students.find((s) => s.id === "2024-0001")!;
     await service.execute(
       {
@@ -252,6 +254,7 @@ describe("final review: new command concurrency and retry intent", () => {
     const { store, service } = await setup();
     const other = new DemoService(store, new MemorySession(), () => now);
     await other.signIn("coordinator@example.test", DEMO_PASSWORD);
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     const student = await service.execute(
       {
         type: "student.save",
@@ -288,6 +291,7 @@ describe("final review: new command concurrency and retry intent", () => {
     expect(
       (await store.read()).students.filter((s) => s.id === student),
     ).toHaveLength(1);
+    await service.signIn("coordinator@example.test", DEMO_PASSWORD);
     const attendance = {
       type: "attendance.create" as const,
       placementId: "PL-001",
