@@ -26,6 +26,16 @@ test("A: invalid/inactive credentials, direct URL guard, role restriction and lo
   await expect(
     page.getByRole("heading", { name: "Record not found" }),
   ).toBeVisible();
+  await page.goto("/dashboard/settings");
+  await expect(
+    page.getByRole("heading", { name: "Edit Account Information" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^log\s*out$/i })).toHaveCount(
+    1,
+  );
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Log out" }),
+  ).toBeVisible();
   await logout(page);
   await page.goto("/dashboard");
   await expect(

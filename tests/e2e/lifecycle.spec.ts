@@ -1,5 +1,6 @@
 import {
   activateRegisteredStudent,
+  approvePlacementCompletion,
   postingFields,
   stagedPostingApproval,
 } from "./update-helpers";
@@ -18,7 +19,7 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
   test.setTimeout(240000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await login(page);
+  await login(page, "faculty@example.test");
   await page.goto("/dashboard/students/create");
   await fillStudent(page, "SYN-E2E-001", "flowstudent@example.test");
   await page.getByRole("button", { name: "Save Student", exact: true }).click();
@@ -210,14 +211,16 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
   await expect(page.getByTestId("application-status")).toHaveText("Pending");
   const applicationId = page.url().split("/").at(-1)!;
   await logout(page);
-  await login(page);
+  await login(page, `admin-${companyId}@example.test`);
   await page.goto(`/dashboard/applications/${applicationId}`);
   await page
     .getByRole("button", { name: "Accept Application", exact: true })
     .click();
   await confirmDialog(page);
   await expect(page.getByTestId("application-status")).toHaveText("Accepted");
-  await page.reload();
+  await logout(page);
+  await login(page);
+  await page.goto(`/dashboard/applications/${applicationId}`);
   await expect(page.getByTestId("application-status")).toHaveText("Accepted");
   await page
     .getByRole("link", { name: "Create Placement", exact: true })
@@ -289,7 +292,7 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
     .getByRole("link", { name: "Open evaluation" })
     .getAttribute("href");
   await page.goto(facultyEvalHref!);
-  await page.getByLabel("Score").fill("93");
+  await page.getByLabel("Grade", { exact: false }).selectOption("1.5");
   await page
     .getByLabel("Evaluation comments")
     .fill("Synthetic faculty evaluation completed.");
@@ -322,15 +325,18 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
   await logout(page);
   await login(page);
   await page.goto(`/dashboard/progress/${placementId}`);
-  await expect(page.getByRole("region", { name: "Approved internship progress" })).toContainText("100%");
+  await expect(
+    page.getByRole("region", { name: "Approved internship progress" }),
+  ).toContainText("100%");
   await expect(
     page.locator("dl > div").filter({ hasText: "Approved hours" }),
   ).toContainText("8");
   await page.goto(`/dashboard/placements/${placementId}`);
-  await page
-    .getByRole("button", { name: "Confirm completion", exact: true })
-    .click();
-  await confirmDialog(page);
+  await approvePlacementCompletion(
+    page,
+    placementId,
+    "flowsupervisor@example.test",
+  );
   await expect(
     page.getByRole("heading", { name: "Required evaluations" }),
   ).toBeVisible();
@@ -344,13 +350,15 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
   await expect(page.getByText("DEMO-E2E-CERT", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("DEMO-E2E-CERT", { exact: true })).toBeVisible();
+  await logout(page);
+  await login(page, "company@example.test");
   await page.goto(`/dashboard/applications/app-001`);
   await page
     .getByLabel("Rejection reason")
     .fill("Synthetic acceptance criteria not met");
   await page.getByLabel("I confirm rejection", { exact: false }).check();
   await page.getByRole("button", { name: "Confirm Rejection" }).click();
-  await page.reload();
+  await expect(page.getByTestId("application-status")).toHaveText("Rejected");
   await expect(page.getByTestId("application-status")).toHaveText("Rejected");
   await expect(
     page.getByRole("cell", {
@@ -358,6 +366,8 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
       exact: true,
     }),
   ).toBeVisible();
+  await logout(page);
+  await login(page);
   await page.goto("/dashboard/reports");
   await page.getByLabel("Report category").selectOption("Progress");
   await page.getByText("More report filters", { exact: true }).click();
