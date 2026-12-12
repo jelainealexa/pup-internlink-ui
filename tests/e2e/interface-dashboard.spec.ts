@@ -108,6 +108,27 @@ test("updated portal metrics derive from company and assignment records, and pha
     "Total current interns",
     ps.filter((p) => p.status === "Ongoing").length,
   );
+  await metric(
+    "Total assigned internship opportunities",
+    opps.filter((o) => o.supervisorIds?.length).length,
+  );
+  const companyApps = db.applications.filter(
+    (a) =>
+      a.academicYear === year && opps.some((o) => o.id === a.opportunityId),
+  );
+  const countFor = (label: string) =>
+    page
+      .locator("dt")
+      .getByText(label, { exact: true })
+      .locator("..")
+      .locator("dd");
+  await expect(countFor("Total applications received")).toHaveText(
+    String(companyApps.length),
+  );
+  for (const status of ["Pending", "Accepted", "Rejected"])
+    await expect(countFor(status + " applications")).toHaveText(
+      String(companyApps.filter((a) => a.status === status).length),
+    );
   await (await metric("Total internship opportunities", opps.length)).click();
   await expect(page.locator("tbody tr")).toHaveCount(opps.length);
   await page.goto("/dashboard/faculty");
@@ -139,27 +160,13 @@ test("updated portal metrics derive from company and assignment records, and pha
   ).toBeVisible();
   await auditLogout(page);
   await auditLogin(page, "supervisor@example.test");
-  const assigned = new Set(
-    db.opportunities
-      .filter(
-        (o) =>
-          o.academicYear === year && o.supervisorIds?.includes("supervisor-1"),
-      )
-      .map((o) => o.id),
+  await metric(
+    "Total assigned interns",
+    ps.filter((p) => p.supervisorId === "supervisor-1").length,
   );
-  const apps = db.applications.filter(
-    (a) => a.academicYear === year && assigned.has(a.opportunityId),
-  );
-  await metric("Total assigned internship opportunities", assigned.size);
-  await metric("Total applications received", apps.length);
-  for (const status of ["Pending", "Accepted", "Rejected"]) {
-    await metric(
-      status + " applications",
-      apps.filter((a) => a.status === status).length,
-    );
-  }
-  await (await metric("Total applications received", apps.length)).click();
-  await expect(page.locator("tbody tr")).toHaveCount(apps.length);
+  await expect(
+    page.getByText("Total applications received", { exact: true }),
+  ).toHaveCount(0);
   await page.goto(
     "/dashboard/partners/company-1/supervisors/supervisor-1/edit",
   );

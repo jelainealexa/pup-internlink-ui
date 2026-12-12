@@ -54,7 +54,7 @@ export function Students({ id, action }: FeatureProps) {
     year = useYear();
   const student = db.students.find((s) => s.id === id);
   const coordinator = account.role === "Coordinator";
-  const registrar = coordinator || account.role === "Faculty Adviser";
+  const registrar = account.role === "Faculty Adviser";
   if (action === "create" || action === "edit") {
     if (!registrar || (student && !canReviewStudent(db, account, student.id)))
       return <RecordState title="Access denied" />;
@@ -71,7 +71,9 @@ export function Students({ id, action }: FeatureProps) {
           Students
         </Back>
         <PageHeader
-          title={student ? "Edit student" : "Add student"}
+          title={
+            student ? "Edit Student Information" : "Student Pre-Registration"
+          }
           description="Pre-registration creates a pending account. Generate a local invitation from the profile; the student chooses demonstration credentials at activation."
         />
         <SaveForm
@@ -95,7 +97,7 @@ export function Students({ id, action }: FeatureProps) {
                   program: text(data, "program"),
                   yearLevel: text(data, "yearLevel"),
                   section: text(data, "section"),
-                  academicYear: text(data, "academicYear"),
+                  academicYear: student?.academicYear ?? prefs.academicYear,
                 },
               },
               undefined,
@@ -107,26 +109,29 @@ export function Students({ id, action }: FeatureProps) {
         >
           <div className="form-grid">
             <Field
-              label="Student ID"
+              label="Student Number"
               name="studentNumber"
               value={student?.studentNumber}
             />
             <Field
-              label="Email"
+              label="Email Address"
               name="email"
               type="email"
               value={student?.email}
             />
-            <Field
-              label="First name"
-              name="firstName"
-              value={student?.firstName}
-            />
-            <Field
-              label="Last name"
-              name="lastName"
-              value={student?.lastName}
-            />
+            <fieldset className="form-grid student-name-fields">
+              <legend>Name</legend>
+              <Field
+                label="First name"
+                name="firstName"
+                value={student?.firstName}
+              />
+              <Field
+                label="Last name"
+                name="lastName"
+                value={student?.lastName}
+              />
+            </fieldset>
             <Field
               label="Program"
               name="program"
@@ -149,12 +154,6 @@ export function Students({ id, action }: FeatureProps) {
               ])}
             />
             <Field label="Section" name="section" value={student?.section} />
-            <Field
-              label="Academic year"
-              name="academicYear"
-              value={student?.academicYear ?? prefs.academicYear}
-              hint="Format: 2026-2027"
-            />
           </div>
         </SaveForm>
       </>
@@ -213,7 +212,7 @@ export function Students({ id, action }: FeatureProps) {
         </PageHeader>
         <div className="record-summary" aria-label="Student summary">
           <div>
-            <span className="summary-label">Internship status</span>
+            <span className="summary-label">Placement Status</span>
             <Status>{studentStatus(db, student.id)}</Status>
           </div>
           <div>
@@ -351,11 +350,11 @@ export function Students({ id, action }: FeatureProps) {
                     .map((r) => (
                       <p key={r.id} className="invite-note">
                         <Link
-                          href={`/activate?token=${encodeURIComponent(r.id)}&email=${encodeURIComponent(student.email)}`}
+                          href={`/activate?email=${encodeURIComponent(student.email)}`}
                         >
                           Open demonstration activation link
                         </Link>{" "}
-                        · Invitation code: <code>{r.id}</code> · Expires{" "}
+                        · Default Password: <code>{r.id}</code> · Expires{" "}
                         {r.expiresAt}
                       </p>
                     ))}
@@ -518,7 +517,7 @@ export function Students({ id, action }: FeatureProps) {
         />
         <Filter
           name="status"
-          label="Status"
+          label="Placement Status"
           choices={options([
             "Not Yet Placed",
             "Applying",

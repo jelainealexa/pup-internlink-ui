@@ -18,7 +18,9 @@ beforeEach(async () => {
   const db = await createSeed(new Date("2032-04-15T12:00:00Z"));
   state.app = {
     db,
-    account: db.accounts[0],
+    account: db.accounts.find(
+      (account) => account.email === "faculty@example.test",
+    ),
     mutate: vi.fn(),
     setNotice: vi.fn(),
   };

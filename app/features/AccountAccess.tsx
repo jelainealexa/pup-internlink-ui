@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { passwordPolicy } from "../lib/updates";
 import { useApp } from "../components/AppProvider";
 import { Field, SaveForm, text, ActionButton } from "../components/ui";
 
@@ -76,6 +77,17 @@ export function AccountAccess({
     query = useSearchParams();
   const [link, setLink] = useState(""),
     [complete, setComplete] = useState(false);
+  const [activation, setActivation] = useState<
+    | { step: "credentials" }
+    | { step: "password"; studentNumber: string; email: string; token: string }
+    | {
+        step: "profile";
+        studentNumber: string;
+        email: string;
+        token: string;
+        password: string;
+      }
+  >({ step: "credentials" });
   const title =
     mode === "activate"
       ? "Activate Account"
@@ -105,14 +117,105 @@ export function AccountAccess({
           )}
           <Link href="/">Return to Login</Link>
         </>
+      ) : mode === "activate" ? (
+        <section aria-label="Account activation">
+          {activation.step === "credentials" && (
+            <SaveForm
+              submit="Continue"
+              save={async (data) => {
+                const credentials = {
+                  studentNumber: text(data, "studentNumber"),
+                  email: text(data, "email"),
+                  token: String(data.get("defaultPassword") ?? ""),
+                };
+                await service.access(
+                  { type: "account.verify-activation", ...credentials },
+                  crypto.randomUUID(),
+                );
+                setActivation({ ...credentials, step: "password" });
+              }}
+            >
+              <Field label="Student Number" name="studentNumber" />
+              <Field
+                label="Email Address"
+                name="email"
+                type="email"
+                value={query.get("email") ?? ""}
+              />
+              <PasswordField label="Default Password" name="defaultPassword" />
+              <p>
+                Use the temporary password provided by your Faculty Adviser.
+              </p>
+            </SaveForm>
+          )}
+          {activation.step === "password" && (
+            <SaveForm
+              submit="Continue"
+              save={async (data) => {
+                const password = String(data.get("password") ?? "");
+                passwordPolicy(
+                  password,
+                  String(data.get("confirmPassword") ?? ""),
+                );
+                setActivation({ ...activation, step: "profile", password });
+              }}
+            >
+              <h2>Set Password</h2>
+              <PasswordField newCredential />
+              <PasswordField
+                label="Confirm Password"
+                name="confirmPassword"
+                newCredential
+              />
+              <p>Use 8–128 characters including a letter and a number.</p>
+            </SaveForm>
+          )}
+          {activation.step === "profile" && (
+            <SaveForm
+              submit="Activate Account"
+              save={async (data) => {
+                await service.access(
+                  {
+                    type: "account.activate",
+                    studentNumber: activation.studentNumber,
+                    email: activation.email,
+                    token: activation.token,
+                    password: activation.password,
+                    confirmPassword: activation.password,
+                    firstName: text(data, "firstName") || undefined,
+                    lastName: text(data, "lastName") || undefined,
+                  },
+                  crypto.randomUUID(),
+                );
+                setActivation({ step: "credentials" });
+                setComplete(true);
+              }}
+            >
+              <h2>Update Information</h2>
+              <p>
+                Enter a name correction or leave both fields blank to keep your
+                registered name.
+              </p>
+              <Field label="First name" name="firstName" required={false} />
+              <Field label="Last name" name="lastName" required={false} />
+            </SaveForm>
+          )}
+          {activation.step !== "credentials" && (
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={() => setActivation({ step: "credentials" })}
+            >
+              Start over
+            </button>
+          )}
+        </section>
       ) : (
         <SaveForm
           submit={
-            mode === "activate"
-              ? "Activate Account"
-              : mode === "forgot"
-                ? "Send Password Reset Link (local demo)"
-                : "Reset Password"
+            mode === "forgot"
+              ? "Send Password Reset Link (local demo)"
+              : "Reset Password"
           }
           save={async (data) => {
             const email = text(data, "email");
@@ -130,22 +233,13 @@ export function AccountAccess({
               confirmPassword = String(data.get("confirmPassword") ?? ""),
               token = text(data, "token");
             await service.access(
-              mode === "activate"
-                ? {
-                    type: "account.activate",
-                    token,
-                    email,
-                    studentNumber: text(data, "studentNumber"),
-                    password,
-                    confirmPassword,
-                  }
-                : {
-                    type: "password.reset",
-                    token,
-                    email,
-                    password,
-                    confirmPassword,
-                  },
+              {
+                type: "password.reset",
+                token,
+                email,
+                password,
+                confirmPassword,
+              },
               crypto.randomUUID(),
             );
             setComplete(true);
@@ -153,17 +247,10 @@ export function AccountAccess({
         >
           {mode !== "forgot" && (
             <Field
-              label={
-                mode === "activate"
-                  ? "Demonstration invitation code"
-                  : "Demonstration reset code"
-              }
+              label="Demonstration reset code"
               name="token"
               value={query.get("token") ?? ""}
             />
-          )}
-          {mode === "activate" && (
-            <Field label="Student number" name="studentNumber" />
           )}
           <Field
             label="Registered email address"
@@ -173,12 +260,9 @@ export function AccountAccess({
           />
           {mode !== "forgot" && (
             <>
+              <PasswordField label="New Password" newCredential />
               <PasswordField
-                label={mode === "activate" ? "Password" : "New password"}
-                newCredential
-              />
-              <PasswordField
-                label="Confirm password"
+                label="Confirm New Password"
                 name="confirmPassword"
                 newCredential
               />

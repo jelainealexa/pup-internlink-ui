@@ -121,8 +121,65 @@ export function assertIntegrity(db: Database) {
       db.students.length
     )
       fail();
+    const moaIds = db.companies.flatMap((company) =>
+      company.moaFileId ? [company.moaFileId] : [],
+    );
+    if (
+      new Set(moaIds).size !== moaIds.length ||
+      moaIds.some(
+        (id) =>
+          !db.files.some(
+            (file) => file.id === id && file.mime === "application/pdf",
+          ) || db.submissions.some((submission) => submission.fileId === id),
+      )
+    )
+      fail();
     if (db.faculty.some((f) => !account(f.accountId, "Faculty Adviser")))
       fail();
+    for (const [section, adviserId] of Object.entries(
+      db.sectionAssignments ?? {},
+    )) {
+      const fields = JSON.parse(section);
+      if (
+        !Array.isArray(fields) ||
+        fields.length !== 4 ||
+        fields.some((field) => typeof field !== "string" || !field) ||
+        !db.faculty.some((faculty) => faculty.id === adviserId)
+      )
+        fail();
+    }
+    for (const feedback of db.studentFeedback ?? []) {
+      if (
+        !db.placements.some((p) => p.id === feedback.placementId) ||
+        !["Faculty Adviser", "Host Training Establishment"].includes(
+          feedback.target,
+        ) ||
+        typeof feedback.comments !== "string" ||
+        !feedback.comments.trim() ||
+        !Number.isFinite(Date.parse(feedback.submittedAt))
+      )
+        fail();
+    }
+    for (const placement of db.placements) {
+      const approval = placement.hoursApproval;
+      if (
+        approval &&
+        (!account(approval.approvedBy, "Intern Supervisor") ||
+          !Number.isFinite(approval.hours) ||
+          approval.hours < 0 ||
+          !Number.isFinite(Date.parse(approval.approvedAt)))
+      )
+        fail();
+    }
+    if (
+      db.opportunities.some(
+        (o) =>
+          o.acceptedProgram !== undefined &&
+          (typeof o.acceptedProgram !== "string" || !o.acceptedProgram.trim()),
+      )
+    )
+      fail();
+
     if (
       db.supervisors.some(
         (s) =>

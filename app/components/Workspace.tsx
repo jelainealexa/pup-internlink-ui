@@ -156,12 +156,12 @@ export function Workspace({ children }: { children: ReactNode }) {
       ? [
           ["Overview", "/dashboard"],
           ["Students", "/dashboard/students"],
-          ["Industry Partners", "/dashboard/partners"],
+          ["Company Management", "/dashboard/partners"],
           ["Faculty Management", "/dashboard/faculty"],
           ["Requirements", "/dashboard/requirements"],
-          ["Opportunities", "/dashboard/internships"],
-          ["Applications", "/dashboard/applications"],
-          ["Placements", "/dashboard/placements"],
+          ["Internship Opportunity Management", "/dashboard/internships"],
+          ["Internship Monitoring · Applications", "/dashboard/applications"],
+          ["Internship Monitoring · Placements", "/dashboard/placements"],
           ["Progress Monitoring", "/dashboard/progress"],
           ["Evaluations", "/dashboard/evaluations"],
           ["Reports & Analytics", "/dashboard/reports"],
@@ -172,8 +172,11 @@ export function Workspace({ children }: { children: ReactNode }) {
           ...(account.role === "Student"
             ? [
                 ["My profile", `/dashboard/students/${studentId}`],
-                ["My requirements", "/dashboard/requirements?view=submissions"],
-                ["Available opportunities", "/dashboard/internships"],
+                [
+                  "Internship Requirements",
+                  "/dashboard/requirements?view=submissions",
+                ],
+                ["Internship Opportunities", "/dashboard/internships"],
                 ["My applications", "/dashboard/applications"],
                 ["Daily Attendance", "/dashboard/attendance"],
               ]
@@ -214,9 +217,24 @@ export function Workspace({ children }: { children: ReactNode }) {
                 ["My Interns", "/dashboard/students?interns=true"],
               ]
             : []),
-          ["Assigned placements", "/dashboard/placements"],
-          ["Progress reports", "/dashboard/progress?view=reports"],
-          ["Evaluations", "/dashboard/evaluations"],
+          [
+            account.role === "Student"
+              ? "My Internship Placement"
+              : "Assigned placements",
+            "/dashboard/placements",
+          ],
+          [
+            account.role === "Student"
+              ? "Internship Progress Monitoring"
+              : "Progress reports",
+            "/dashboard/progress?view=reports",
+          ],
+          [
+            account.role === "Student"
+              ? "Internship Evaluation"
+              : "Evaluations",
+            "/dashboard/evaluations",
+          ],
           ["Settings", "/dashboard/settings"],
         ];
   const modules: NavItem[] = entries.map(([label, href], index) => ({

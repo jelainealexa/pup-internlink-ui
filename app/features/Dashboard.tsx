@@ -8,11 +8,9 @@ import {
   CheckCircle2,
   FileText,
   UserCog,
-  UserPlus,
 } from "lucide-react";
 import { MetricLink, PageHeader, RowLink } from "../components/ui";
 import {
-  available,
   get,
   hours,
   latestSubmission,
@@ -37,34 +35,26 @@ export function Dashboard() {
       .filter((s) => !!s),
   );
   const metrics: [string, number, string][] = [
-    ["Registered students", students.length, "/dashboard/students"],
-    ["Industry partners", companies.length, "/dashboard/partners"],
     [
       "Active internship opportunities",
       opps.filter((o) => postingStatus(db, o.id) === "Active").length,
       "/dashboard/internships?status=Active",
     ],
     [
-      "Available opportunities",
-      opps.filter((o) => available(db, o.id)).length,
-      "/dashboard/internships?available=true",
+      "Ongoing applications",
+      apps.filter((app) => app.status === "Pending").length,
+      "/dashboard/applications?status=Pending",
     ],
-    ...["Pending", "Accepted", "Rejected"].map(
-      (status) =>
-        [
-          `${status} applications`,
-          apps.filter((a) => a.status === status).length,
-          `/dashboard/applications?status=${status}`,
-        ] as [string, number, string],
-    ),
-    ...["Ongoing", "Completed", "Terminated"].map(
-      (status) =>
-        [
-          `${status} placements`,
-          ps.filter((p) => p.status === status).length,
-          `/dashboard/placements?status=${status}`,
-        ] as [string, number, string],
-    ),
+    [
+      "Ongoing placements",
+      ps.filter((p) => p.status === "Ongoing").length,
+      "/dashboard/placements?status=Ongoing",
+    ],
+    [
+      "Completed internships",
+      ps.filter((p) => p.status === "Completed").length,
+      "/dashboard/placements?status=Completed",
+    ],
   ];
   metrics.push(
     [
@@ -80,14 +70,13 @@ export function Dashboard() {
       "/dashboard/partners?status=Expired",
     ],
   );
-  const quickActions: [string, string, typeof UserPlus, boolean?][] = [
+  const quickActions: [string, string, typeof FileText, boolean?][] = [
     [
       "Review Applications",
       "/dashboard/applications?status=Pending",
       FileText,
       true,
     ],
-    ["Add Student", "/dashboard/students/create", UserPlus],
     ["Add Industry Partner", "/dashboard/partners/create", Building2],
     ["Create Opportunity", "/dashboard/internships/create", Briefcase],
     ["Generate reports", "/dashboard/reports", BarChart3],
@@ -198,41 +187,25 @@ export function Dashboard() {
               <div className="summary-group">
                 <h3>Applications</h3>
                 <div className="metric-links metric-links--strip">
-                  {[
-                    "Pending applications",
-                    "Accepted applications",
-                    "Rejected applications",
-                  ].map(metric)}
+                  {["Ongoing applications"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
                 <h3>Placements</h3>
                 <div className="metric-links metric-links--strip">
-                  {[
-                    "Ongoing placements",
-                    "Completed placements",
-                    "Terminated placements",
-                  ].map(metric)}
+                  {["Ongoing placements", "Completed internships"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
                 <h3>Opportunities</h3>
                 <div className="metric-links">
-                  {[
-                    "Active internship opportunities",
-                    "Available opportunities",
-                  ].map(metric)}
+                  {["Active internship opportunities"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
                 <h3>Registry and partnerships</h3>
                 <div className="metric-links">
-                  {[
-                    "Registered students",
-                    "Industry partners",
-                    "Active companies",
-                    "Expired MOAs",
-                  ].map(metric)}
+                  {["Active companies", "Expired MOAs"].map(metric)}
                 </div>
               </div>
             </div>

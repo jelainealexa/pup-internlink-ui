@@ -1,5 +1,6 @@
 import {
   activateRegisteredStudent,
+  approvePlacementCompletion,
   postingFields,
   stagedPostingApproval,
 } from "./update-helpers";
@@ -18,7 +19,7 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
   test.setTimeout(240000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await login(page);
+  await login(page, "faculty@example.test");
   await page.goto("/dashboard/students/create");
   await fillStudent(page, "SYN-E2E-001", "flowstudent@example.test");
   await page.getByRole("button", { name: "Save Student", exact: true }).click();
@@ -327,10 +328,11 @@ test("B–J: entire persisted internship lifecycle through supported UI actions"
     page.locator("dl > div").filter({ hasText: "Approved hours" }),
   ).toContainText("8");
   await page.goto(`/dashboard/placements/${placementId}`);
-  await page
-    .getByRole("button", { name: "Confirm completion", exact: true })
-    .click();
-  await confirmDialog(page);
+  await approvePlacementCompletion(
+    page,
+    placementId,
+    "flowsupervisor@example.test",
+  );
   await expect(
     page.getByRole("heading", { name: "Required evaluations" }),
   ).toBeVisible();

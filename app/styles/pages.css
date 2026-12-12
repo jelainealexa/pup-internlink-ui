@@ -694,3 +694,17 @@
     padding: var(--sp-4);
   }
 }
+
+
+.student-name-fields {
+  grid-column: 1 / -1;
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}
+
+.student-name-fields legend {
+  margin-block-end: 0.5rem;
+  font-weight: 600;
+}

@@ -12,7 +12,7 @@ test("saved synthetic records and demonstration session survive a supported brow
   const first = await chromium.launchPersistentContext(directory, options);
   try {
     const page = await first.newPage();
-    await login(page);
+    await login(page, "faculty@example.test");
     await page.goto("/dashboard/students/create");
     await fillStudent(
       page,

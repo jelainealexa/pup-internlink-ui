@@ -28,6 +28,7 @@ import {
   available,
   get,
   missingRequirements,
+  appliedTo,
   nameOf,
   remainingSlots,
   canDecideApplication,
@@ -56,6 +57,30 @@ export function Applications({ id, action }: FeatureProps) {
         : undefined;
     if (!coordinator && !ownStudent)
       return <RecordState title="Access denied" />;
+    if (ownStudent && missingRequirements(db, ownStudent.id).length)
+      return (
+        <RecordState
+          title="Before Internship requirements incomplete"
+          message="All mandatory Before Internship requirements must be approved before applying."
+          back="/dashboard/requirements?view=submissions"
+        />
+      );
+    const applicable = db.opportunities.filter(
+      (o) =>
+        available(db, o.id) &&
+        (!ownStudent || !appliedTo(db, ownStudent.id, o.id)),
+    );
+    if (
+      ownStudent &&
+      filters.value("opportunity") &&
+      !applicable.some((o) => o.id === filters.value("opportunity"))
+    )
+      return (
+        <RecordState
+          title="Opportunity unavailable"
+          back="/dashboard/internships"
+        />
+      );
     if (!db.students.some((s) => get(db.accounts, s.accountId).active))
       return (
         <RecordState
@@ -64,7 +89,7 @@ export function Applications({ id, action }: FeatureProps) {
           back="/dashboard/students/create"
         />
       );
-    if (!db.opportunities.some((o) => available(db, o.id)))
+    if (!applicable.length)
       return (
         <RecordState
           title="No available opportunities"
@@ -77,7 +102,7 @@ export function Applications({ id, action }: FeatureProps) {
         <Back href="/dashboard/applications">Applications</Back>
         <PageHeader
           title="Submit internship application"
-          description="Only approved, eligible postings with remaining placement capacity can receive new applications. Mandatory documents must be approved before acceptance."
+          description="Only approved, eligible postings with remaining placement capacity can receive new applications. Mandatory Before Internship requirements must be approved before applying."
         />
         <SaveForm
           revision={db.revision}
@@ -111,12 +136,10 @@ export function Applications({ id, action }: FeatureProps) {
               label="Opportunity"
               name="opportunityId"
               value={filters.value("opportunity")}
-              options={db.opportunities
-                .filter((o) => available(db, o.id))
-                .map((o) => ({
-                  value: o.id,
-                  label: `${o.title} — ${get(db.companies, o.companyId).name} (${remainingSlots(db, o.id)} remaining)`,
-                }))}
+              options={applicable.map((o) => ({
+                value: o.id,
+                label: `${o.title} — ${get(db.companies, o.companyId).name} (${remainingSlots(db, o.id)} remaining)`,
+              }))}
             />
           </div>
         </SaveForm>
@@ -337,6 +360,12 @@ export function Applications({ id, action }: FeatureProps) {
                   ],
                   ["Description", opportunity.description],
                   [
+                    "Company decision",
+                    application.history.findLast(
+                      (decision) => decision.status !== "Pending",
+                    )?.reason || "No decision remarks recorded",
+                  ],
+                  [
                     "Company",
                     <Link href={`/dashboard/partners/${company.id}`} key={3209}>
                       {company.name}
@@ -384,7 +413,7 @@ export function Applications({ id, action }: FeatureProps) {
   return (
     <>
       <PageHeader
-        title="Applications"
+        title={account.role === "Student" ? "My Applications" : "Applications"}
         description={`${rows.length} records · ${year}`}
       >
         {["Coordinator", "Student"].includes(account.role) && (

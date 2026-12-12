@@ -11,7 +11,7 @@ test("every dashboard summary opens the matching filtered records", async ({
       count: Number(link.querySelector("strong")!.textContent),
     })),
   );
-  expect(cards).toHaveLength(17);
+  expect(cards).toHaveLength(11);
   for (const card of cards) {
     await page.goto(card.href);
     await expect(page.locator("tbody tr")).toHaveCount(card.count);
@@ -57,17 +57,18 @@ test("shared browser tabs refresh after a persisted mutation", async ({
   page,
   context,
 }) => {
-  await login(page);
+  await login(page, "faculty@example.test");
   const other = await context.newPage();
   await other.goto("/dashboard/students");
-  await expect(other.locator("tbody tr")).toHaveCount(6);
+  const initialCount = await other.locator("tbody tr").count();
+  expect(initialCount).toBeGreaterThan(0);
   await page.goto("/dashboard/students/create");
   await fillStudent(page, "SYN-TAB-001", "tabs@example.test", "Tab");
   await page.getByRole("button", { name: "Save Student", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Tab Synthetic", exact: true }),
   ).toBeVisible();
-  await expect(other.locator("tbody tr")).toHaveCount(7);
+  await expect(other.locator("tbody tr")).toHaveCount(initialCount + 1);
   await other.close();
 });
 test("academic year and default landing preferences have observable effects", async ({
@@ -179,13 +180,15 @@ test("directory controls, URL back/forward and filtered dashboard destinations",
   await page.getByRole("button", { name: "Reset filters" }).click();
   await page.getByLabel("Sort by", { exact: true }).selectOption("hours");
   await expect(page.locator("tbody tr").first()).toContainText("Mira Demo");
-  await page.getByLabel("Sort by", { exact: true }).selectOption("approvedHours");
+  await page
+    .getByLabel("Sort by", { exact: true })
+    .selectOption("approvedHours");
   await expect(page.locator("tbody tr").first()).toContainText("Theo Sample");
   await page.goto("/dashboard/partners?status=Expiring%20Soon");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.locator("tbody")).toContainText("Riverstone Studio");
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: /Pending applications/ }).click();
+  await page.getByRole("link", { name: /Ongoing applications/ }).click();
   await expect(page.getByLabel("Status", { exact: true })).toHaveValue(
     "Pending",
   );

@@ -26,6 +26,7 @@ const studentInput = {
 describe("interface update account and relationship boundaries", () => {
   it("pre-registers, binds an invitation, activates the existing account once and changes credentials without plaintext", async () => {
     const { store, service } = await setup();
+    await service.signIn("faculty@example.test", DEMO_PASSWORD);
     const id = await service.execute(
       { type: "student.save", input: studentInput },
       key(),
@@ -117,7 +118,7 @@ describe("interface update account and relationship boundaries", () => {
       ),
     ).rejects.toThrow(/active/);
     const id = await (async () => {
-      await service.signIn("coordinator@example.test", DEMO_PASSWORD);
+      await service.signIn("faculty@example.test", DEMO_PASSWORD);
       return service.execute(
         { type: "student.save", input: studentInput },
         key(),

@@ -1,5 +1,7 @@
 # Final development and handover status
 
+Current revised Google Doc scope and verification are recorded in [Revised interface content review](REVISED_INTERFACE_CONTENT.md). The evidence below refers to the earlier release.
+
 Current presentation candidate: **PASS for targeted refinement and regression checks**, `frontend/reference-refinement`, tested application/test commit `ceb64b7fc8647155993ada3ec67b42548dadf6b7`, based on preserved `frontend/interface-update` at `e9028f9`. Lint, TypeScript, production build, 132 native and 52 browser tests pass. See [UI_REFERENCE_REFINEMENT.md](UI_REFERENCE_REFINEMENT.md) for targeted visual/password changes and newly executed regression evidence. Localhost:3000 serves this refinement; optimized localhost:3001 remains untouched. The original functional certification/history below retains its original scope and commit attribution.
 
 **PASS for verified browser-local front-end handover.** Final tested application/test candidate 59a5a5f5210c5803f14bda7fca9a0499cbd4ff0e, branch frontend/interface-update. Final repository HEAD is a later documentation/evidence commit. Originally reviewed 3698d8d; first findingsa3e370f; first repairs 54e9a11/test correctionfef06b8; additional report finding656b7b0; report repair 59a5a5f. Six medium findings Fixed, none open; no critical/high found. All original 16 findings VERIFIED FIXED at tested boundaries.

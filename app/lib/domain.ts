@@ -63,6 +63,7 @@ export interface Company {
   phone: string;
   moaStart: string;
   moaEnd: string;
+  moaFileId?: string;
   approved: boolean;
   academicYear: string;
 }
@@ -112,6 +113,7 @@ export interface Opportunity {
   qualifications?: string;
   skills?: string;
   responsibilities?: string;
+  acceptedProgram?: string;
   supervisorIds?: string[];
   decisions?: {
     stage: "Company" | "Coordinator" | "Legacy";
@@ -157,6 +159,7 @@ export interface Placement {
   createdAt: string;
   terminationReason?: string;
   completedAt?: string;
+  hoursApproval?: { approvedBy: string; approvedAt: string; hours: number };
   academicYear: string;
   assignmentHistory?: {
     from: string;
@@ -282,6 +285,14 @@ export interface Database {
   }[];
   attendance?: Attendance[];
   accountRequests?: AccountRequest[];
+  sectionAssignments?: Record<string, string>;
+  studentFeedback?: {
+    placementId: string;
+    target: "Faculty Adviser" | "Host Training Establishment";
+    comments: string;
+    submittedAt: string;
+  }[];
+  companyApplicationCounts?: Record<string, Record<ApplicationStatus, number>>;
   /** Read projection only: authoritative availability without exposing other students' placements. */
   availability?: Record<
     string,
@@ -294,7 +305,7 @@ export interface Session {
   credentialVersion?: number;
 }
 export type StudentInput = Omit<Student, "id" | "accountId">;
-export type CompanyInput = Omit<Company, "id">;
+export type CompanyInput = Omit<Company, "id" | "moaFileId">;
 export interface SupervisorInput {
   companyId: string;
   name: string;
@@ -317,6 +328,7 @@ export type OpportunityInput = Pick<
   | "qualifications"
   | "skills"
   | "responsibilities"
+  | "acceptedProgram"
 >;
 export type PlacementInput = Pick<
   Placement,
@@ -330,6 +342,11 @@ export type PlacementInput = Pick<
 export type Command =
   | { type: "student.save"; id?: string; input: StudentInput }
   | { type: "company.save"; id?: string; input: CompanyInput }
+  | {
+      type: "company.moa.attach";
+      id: string;
+      file: Pick<Attachment, "name" | "mime" | "size" | "blob">;
+    }
   | { type: "supervisor.save"; id?: string; input: SupervisorInput }
   | { type: "requirement.save"; id?: string; input: RequirementInput }
   | {
@@ -396,6 +413,15 @@ export type UpdateCommand =
       active: boolean;
     }
   | { type: "faculty.assign"; studentId: string; adviserId: string }
+  | { type: "faculty.assign-section"; section: string; adviserId: string }
+  | { type: "placement.approve-hours"; id: string }
+  | { type: "account.profile"; firstName: string; lastName?: string }
+  | {
+      type: "evaluation.student";
+      placementId: string;
+      target: "Faculty Adviser" | "Host Training Establishment";
+      comments: string;
+    }
   | { type: "opportunity.assign"; id: string; supervisorIds: string[] }
   | {
       type: "opportunity.decide";
@@ -431,10 +457,18 @@ export type UpdateCommand =
 export type AccessCommand =
   | { type: "password.request"; email: string }
   | {
+      type: "account.verify-activation";
+      token: string;
+      studentNumber: string;
+      email: string;
+    }
+  | {
       type: "account.activate";
       token: string;
       studentNumber: string;
       email: string;
+      firstName?: string;
+      lastName?: string;
       password: string;
       confirmPassword: string;
     }

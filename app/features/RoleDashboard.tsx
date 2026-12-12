@@ -28,8 +28,9 @@ import {
 import {
   available,
   get,
-  hours,
   latestSubmission,
+  appliedTo,
+  missingWeeklyReport,
   partnership,
   postingStatus,
   remainingSlots,
@@ -56,6 +57,12 @@ export function RoleDashboard() {
         message="Ask the coordinator to check the account relationship."
       />
     );
+  const companyCounts = db.companyApplicationCounts?.[year] ?? {
+    Pending: 0,
+    Accepted: 0,
+    Rejected: 0,
+  };
+  const student = db.students.find((s) => s.accountId === account.id);
   const ps = db.placements.filter((p) => p.academicYear === year),
     opps = db.opportunities.filter((o) => o.academicYear === year);
   const reports = db.reports.filter((r) =>
@@ -111,13 +118,6 @@ export function RoleDashboard() {
         `/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing&adviser=${faculty?.id}`,
       ],
       [
-        "Students nearing completion",
-        own.filter(
-          (p) => p.status === "Ongoing" && hours(db, p.id).percent >= 75,
-        ).length,
-        `/dashboard/progress?adviser=${faculty?.id}&status=Ongoing&near=true`,
-      ],
-      [
         "Completed internship placements",
         own.filter((p) => p.status === "Completed").length,
         `/dashboard/placements?adviser=${faculty?.id}&status=Completed`,
@@ -131,6 +131,11 @@ export function RoleDashboard() {
   } else if (account.role === "Company Supervisor") {
     metrics.push(
       ["Total internship opportunities", opps.length, "/dashboard/internships"],
+      [
+        "Total assigned internship opportunities",
+        opps.filter((o) => o.supervisorIds?.length).length,
+        "/dashboard/internships?assigned=true",
+      ],
       [
         "Pending internship posting approvals",
         opps.filter((o) => o.status.startsWith("Pending Approval")).length,
@@ -167,33 +172,7 @@ export function RoleDashboard() {
       ],
     );
   } else if (account.role === "Intern Supervisor") {
-    const assigned = new Set(
-        opps
-          .filter((o) => o.supervisorIds?.includes(profile!.id))
-          .map((o) => o.id),
-      ),
-      apps = db.applications.filter(
-        (a) => a.academicYear === year && assigned.has(a.opportunityId),
-      );
     metrics.push(
-      [
-        "Total assigned internship opportunities",
-        assigned.size,
-        "/dashboard/internships?assigned=true",
-      ],
-      [
-        "Total applications received",
-        apps.length,
-        "/dashboard/applications?assigned=true",
-      ],
-      ...(["Pending", "Accepted", "Rejected"] as const).map(
-        (status) =>
-          [
-            `${status} applications`,
-            apps.filter((a) => a.status === status).length,
-            `/dashboard/applications?assigned=true&status=${status}`,
-          ] as [string, number, string],
-      ),
       [
         "Total assigned interns",
         new Set(ps.map((p) => studentFor(db, p).id)).size,
@@ -230,7 +209,11 @@ export function RoleDashboard() {
     metrics.push(
       [
         "Available opportunities",
-        opps.filter((o) => available(db, o.id)).length,
+        opps.filter(
+          (o) =>
+            available(db, o.id) &&
+            (!student || !appliedTo(db, student.id, o.id)),
+        ).length,
         "/dashboard/internships?available=true",
       ],
       ...(["Pending", "Accepted", "Rejected"] as const).map(
@@ -251,7 +234,6 @@ export function RoleDashboard() {
       ),
     );
   }
-  const student = db.students.find((s) => s.accountId === account.id);
   /* ---- "Needs attention": reminders governed by the user's alert preferences ---- */
   const reminders: {
     key: string;
@@ -262,9 +244,20 @@ export function RoleDashboard() {
   if (prefs.progressAlerts)
     reminders.push({
       key: "progress",
-      href: "/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing",
-      count: pendingReports.length,
-      label: "Local progress reminders",
+      href:
+        account.role === "Student"
+          ? "/dashboard/progress/weekly/create"
+          : "/dashboard/progress?view=reports&reportStatus=Pending&status=Ongoing",
+      count:
+        account.role === "Student"
+          ? ps.filter((p) =>
+              missingWeeklyReport(db, p, new Date().toISOString().slice(0, 10)),
+            ).length
+          : pendingReports.length,
+      label:
+        account.role === "Student"
+          ? "Weekly reports due"
+          : "Local progress reminders",
     });
   if (prefs.evaluationAlerts)
     reminders.push({
@@ -323,11 +316,7 @@ export function RoleDashboard() {
       ? [
           {
             title: "Students",
-            labels: [
-              "Total assigned students",
-              "Pending requirement reviews",
-              "Students nearing completion",
-            ],
+            labels: ["Total assigned students", "Pending requirement reviews"],
           },
           {
             title: "Placements",
@@ -349,6 +338,7 @@ export function RoleDashboard() {
               title: "Internship postings",
               labels: [
                 "Total internship opportunities",
+                "Total assigned internship opportunities",
                 "Pending internship posting approvals",
                 "Approved internship postings",
                 "Active internship postings",
@@ -363,23 +353,7 @@ export function RoleDashboard() {
           ]
         : account.role === "Intern Supervisor"
           ? [
-              {
-                title: "Applications",
-                labels: [
-                  "Pending applications",
-                  "Accepted applications",
-                  "Rejected applications",
-                ],
-                strip: true,
-              },
-              {
-                title: "Assignments",
-                labels: [
-                  "Total assigned internship opportunities",
-                  "Total applications received",
-                  "Total assigned interns",
-                ],
-              },
+              { title: "Assignments", labels: ["Total assigned interns"] },
               {
                 title: "Progress reports",
                 labels: [
@@ -478,7 +452,13 @@ export function RoleDashboard() {
   return (
     <>
       <PageHeader
-        title={`${roleLabel(account.role)} dashboard`}
+        title={
+          account.role === "Company Supervisor"
+            ? "Company OJT Coordinator / Company OJT Supervisor Dashboard"
+            : account.role === "Intern Supervisor"
+              ? "Intern Lead / Internship Supervisor Dashboard"
+              : `${roleLabel(account.role)} Dashboard`
+        }
         description={`${account.name} / Academic year ${year} / Authorized shared browser-local records`}
       />
       <section className="attention-summary">
@@ -537,8 +517,36 @@ export function RoleDashboard() {
                     <dt>MOA expiration date</dt>
                     <dd>{company.moaEnd}</dd>
                   </div>
+                  <div>
+                    <dt>Expired MOAs</dt>
+                    <dd>{partnership(db, company.id) === "Expired" ? 1 : 0}</dd>
+                  </div>
                 </dl>
               </div>
+              {
+                <div className="panel">
+                  <h3>Applications</h3>
+                  <dl className="partnership-card">
+                    <div>
+                      <dt>Total applications received</dt>
+                      <dd>
+                        {Object.values(companyCounts).reduce(
+                          (sum, count) => sum + count,
+                          0,
+                        )}
+                      </dd>
+                    </div>
+                    {(["Pending", "Accepted", "Rejected"] as const).map(
+                      (status) => (
+                        <div key={status}>
+                          <dt>{status} applications</dt>
+                          <dd>{companyCounts[status]}</dd>
+                        </div>
+                      ),
+                    )}
+                  </dl>
+                </div>
+              }
             </section>
           )}
         </div>
