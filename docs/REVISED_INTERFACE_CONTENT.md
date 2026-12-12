@@ -29,3 +29,14 @@ Reviewed against the complete **DASHBOARD CONTENTS** tab of [DSI – Interface C
 Existing completed placements remain complete after the update. For an ongoing placement, hours approval belongs to the assigned Internship Supervisor, and final placement completion belongs to the assigned Faculty Adviser. Existing completion prerequisites still apply. The system uses the recorded evaluation date and existing demonstration grade scale. Optional company grouping uses the existing Company filter.
 
 Partnership expiry blocks posting activation, new applications and new placements through the existing eligibility rules. Existing records remain accessible by their assigned roles. The separate status labels distinguish operational pause from the MOA state. The student company profile shows the MOA status, dates, and any authorized PDF the Coordinator has saved. The public demo includes no real MOA documents.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` and `npm run lint` | Passed. |
+| `npm test` | 135 passed across 12 unit, component, and integration suites. |
+| `npm run build` | Production build passed. |
+| `npm run test:e2e` | 53 passed in the full desktop and mobile Chromium run. One pre-existing password-control test still opened the old single-step activation screen. Its setup was updated to create an invitation and advance to the new password step. The targeted rerun passed against the same production build, covering the remaining test. |
+
+The five-role screen audit checks the dashboard and feature routes against the table above. The browser workflows also exercise account invitation and activation, phased requirement review, the application gate and browse exclusion, report rejection and resubmission, both completion approvals, MOA upload and student retrieval, and responsive navigation. Service tests check rejected application attempts, scoped grades and feedback, and section assignment permissions.

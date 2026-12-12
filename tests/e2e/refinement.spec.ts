@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { fillStudent, login, logout } from "./helpers";
 import AxeBuilder from "@axe-core/playwright";
 
 test("eye toggle preserves login input, supports keyboard and stays inside the field", async ({
@@ -99,8 +99,30 @@ test("all five portals retain accessible responsive navigation and contained tab
 test("activation, recovery and account settings use independent password controls", async ({
   page,
 }) => {
+  await login(page, "faculty@example.test");
+  await page.goto("/dashboard/students/create");
+  await fillStudent(page, "SYN-CONTROLS-01", "controls@example.test");
+  await page.getByRole("button", { name: "Save Student", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Generate Invitation", exact: true })
+    .click();
+  const invite = page.locator(".invite-note code");
+  await expect(invite).toBeVisible();
+  const temporaryPassword = (await invite.textContent())!;
+  await logout(page);
   for (const route of ["/activate", "/reset-password"]) {
     await page.goto(route);
+    if (route === "/activate") {
+      await page.locator("input[name=studentNumber]").fill("SYN-CONTROLS-01");
+      await page.locator("input[name=email]").fill("controls@example.test");
+      const passwordInput = page.locator("input[name=defaultPassword]");
+      await passwordInput.fill(temporaryPassword);
+      await page
+        .getByRole("button", { name: "Show default password", exact: true })
+        .click();
+      await expect(passwordInput).toHaveAttribute("type", "text");
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+    }
     const password = page.locator("input[name=password]");
     const confirmation = page.locator("input[name=confirmPassword]");
     await password.fill("Independent!2026");
