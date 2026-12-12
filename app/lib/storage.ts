@@ -131,7 +131,7 @@ export class IndexedDbStore implements DataStore {
           );
       },
     );
-    if (existing?.schemaVersion === 2) return existing;
+    if (existing?.schemaVersion === 2) return upgradeSnapshot(existing);
     return this.update((db) => structuredClone(db));
   }
   async update<T>(change: (database: Database) => T): Promise<T> {

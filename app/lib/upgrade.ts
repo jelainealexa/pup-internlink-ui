@@ -1,8 +1,40 @@
 import { Database } from "./domain";
+import { sectionLabel } from "./rules";
+
+function normalizeSections(db: Database): Database {
+  const students = db.students.map((student) => {
+    const section = sectionLabel(student.section, student.yearLevel);
+    return section === student.section ? student : { ...student, section };
+  });
+  const assignments = db.sectionAssignments;
+  let sectionAssignments = assignments;
+  for (const [key, adviserId] of Object.entries(assignments ?? {})) {
+    const [academicYear, program, yearLevel, section] = JSON.parse(
+      key,
+    ) as string[];
+    const normalized = JSON.stringify([
+      academicYear,
+      program,
+      yearLevel,
+      sectionLabel(section, yearLevel).toLowerCase(),
+    ]);
+    if (key === normalized) continue;
+    if (sectionAssignments === assignments)
+      sectionAssignments = { ...assignments };
+    sectionAssignments![normalized] ??= adviserId;
+    delete sectionAssignments![key];
+  }
+  if (
+    sectionAssignments === assignments &&
+    students.every((student, index) => student === db.students[index])
+  )
+    return db;
+  return { ...db, students, sectionAssignments };
+}
 
 /** Version-one identities and historical outcomes are retained; no administrator is inferred. */
 export function upgradeSnapshot(saved: Database): Database {
-  if (saved.schemaVersion === 2) return saved;
+  if (saved.schemaVersion === 2) return normalizeSections(saved);
   const db = structuredClone(saved);
   db.schemaVersion = 2;
   db.revision++;
@@ -78,5 +110,5 @@ export function upgradeSnapshot(saved: Database): Database {
   }
   for (const e of db.evaluations)
     if (e.submittedAt) e.evaluationDate = e.submittedAt.slice(0, 10);
-  return db;
+  return normalizeSections(db);
 }
