@@ -91,3 +91,27 @@ Source: complete DSI - Interface Content.pdf,7pages; delta IU-001–042. These c
 - D-054: Preserve the original Available opportunities metric separately from the updated Active-state metric. Use the shared derived Filled state in reports/filtering/CSV, expose both approval stages/Deactivated, preserve grouped Pending Approval and legacy Closed aliases. FR-03/06 demonstrate why state and eligibility cannot be conflated. Explicit activation enforces the already documented MOA rule (FR-04); natural expiry does not delete or silently rewrite historical postings.
 - D-055: Restore original rendered-hours directory display/sorting alongside approved hours; My Interns uses placement year rather than registration cohort. FR-02/05 are demonstrated with ordinary UI operations, not data-storage edits. No change to official approved-hour completion policy.
 - D-056: Final review is authorized and supersedes earlier postponement, but this root session retains implementation history and authored the repairs. Record original3698d8d, first repair54e9a11 and final application/test candidate59a5a5f separately from the documentation commit. Functional handover verdict must be bounded; personnel/fresh-context independence and exact backend compatibility cannot be claimed.
+
+## 2026-12-13 Supabase identity check
+
+The local /auth-check verifies a Supabase token and resolves users.auth_user_id server-side. Faculty reads returned 42501 with the publishable client. Only the verified caller's role is returned. Map faculty through faculties.is_coordinator, company to Company Supervisor and supervisor to Intern Supervisor. The check signs out immediately and grants no portal session.
+
+## 2026-12-13 Validation planning
+
+Defer additional hosted data loading until the final mock testing phase. Review field definitions before migrations. See the [validation plan](VALIDATION_PLAN.md).
+
+## 2026-12-13 Backend field validation
+
+Owner confirmed unified login and same-company Company Supervisor application decisions. Faculty Adviser completion follows the updated frontend. Asia/Manila is the proposed calendar boundary. See [Supabase mapping](SUPABASE_MAPPING.md).
+
+## 2026-12-13 Shared authentication and coordinator preview
+
+Keep the demo default. NEXT_PUBLIC_DATA_MODE=supabase-auth selects the isolated unified login and limited role preview. Use per-tab SDK storage for this prototype. No hosted data loading. See the [role checklist](ROLE_INTEGRATION.md).
+
+## 2026-12-13 Shared dashboard integration
+
+Preserve coordinator navigation and reuse the existing requirement inputs. Unconnected destinations show explicit availability messages. Do not fabricate totals or load demonstration data.
+
+## 2026-12-13 Student activation
+
+The student activation form uses a per-student temporary default password and optional first and last name corrections. Preserve the full student identifier as text.

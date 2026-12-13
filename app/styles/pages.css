@@ -1114,7 +1114,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
-.login-page .prototype-box > h2 {
+.login-page .prototype-box > h1 {
   margin-top: 0;
 }
 .login-page .prototype-box > p {

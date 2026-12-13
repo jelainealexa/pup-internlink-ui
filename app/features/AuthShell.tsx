@@ -42,7 +42,7 @@ export function AuthShell({
 
       <div className="login-access">
         <section className="prototype-box" aria-label={title}>
-          <h2>{title}</h2>
+          <h1>{title}</h1>
           {children}
         </section>
         {below}

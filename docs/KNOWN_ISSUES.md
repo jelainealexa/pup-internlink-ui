@@ -40,3 +40,31 @@ Final tested candidate 59a5a5f on frontend/interface-update. All 6 new medium fi
 Use only synthetic data on localhost/HTTPS. API mode fails explicitly, with no fallback. Current source has no known unresolved reproduced mandatory front-end defect after repairs; final full regression49/49 and build passed. This statement does not assert defect absence or independent certification.
 
 Final review clarifies Active state versus available eligibility, restored rendered/approved sorts, current placement-year My Interns filtering, admin credential revocation and derived report status/CSV. Backend exact compatibility and institutional provisioning approval remain external; these are not hidden front-end implementation blockers. The final review was completed, superseding earlier postponement, with the independence limitation above.
+
+## 2026-12-13 Supabase identity check
+
+Portal session and domain integration remain pending. Student and company staff detail rows were outside the identity check. Student numbers such as 2023-01957-MN-0 require 15 characters. The unapplied supabase/drafts/student-number.sql needs dependency and constraint review in staging. Existing access tokens can remain valid until expiry. RLS and table permissions have not been fully audited.
+
+## 2026-12-13 Validation planning
+
+Student number length, allocation semantics, phase gates and policy coverage need reconciliation before schema changes. See the [validation plan](VALIDATION_PLAN.md).
+
+## 2026-12-13 Backend field validation
+
+Student identifiers, PUP marks, attendance, separate remarks, approval history and academic years need storage review. Assignment and transaction checks remain pending. Company joins have offline tests only. See [Supabase mapping](SUPABASE_MAPPING.md).
+
+## 2026-12-13 Shared authentication and coordinator preview
+
+Recovery and invitation templates, successful delivery, forced password changes, activation and administrative revocation require further work. Database permissions and authenticated reads remain unverified on hosted data for this change. See the [role checklist](ROLE_INTEGRATION.md).
+
+## 2026-12-13 Shared dashboard integration
+
+The Supabase overview shows only requirement totals. No hosted data regression was performed. Writes, submissions and dashboards for other roles remain pending.
+
+## 2026-12-13 Student activation
+
+Hosted account.activate returns 503 until atomic password and profile changes, temporary credential expiry, revocation, and idempotency are available. Pending profile verification has not been exercised on hosted accounts.
+
+## Live authentication follow-up
+
+Intermittent network failures required retries. The latest login reference specifies a reset link. Hosted recovery still uses email codes. A positive student activation test requires a pre-registered pending student, temporary credential expiry and the pending activation transaction.

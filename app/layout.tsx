@@ -6,12 +6,12 @@ import "./styles/components.css";
 import "./styles/pages.css";
 import "./styles/intrack-phase1.css";
 import { Suspense } from "react";
+import { SupabasePortal } from "./features/SupabasePortal";
 import { AppProvider } from "./components/AppProvider";
 
 export const metadata = {
   title: "INtrack",
-  description:
-    "Academic internship management",
+  description: "Academic internship management",
 };
 
 export default function RootLayout({
@@ -29,7 +29,11 @@ export default function RootLayout({
             </main>
           }
         >
-          <AppProvider>{children}</AppProvider>
+          {process.env.NEXT_PUBLIC_DATA_MODE === "supabase-auth" ? (
+            <SupabasePortal>{children}</SupabasePortal>
+          ) : (
+            <AppProvider>{children}</AppProvider>
+          )}
         </Suspense>
       </body>
     </html>

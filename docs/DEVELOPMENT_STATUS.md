@@ -29,3 +29,27 @@ Both specifications fully reconciled; 131 IDs (126 scoped PASS, 1 external insti
 The final review instruction supersedes postponement, but this same root session retains implementation history and authored repairs; fresh-context/personnel independence remains UNVERIFIED. Exact approved ERD/API compatibility is UNVERIFIED. Production backend/database/security certification NOT APPLICABLE. Institutional policy assumptions remain explicit. No further feasible required implementation is pending in the verified operating scope; no claim of exhaustive defect absence.
 
 Main unchanged at2d846774c6dfbc61d675331145bd7b82b301e5a4; both owner PDFs unchanged/untracked; no push/merge/force-push. README/HANDOVER contain launch/accounts/activation/upgrade/reset/backend replacement. FINAL_RELEASE_REVIEW contains the bounded verdict. Publish only when separately authorized using the prepared command.
+
+## 2026-12-13 Supabase identity check
+
+Linked 13 synthetic Auth UUIDs to public.users, including three faculty mappings under synthetic college and department SYN. Rotated passwords, signed out globally and banned the inactive student. Local credentials in ignored .env.supabase-test.json must stay private. Run node --env-file=.env.local scripts/supabase-identities.mjs for a read-only comparison.
+
+## 2026-12-13 Validation planning
+
+Validation design precedes further data work. Existing synthetic links remain unchanged. See the [validation plan](VALIDATION_PLAN.md).
+
+## 2026-12-13 Backend field validation
+
+The read-only validation endpoint supports 16 command forms. The portal still runs the demo service. See [Supabase mapping](SUPABASE_MAPPING.md).
+
+## 2026-12-13 Shared authentication and coordinator preview
+
+Shared Auth and Coordinator are partially implemented. The opt-in portal supports role verification and coordinator requirement review. All five roles have checklists. See the [role checklist](ROLE_INTEGRATION.md).
+
+## 2026-12-13 Shared dashboard integration
+
+Integrated the coordinator requirements catalog and validation with the existing dashboard routes in supabase-auth mode. Demo remains the default.
+
+## 2026-12-13 Student activation
+
+The student activation wizard at /activate is shared between the demonstration and Supabase modes. Hosted activation remains validation only.

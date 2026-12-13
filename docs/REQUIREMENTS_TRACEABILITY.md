@@ -155,3 +155,23 @@ Description, acceptance criteria, dependencies and historical baseline: [REQUIRE
 | IU-039 | DSI - Interface Content.pdf physical page(s) 7 | Progress; Attendance; app/lib/domain.ts,commands.ts,updates.ts,rules.ts | PASS | tests/integration/interface-update.test.ts; tests/integration/interface-permissions.test.ts; tests/e2e/interface-update.spec.ts |
 | IU-040 | DSI - Interface Content.pdf physical page(s) 7 | Evaluations; app/lib/domain.ts,commands.ts,updates.ts,rules.ts | PASS | tests/integration/interface-update.test.ts; tests/integration/interface-permissions.test.ts; tests/e2e/interface-update.spec.ts |
 | IU-041 | DSI - Interface Content.pdf physical page(s) 1–7 | upgrade.ts; storage.ts; integrity.ts; app/lib/domain.ts,commands.ts,updates.ts,rules.ts | PASS | tests/integration/interface-upgrade.test.ts; tests/e2e/interface-update.spec.ts |
+
+## 2026-12-13 Validation planning
+
+FND-009, AUTH-001 through AUTH-004 and STU-005 have proposed checks and boundary cases. Historical verdicts remain unchanged. See the [validation plan](VALIDATION_PLAN.md).
+
+## 2026-12-13 Backend field validation
+
+FND-009 and AUTH-002 have partial coverage in app/server, app/api/validate and tests/unit/preflight.test.ts. No write or hosted authorization certification. See [Supabase mapping](SUPABASE_MAPPING.md).
+
+## 2026-12-13 Shared authentication and coordinator preview
+
+AUTH-001 through AUTH-004 and FND-009 are partial. See app/features/SupabasePortal.tsx, app/api/coordinator/requirements, tests/unit/coordinator.test.ts and tests/e2e/portal.spec.ts. See the [role checklist](ROLE_INTEGRATION.md).
+
+## 2026-12-13 Shared dashboard integration
+
+FND-009 and NAV-001 partial integration now includes the shared WorkspaceFrame, ConnectedWorkspace and CoordinatorReview. See tests/e2e/portal.spec.ts.
+
+## 2026-12-13 Student activation
+
+AUTH-004 partial. StudentActivation in AccountAccess, HostedActivation, api/student-activation and studentActivation.test cover three stages and a closed hosted write path.

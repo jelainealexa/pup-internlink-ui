@@ -266,3 +266,33 @@ Non-failing warnings: clean installation reports ESLint9 deprecation; browser su
 ## Evidence inventory
 
 Current raw outputs/machine results: [development/](evidence/development/) (`vitest.json`, `e2e-results.json`, build/lint/typecheck/Vitest/E2E logs, clean-install outputs/results, source inventory and self-review). Desktop/mobile screenshots are retained there. Historical Phase0 outputs remain at `docs/evidence/` and `initial-clone/`; they describe the original prototype and must not be confused with current results. Final documentation/requirement validation is recorded in development/self-review.json.
+
+## 2026-12-13 Supabase identity check
+
+Self-verification on integration/supabase. Typecheck, lint, 134 Vitest tests, production build and 8 Playwright checks passed (auth-check, auth-live and smoke). RUN_AUTH_CHECK=1 enables the local live check with ignored test credentials and local environment loaded. Verified 12 active role results, one banned login and missing-token rejection. Browser checks covered the form and demo smoke flows. Live logins used the SDK and HTTP endpoint. No deployment or independent certification.
+
+## 2026-12-13 Validation planning
+
+Documentation and catalog audit draft only. SQL and application suites were not executed for this planning update. See the [validation plan](VALIDATION_PLAN.md).
+
+## 2026-12-13 Backend field validation
+
+Self-verification on the integration branch. Typecheck passed. Lint had two existing image warnings and zero errors. All 157 Vitest checks, production build and seven Playwright auth-check and smoke checks passed. Anonymous POST returned 401. Hosted data tests were disabled. See [Supabase mapping](SUPABASE_MAPPING.md).
+
+## 2026-12-13 Shared authentication and coordinator preview
+
+Self-verification passed typecheck, 160 Vitest checks and both production builds. Lint reported two existing image warnings. Seven demo Playwright checks passed before the final opt-in callback cleanup. Three mocked portal checks passed after cleanup. No live mail, password changes, hosted data tests or SQL execution. See the [role checklist](ROLE_INTEGRATION.md).
+
+## 2026-12-13 Shared dashboard integration
+
+Self-verification of dashboard integration. Typecheck and both builds passed. Lint had two image warnings. 160 Vitest checks and seven demo browser tests passed before an unused navigation variable was removed. Three mocked portal checks passed on the integrated build. No live credentials or data were used in browser tests.
+
+## 2026-12-13 Student activation
+
+Self-verification. 167 offline tests passed before the inline feedback adjustment. Typecheck and both builds passed. After fixing feedback overlap and scoping an alert assertion, the demo A-B activation regression and four mocked portal checks passed. No live account activation tested.
+
+## Live Supabase checks on the integration branch
+
+Local self-verification against the existing synthetic project. The rebuilt app passed 174 Vitest checks, typecheck, production build and four mocked portal browser tests. Lint reported two image warnings. The live SDK and local role endpoint verified 12 active identities and one banned login on retry. A live browser check verified password visibility, coordinator sign-in, eight catalog rows, validation without saving and logout. Student catalog access and activation of an already-active student returned 403. Transport failures occurred during testing. Service failures now return 503 separately from credential failures at the role endpoint.
+
+No student records or pending synthetic students existed. Successful hosted activation remains blocked. No password reset email was sent. The current recovery flow uses a code, while the latest owner reference requests a reset link. No business records or credentials were changed.

@@ -602,35 +602,7 @@ export function Requirements({ id, action }: FeatureProps) {
             router.push("/dashboard/requirements");
           }}
         >
-          <div className="form-grid requirement-form-fields">
-            <Field
-              label="Internship phase"
-              name="phase"
-              value={definition?.phase ?? "Before Internship"}
-              options={options([
-                "Before Internship",
-                "During Internship",
-                "After Internship",
-              ])}
-            />
-            <Field
-              label="Requirement name"
-              name="name"
-              value={definition?.name}
-            />
-            <Field
-              label="Classification"
-              name="classification"
-              value={definition?.classification ?? "Mandatory"}
-              options={options(["Mandatory", "Optional"])}
-            />
-            <Field
-              label="Description"
-              name="description"
-              type="textarea"
-              value={definition?.description}
-            />
-          </div>
+          <RequirementFields definition={definition} />
         </SaveForm>
       </>
     );
@@ -872,5 +844,39 @@ export function Requirements({ id, action }: FeatureProps) {
         </>
       )}
     </>
+  );
+}
+
+export function RequirementFields({
+  definition,
+}: {
+  definition?: import("../lib/domain").Requirement;
+}) {
+  return (
+    <div className="form-grid requirement-form-fields">
+      <Field
+        label="Internship phase"
+        name="phase"
+        value={definition?.phase ?? "Before Internship"}
+        options={options([
+          "Before Internship",
+          "During Internship",
+          "After Internship",
+        ])}
+      />
+      <Field label="Requirement name" name="name" value={definition?.name} />
+      <Field
+        label="Classification"
+        name="classification"
+        value={definition?.classification ?? "Mandatory"}
+        options={options(["Mandatory", "Optional"])}
+      />
+      <Field
+        label="Description"
+        name="description"
+        type="textarea"
+        value={definition?.description}
+      />
+    </div>
   );
 }

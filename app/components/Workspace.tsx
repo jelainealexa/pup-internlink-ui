@@ -87,46 +87,12 @@ export function Workspace({ children }: { children: ReactNode }) {
     router = useRouter(),
     query = useSearchParams();
 
-  const [open, setOpen] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
-  );
-
-  const [logoutError, setLogoutError] = useState("");
-  const navigationToggle = useRef<HTMLButtonElement>(null);
-
   useEffect(() => {
     if (!loading && !error && !account)
       router.replace(
         `/?next=${encodeURIComponent(pathname + (query.size ? `?${query}` : ""))}`,
       );
   }, [loading, error, account, pathname, router, query]);
-
-  // On small screens the navigation is a drawer: close it after navigating
-  // and when Escape is pressed.
-  const [lastPath, setLastPath] = useState(pathname);
-
-  if (lastPath !== pathname) {
-    setLastPath(pathname);
-    if (typeof window !== "undefined" && !window.matchMedia(DESKTOP).matches)
-      setOpen(false);
-  }
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (
-        !event.defaultPrevented &&
-        open &&
-        event.key === "Escape" &&
-        !window.matchMedia(DESKTOP).matches
-      ) {
-        setOpen(false);
-        navigationToggle.current?.focus();
-      }
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
 
   if (loading)
     return (
@@ -171,6 +137,72 @@ export function Workspace({ children }: { children: ReactNode }) {
   const prefs = preferencesOf(db, account.id);
   const studentId = db.students.find((s) => s.accountId === account.id)?.id;
   const profile = db.supervisors.find((s) => s.accountId === account.id);
+
+  return (
+    <WorkspaceFrame
+      account={account}
+      studentId={studentId}
+      profile={profile}
+      academicYear={prefs.academicYear}
+      logout={logout}
+      notice={<SavedNotice />}
+    >
+      {children}
+    </WorkspaceFrame>
+  );
+}
+export function WorkspaceFrame({
+  account,
+  studentId,
+  profile,
+  academicYear,
+  logout,
+  notice,
+  children,
+}: {
+  account: Pick<import("../lib/domain").Account, "name" | "role">;
+  studentId?: string;
+  profile?: import("../lib/domain").Supervisor;
+  academicYear?: string;
+  logout: () => Promise<void>;
+  notice?: ReactNode;
+  children: ReactNode;
+}) {
+  const pathname = usePathname(),
+    router = useRouter();
+  const [open, setOpen] = useState(() =>
+    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
+  );
+
+  const [logoutError, setLogoutError] = useState("");
+  const navigationToggle = useRef<HTMLButtonElement>(null);
+
+  // On small screens the navigation is a drawer: close it after navigating
+  // and when Escape is pressed.
+  const [lastPath, setLastPath] = useState(pathname);
+
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    if (typeof window !== "undefined" && !window.matchMedia(DESKTOP).matches)
+      setOpen(false);
+  }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        !event.defaultPrevented &&
+        open &&
+        event.key === "Escape" &&
+        !window.matchMedia(DESKTOP).matches
+      ) {
+        setOpen(false);
+        navigationToggle.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   const entries: string[][] =
     account.role === "Coordinator"
@@ -387,7 +419,8 @@ export function Workspace({ children }: { children: ReactNode }) {
             <div className="session-text">
               <strong>{account.name}</strong>
               <span>
-                {roleLabel(account.role)} · {prefs.academicYear}
+                {roleLabel(account.role)}
+                {academicYear && " \u00b7 " + academicYear}
               </span>
             </div>
             <button
@@ -417,7 +450,7 @@ export function Workspace({ children }: { children: ReactNode }) {
               {logoutError}
             </p>
           )}
-          <SavedNotice />
+          {notice}
           <ModuleLabelContext.Provider value={moduleLabel}>
             {children}
           </ModuleLabelContext.Provider>

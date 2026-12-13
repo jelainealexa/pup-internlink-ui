@@ -1581,3 +1581,7 @@ Classifications: Implemented and verified / Implemented but unverified / Partial
 - Required tests: native migration regression
 - Executed mapping: tests/integration/interface-upgrade.test.ts; tests/e2e/interface-update.spec.ts
 - Dependencies: All operations are browser-local demonstrations. Server permissions/constraints/tokens/email/files and approved policy mapping remain receiving-team responsibilities.; demonstration policies D-043–052.
+
+## 2026-12-13 Supabase identity check
+
+FND-009 partially implemented. See app/auth-check, app/api/auth-check, scripts/supabase-identities.mjs and tests/e2e/auth-live.spec.ts. The normal portal remains a demonstration.
