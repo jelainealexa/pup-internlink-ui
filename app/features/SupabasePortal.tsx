@@ -43,8 +43,7 @@ function connect(persist: boolean) {
   });
 }
 
-type Screen =
-  "Sign in" | "Forgot password" | "Reset password" | "Accept invitation";
+type Screen = "Sign in" | "Forgot password" | "Reset password";
 export function SupabasePortal({ children }: { children: ReactNode }) {
   const router = useRouter(),
     pathname = usePathname();
@@ -221,7 +220,7 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
       const result = await temporary.verifyOtp({
         email,
         token: value("code").trim(),
-        type: screen === "Reset password" ? "recovery" : "invite",
+        type: "recovery",
       });
       if (result.error || !result.data.session) {
         setNotice("The code is invalid or expired.");
@@ -261,7 +260,7 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
       <p role="status">Opening workspace...</p>
     );
   if (pathname === "/activate") return <HostedActivation />;
-  const code = screen === "Reset password" || screen === "Accept invitation";
+  const code = screen === "Reset password";
   return (
     <AuthShell title={screen} logoSrc="/brand/signup-logo.png" animateLogo>
       {notice && (
@@ -326,13 +325,6 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
               First time here?{" "}
               <Link href="/activate">Activate your account</Link>
             </p>
-            <button
-              disabled={busy}
-              type="button"
-              onClick={() => change("Accept invitation")}
-            >
-              Accept invitation
-            </button>
           </>
         ) : (
           <button

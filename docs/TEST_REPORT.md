@@ -296,3 +296,7 @@ Self-verification. 167 offline tests passed before the inline feedback adjustmen
 Local self-verification against the existing synthetic project. The rebuilt app passed 174 Vitest checks, typecheck, production build and four mocked portal browser tests. Lint reported two image warnings. The live SDK and local role endpoint verified 12 active identities and one banned login on retry. A live browser check verified password visibility, coordinator sign-in, eight catalog rows, validation without saving and logout. Student catalog access and activation of an already-active student returned 403. Transport failures occurred during testing. Service failures now return 503 separately from credential failures at the role endpoint.
 
 No student records or pending synthetic students existed. Successful hosted activation remains blocked. No password reset email was sent. The current recovery flow uses a code, while the latest owner reference requests a reset link. No business records or credentials were changed.
+
+## Login option removal
+
+Typecheck, production build, 174 offline tests and four mocked portal tests passed. Lint reported the two existing image warnings. The login regression checks that Accept invitation is absent and activation and password recovery remain available.

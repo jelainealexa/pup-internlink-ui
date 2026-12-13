@@ -92,19 +92,26 @@ test("unified sign-in, session restore, requirement check and sign-out", async (
     page.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeEnabled();
 });
-test("recovery and invitation forms use isolated codes", async ({ page }) => {
+test("login omits invitation and preserves recovery and student activation", async ({
+  page,
+}) => {
   await page.route("https://*.supabase.co/**", (route) =>
     route.request().url().includes("/recover")
       ? route.fulfill({ json: {} })
       : route.fulfill({ status: 400, json: { msg: "expired" } }),
   );
   await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Accept invitation" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Activate your account" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await page.getByLabel("Email address").fill("test@example.test");
   await page.getByRole("button", { name: "Send recovery code" }).click();
   await expect(page.getByLabel("Email code")).toBeVisible();
-  await page.getByRole("button", { name: "Back to sign in" }).click();
-  await page.getByRole("button", { name: "Accept invitation" }).click();
+
   await page.getByLabel("Email address").fill("test@example.test");
   await page.getByLabel("Email code").fill("123456");
   await page.locator("input[name=password]").fill("Fictional1!");

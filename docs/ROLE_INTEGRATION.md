@@ -48,3 +48,7 @@ Only the requirements preview is connected to the portal UI. The remaining comma
 ## 2026-12-13 Shared dashboard integration
 
 Supabase mode now opens the existing dashboard layout. Coordinator Overview, Requirements, create and edit share WorkspaceFrame, PageHeader, Table and RequirementFields with existing screens. Submissions and other modules remain pending. Field validation never saves a record.
+
+## Unified login update
+
+The separate invitation code option has been removed. Students use Activate your account. Forgot password remains available.
