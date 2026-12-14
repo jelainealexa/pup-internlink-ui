@@ -19,6 +19,8 @@ export function ConnectedStudents({
   const [rows, setRows] = useState<z.infer<typeof studentRows> | null>(null);
   const [options, setOptions] = useState<z.infer<typeof catalog> | null>(null);
   const [failed, setFailed] = useState(false);
+  const [stage, setStage] = useState(""),
+    [company, setCompany] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,12 +30,15 @@ export function ConnectedStudents({
   useEffect(() => {
     if (create && !adviser) return;
     const ctrl = new AbortController();
-    fetch("/api/students" + (create ? "?view=programs" : ""), {
-      headers: { Authorization: "Bearer " + token },
-      cache: "no-store",
-      redirect: "error",
-      signal: ctrl.signal,
-    })
+    const read = () =>
+      fetch("/api/students" + (create ? "?view=programs" : ""), {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store",
+        redirect: "error",
+        signal: ctrl.signal,
+      });
+    read()
+      .then((r) => (r.status === 503 && !ctrl.signal.aborted ? read() : r))
       .then(async (r) => {
         if (!r.ok) throw Error();
         const data = await r.json();
@@ -97,6 +102,35 @@ export function ConnectedStudents({
                   ))}
                 </dl>
               </section>
+              <section className="panel">
+                <h2>Application history</h2>
+                <Table
+                  headers={[
+                    "Applied",
+                    "Company",
+                    "Opportunity",
+                    "Decision",
+                    "Placement",
+                  ]}
+                  rows={(student.history ?? []).map((a) => [
+                    a.date,
+                    a.company,
+                    a.title,
+                    <Status key="decision">{a.status}</Status>,
+                    a.placement ? (
+                      <Link
+                        key={a.placement}
+                        href={"/dashboard/placements/" + a.placement}
+                      >
+                        {a.stage} #{a.placement}
+                      </Link>
+                    ) : (
+                      "Unplaced"
+                    ),
+                  ])}
+                  empty="No applications yet."
+                />
+              </section>
             </>
           ) : (
             <PageHeader title="Student record unavailable" />
@@ -104,9 +138,26 @@ export function ConnectedStudents({
         </>
       );
     }
+    const companies = [
+      ...new Set(
+        rows.flatMap(
+          (s) =>
+            s.history?.flatMap((a) => (a.placement ? [a.company] : [])) ?? [],
+        ),
+      ),
+    ].sort();
     const filtered = rows.filter(
       (s) =>
         (!status || status === s.account_status) &&
+        (stage === "unplaced"
+          ? !company && !s.history?.some((a) => a.placement)
+          : (!stage && !company) ||
+            s.history?.some(
+              (a) =>
+                a.placement &&
+                (!stage || a.stage === stage) &&
+                (!company || a.company === company),
+            )) &&
         [
           s.student_no,
           s.first_name + " " + s.last_name,
@@ -142,6 +193,35 @@ export function ConnectedStudents({
             />
           </label>
           <label className="field">
+            Placement status
+            <select
+              value={stage}
+              onChange={(e) => {
+                setStage(e.target.value);
+                if (e.target.value === "unplaced") setCompany("");
+              }}
+            >
+              <option value="">All placements</option>
+              <option value="unplaced">Unplaced</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+              <option value="terminated">Terminated</option>
+            </select>
+          </label>
+          <label className="field">
+            Company
+            <select
+              value={company}
+              disabled={stage === "unplaced"}
+              onChange={(e) => setCompany(e.target.value)}
+            >
+              <option value="">All companies</option>
+              {companies.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
             Account status
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All statuses</option>
@@ -161,6 +241,7 @@ export function ConnectedStudents({
             "Year / section",
             "Faculty number",
             "Account status",
+            "Placement",
           ]}
           rows={filtered.map((s) => [
             <Link
@@ -174,6 +255,10 @@ export function ConnectedStudents({
             s.year_level + " / " + s.section,
             s.adviser_id ?? "Unassigned",
             <Status key="status">{s.account_status}</Status>,
+            s.history
+              ?.filter((a) => a.placement)
+              .map((a) => a.company + " (" + a.stage + ")")
+              .join(", ") || "Unplaced",
           ])}
           empty="No matching students."
         />
@@ -257,8 +342,8 @@ export function ConnectedStudents({
         title="Student Pre-Registration"
         description={
           options.registration
-            ? "Use an @example.test address for this synthetic account."
-            : "Check student details against Supabase. Registration is disabled."
+            ? "Enter the student's academic details and an @example.test address."
+            : "Registration is unavailable. You can still review student details."
         }
       />
       {temporary ? (

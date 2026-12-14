@@ -423,7 +423,7 @@ export function ConnectedAccount({ mode }: { mode: Mode }) {
         <h2>Change email</h2>
         <p>
           Submitting signs you out. You may need to confirm both email
-          addresses. Demo addresses ending in @example.test cannot receive
+          addresses. Addresses ending in @example.test cannot receive
           confirmation emails.
         </p>
         <fieldset className="form-grid" disabled={busy || error}>

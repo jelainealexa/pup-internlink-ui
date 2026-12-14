@@ -35,6 +35,47 @@ export async function GET(request: Request) {
       );
     const result = dashboard.safeParse(data);
     if (!result.success) return unavailable();
+    const params = new URL(request.url).searchParams;
+    if (params.has("document")) {
+      const id = params.get("document");
+      if (params.size !== 1 || !id || !/^[1-9]\d{0,9}$/.test(id))
+        return fail(422, "Choose a submitted document.");
+      const item = result.data.requirements.find((r) => r.id === Number(id));
+      if (!item?.status) return fail(404, "Submission unavailable.");
+      const file = await actor.admin
+        .from("student_submissions")
+        .select("file_path")
+        .eq("student_no", result.data.profile.number)
+        .eq("requirement_id", item.id)
+        .maybeSingle();
+      if (file.error) return unavailable();
+      const key = file.data?.file_path;
+      if (
+        typeof key !== "string" ||
+        !key.startsWith("students/" + actor.userId + "/" + item.id + "/") ||
+        !/^students\/\d+\/\d+\/[0-9a-f-]{36}-[a-f0-9]{64}\.(txt|pdf|jpg|png)$/.test(
+          key,
+        )
+      )
+        return fail(404, "Submission unavailable.");
+      const download = await actor.admin.storage
+        .from("requirements")
+        .download(key);
+      if (download.error || !download.data) return unavailable();
+      return new Response(download.data, {
+        headers: {
+          ...headers,
+          "Content-Type": "application/octet-stream",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Disposition":
+            'attachment; filename="requirement-' +
+            item.id +
+            "." +
+            key.split(".").pop() +
+            '"',
+        },
+      });
+    }
     return Response.json(result.data, { headers });
   } catch {
     return unavailable();

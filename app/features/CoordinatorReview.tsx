@@ -140,7 +140,7 @@ export function CoordinatorReview({ token }: { token: string }) {
         <Back href={base}>Master requirements</Back>
         <PageHeader
           title={create ? "Add requirement" : "Edit requirement"}
-          description="Validate the proposed changes. Saving is disabled during database mapping."
+          description="Check the proposed changes. This catalog is currently read-only."
         />
         <form
           className="panel"
@@ -176,11 +176,14 @@ export function CoordinatorReview({ token }: { token: string }) {
   if (path === "/dashboard")
     return (
       <>
-        <PageHeader title="Overview" description="OJT Coordinator" />
+        <PageHeader
+          title="Requirements overview"
+          description="Document checklist"
+        />
         <section className="panel">
           <h2>Requirements</h2>
           <p>
-            {list.length} definitions &middot;{" "}
+            {list.length} requirements &middot;{" "}
             {list.filter((r) => r.requiredToApply).length} required to apply
           </p>
           <Link href={base} className="primary-action">
@@ -193,7 +196,7 @@ export function CoordinatorReview({ token }: { token: string }) {
     <>
       <PageHeader
         title="Requirements"
-        description="Master requirements from Supabase"
+        description="Manage the documents students submit at each internship stage."
       >
         <Link href={base + "/create"} className="primary-action">
           + Add Requirement

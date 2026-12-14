@@ -16,7 +16,7 @@ export const identityFetch: typeof fetch = async (input, init) => {
       !(
         (method === "GET" && path === "/auth/v1/user") ||
         (method === "POST" &&
-          path === "/rest/v1/rpc/il_session_profile" &&
+          path === "/rest/v1/rpc/il_session_identity" &&
           typeof init?.body === "string")
       )
     )
@@ -68,7 +68,7 @@ export async function resolveRole(request: Request) {
     )
       return deny(401);
     const profile = await admin
-      .rpc("il_session_profile", {
+      .rpc("il_session_identity", {
         subject_id: data.user.id,
         session_id: sessionId,
       })
@@ -77,11 +77,12 @@ export async function resolveRole(request: Request) {
     const row = profile.data as {
       user_id: number;
       must_change_password: boolean;
+      display_name?: string;
     } | null;
     if (!row || row.must_change_password !== false) return deny(403);
     const role = mappedRole(row);
     return role && Number.isSafeInteger(row.user_id)
-      ? { role, admin, userId: row.user_id }
+      ? { role, admin, userId: row.user_id, displayName: row.display_name }
       : deny(403);
   } catch {
     return deny(503);

@@ -5,6 +5,7 @@ import "./styles/shell.css";
 import "./styles/components.css";
 import "./styles/pages.css";
 import "./styles/intrack-phase1.css";
+import "./styles/connected-dashboard.css";
 import { Suspense } from "react";
 import { SupabasePortal } from "./features/SupabasePortal";
 import { AppProvider } from "./components/AppProvider";

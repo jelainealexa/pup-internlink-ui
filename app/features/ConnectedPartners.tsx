@@ -355,8 +355,8 @@ export function ConnectedPartners({
   const match = (s: string) =>
     s.toLowerCase().includes(filter.trim().toLowerCase());
   const mode = d.writes
-    ? "Synthetic registration only."
-    : "Validation only. Hosted writes are disabled.";
+    ? "Use an @example.test address for new registrations."
+    : "Read-only access. You can check entries without saving.";
   if (school && directory) {
     const rows = d.companies.filter((x) =>
       match(x.company_name + " " + x.contact_email),
@@ -408,7 +408,7 @@ export function ConnectedPartners({
       <>
         <PageHeader
           title="Internship Postings"
-          description="View industry partners."
+          description="Review postings, deadlines and available slots."
         >
           <Link className="secondary-action" href={base}>
             View partners

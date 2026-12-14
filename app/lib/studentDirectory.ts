@@ -1,6 +1,19 @@
 import { z } from "zod";
 export const studentRows = z.array(
   z.object({
+    history: z
+      .array(
+        z.object({
+          id: z.int().positive(),
+          title: z.string(),
+          company: z.string(),
+          status: z.enum(["pending", "accepted", "rejected", "withdrawn"]),
+          date: z.string(),
+          placement: z.int().positive().nullable(),
+          stage: z.enum(["active", "completed", "terminated"]).nullable(),
+        }),
+      )
+      .optional(),
     student_no: z.string().min(1),
     first_name: z.string(),
     last_name: z.string(),

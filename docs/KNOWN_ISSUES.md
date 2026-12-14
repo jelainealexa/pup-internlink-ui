@@ -148,3 +148,11 @@ Vercel production metadata did not list INTERNLINK_STUDENT_MODE, INTERNLINK_PART
 ## Supabase release candidate on 14 December 2026
 
 The four previously missing Vercel production variables are configured for synthetic use. Email delivery and confirmation links still need a controlled mailbox before real use. The example.test accounts cannot receive mail. A repeat connection failure can still prevent verification. The release remains for synthetic records only.
+
+## Shared mock seed on 14 December 2026
+
+The shared seed replaces the earlier empty-workflow baseline. Earlier rollback scripts that assume no assignments or placements need an isolated original baseline. Seed credentials for pending students expire after 24 hours. The open shift belongs to student2. The existing application decisions are historical.
+
+## Revised dashboard content on 14 December 2026
+
+Intermittent Auth timeouts and temporary 503 responses occurred during browser verification. Successful retries covered each role. Realistic fictional labels coexist with reserved login addresses and historical test documents. See DASHBOARD_CONTENT_REVIEW.md for remaining PDF differences.

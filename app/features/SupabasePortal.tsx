@@ -38,6 +38,7 @@ type DisplaySettings = ReturnType<typeof displaySettings>;
 export const PortalSession = createContext<{
   token: string;
   name: string;
+  displayName?: string;
   role: Role;
   display: DisplaySettings;
   saveDisplay: (value: DisplaySettings) => Promise<void>;
@@ -78,6 +79,7 @@ function PortalLogin({ children }: { children: ReactNode }) {
   const [verified, setVerified] = useState<{
     role: Role;
     name: string;
+    displayName?: string;
     token: string;
     display: DisplaySettings;
   } | null>(null);
@@ -133,7 +135,7 @@ function PortalLogin({ children }: { children: ReactNode }) {
         return;
       }
       if (!res.ok) throw Error();
-      const { role } = await res.json();
+      const { role, displayName } = await res.json();
       if (typeof role !== "string" || !Object.hasOwn(roleMap, role))
         throw Error();
       if (current === generation.current) {
@@ -141,6 +143,8 @@ function PortalLogin({ children }: { children: ReactNode }) {
           role: role as Role,
           token,
           name: data.session.user.email ?? role,
+          displayName:
+            typeof displayName === "string" ? displayName : undefined,
           display: displaySettings(
             data.session.user.user_metadata?.intrack_preferences,
           ),
@@ -171,7 +175,9 @@ function PortalLogin({ children }: { children: ReactNode }) {
       } catch {
         if (active) {
           setBusy(false);
-          setNotice("Supabase configuration or browser storage unavailable.");
+          setNotice(
+            "Sign-in unavailable. Check that browser storage is enabled and try again.",
+          );
         }
       }
     };

@@ -90,7 +90,27 @@ it("binds dashboard scope to the session and disables caching", async () => {
   const res = await get();
   expect(res.status).toBe(200);
   expect(res.headers.get("cache-control")).toContain("no-store");
-  expect(rpc).toHaveBeenCalledWith("il_metrics", { actor_id: 77 });
+  expect(rpc).toHaveBeenCalledWith("il_dashboard", { actor_id: 77 });
+});
+it("returns company figures and agreement dates from the dashboard query", async () => {
+  as("Company Supervisor");
+  const data = {
+    active: 2,
+    completed: 3,
+    received: 10,
+    accepted: 5,
+    rejected: 5,
+    slots: 22,
+    totalJobs: 9,
+    agreement: {
+      company: "Hiraya",
+      active: true,
+      end: "2027-12-14",
+      days: 365,
+    },
+  };
+  rpc.mockResolvedValueOnce({ data });
+  expect(await (await get()).json()).toEqual(data);
 });
 it("refuses malformed snapshots and mismatched report categories", async () => {
   as("Coordinator");

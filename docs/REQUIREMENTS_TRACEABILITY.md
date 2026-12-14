@@ -255,3 +255,11 @@ Account settings, in-app reminders, role-scoped assignments and server session v
 ## Supabase release candidate on 14 December 2026
 
 Connected account access and display settings map to ConnectedAccount, SupabasePortal and confirmed-email.sql. Coverage includes portal.spec.ts, identity.test.ts and confirmed-email-rollback.sql.
+
+## Shared mock seed on 14 December 2026
+
+The synthetic registration, private document review, application, placement, attendance, weekly report, evaluation and completion scenarios are mapped in SHARED_MOCK_DATA.md. Use supabase/review/seed-checks.sql for read-only checks.
+
+## Revised dashboard content on 14 December 2026
+
+DSI revised pages 1–8 are mapped by role in DASHBOARD_CONTENT_REVIEW.md. The dashboard query and directory use dashboard.sql, dashboard-directory.sql and session-identity.sql. Tests cover analytics, document ownership, identity checks and portal navigation.

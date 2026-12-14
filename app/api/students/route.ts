@@ -59,9 +59,9 @@ export async function GET(request: Request) {
       number = data.faculty_no;
     }
     let query = db
-      .from("v_students")
+      .from("il_student_directory")
       .select(
-        "student_no,first_name,last_name,email,program_code,year_level,section,adviser_id,account_status",
+        "student_no,first_name,last_name,email,program_code,year_level,section,adviser_id,account_status,history",
         { count: "exact" },
       );
     if (number) query = query.eq("adviser_id", number);

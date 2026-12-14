@@ -187,3 +187,7 @@ Connected Settings keeps the registered email and authorization role read-only. 
 ## Supabase release candidate on 14 December 2026
 
 Use Supabase user metadata only for display settings. Accept only the dashboard, placements and account settings as login destinations. Existing deep links take precedence. Reauthenticate before requesting email changes and sign out after success. The database follows the confirmed Auth email by immutable Auth ID. A transport failure can retry an identity read once. Writes are never retried by this helper.
+
+## Revised dashboard content on 14 December 2026
+
+Preserve existing identities and historical grades. Use fictional profile names and role-specific live data. The 30-day MOA window matches the existing reminder rule. The current student placement takes priority over the most recent historical one. The two evaluation obligations continue to govern completion.

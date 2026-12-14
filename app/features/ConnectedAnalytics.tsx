@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { MetricLink, PageHeader, Table } from "../components/ui";
+import Link from "next/link";
+import { PageHeader, Table } from "../components/ui";
 import {
   categories,
   dates,
@@ -58,34 +59,99 @@ export function DashboardMetrics({
       });
     return () => ctrl.abort();
   }, [token, reload]);
-  const school = role === "Coordinator";
-  const links: [keyof Metrics, string, string][] = [
+  const student = role === "Student",
+    school = role === "Coordinator",
+    company = role === "Company Supervisor";
+  const date = (iso: string) =>
+    new Date(iso + "T00:00:00Z").toLocaleDateString("en-PH", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  const p = metrics?.placement,
+    agreement = metrics?.agreement;
+  const percent = p
+    ? Math.min(100, Math.floor((100 * p.approved) / p.hours))
+    : 0;
+  type Tile = [keyof Metrics, string, string];
+  const jobs = "internships",
+    apps = school ? "reports?category=Applications" : "applications";
+  const groups: [string, Tile[]][] = [
     [
-      "students",
-      school ? "Registered students" : "Assigned students",
-      "students",
+      "Partnerships",
+      [
+        ["companies", "Active companies", "partners"],
+        ["expiring", "MOAs expiring in 30 days", "partners"],
+        ["supervisors", "Intern supervisors", "partners#supervisors"],
+      ],
     ],
-    ["active", "Active placements", "placements"],
-    ["completed", "Completed placements", "placements"],
-    ["rendered", "Rendered hours", "attendance"],
-    ["approved", "Approved hours", "attendance"],
-    ["remaining", "Remaining hours", "placements"],
-    ["pending", "Reports awaiting review", "progress?view=reports"],
-    ["evaluations", "Outstanding evaluations", "evaluations"],
-    ["documents", "Pending documents", "requirements?view=submissions"],
-    ["postings", "Active postings", "internships"],
-    ["available", "Available postings", "internships"],
     [
-      "applications",
-      "Pending applications",
-      school ? "reports?category=Applications" : "applications",
+      "Opportunities",
+      [
+        ["totalJobs", "Total postings", jobs],
+        ["pendingJobs", "Awaiting approval", jobs],
+        ["awaitingSchool", "For coordinator approval", jobs],
+        ["approvedJobs", "Approved postings", jobs],
+        ["postings", "Active postings", jobs],
+        ["available", "Available postings", jobs],
+        ["slots", "Open slots", jobs],
+        ["assignedJobs", "Assigned postings", jobs],
+      ],
+    ],
+    [
+      "Applications",
+      [
+        ["received", "Received", apps],
+        ["applications", "Pending applications", apps],
+        ["accepted", "Accepted", apps],
+        ["rejected", "Rejected", apps],
+      ],
+    ],
+    [
+      "Internship monitoring",
+      [
+        [
+          "students",
+          school ? "Registered students" : "Assigned students",
+          "students",
+        ],
+        ["assigned", "Assigned interns", "students?interns=true"],
+        [
+          "active",
+          company ? "Current interns" : "Active placements",
+          "placements",
+        ],
+        ["completed", "Completed placements", "placements"],
+        [
+          "documents",
+          "Pending requirement reviews",
+          "requirements?view=submissions",
+        ],
+        ["pending", "Pending progress reports", "progress?view=reports"],
+        [
+          "approvedReports",
+          "Approved progress reports",
+          "progress?view=reports",
+        ],
+        ["evaluations", "Pending evaluations", "evaluations"],
+        ["evaluated", "Completed evaluations", "evaluations"],
+      ],
     ],
   ];
   return (
-    <section aria-label="Placement summary" className="panel">
-      <div className="page-actions">
+    <section aria-label="Placement summary" className="panel il-overview">
+      <div className="il-row">
         <h2>
-          {role === "Student" ? "Internship progress" : "Internship overview"}
+          {student
+            ? "Internship progress"
+            : role === "Faculty Adviser"
+              ? "Advising overview"
+              : role === "Intern Supervisor"
+                ? "Intern supervision"
+                : school
+                  ? "OJT Coordinator"
+                  : "Company overview"}
         </h2>
         <button
           className="secondary-action"
@@ -103,28 +169,78 @@ export function DashboardMetrics({
         <p role="alert">Totals unavailable. Refresh to try again.</p>
       ) : !metrics ? (
         <p>Loading totals...</p>
+      ) : student ? (
+        p ? (
+          <div className="il-placement">
+            <div className="il-row">
+              <strong>{p.title}</strong>
+              <span className="il-state">{p.status}</span>
+            </div>
+            <p>
+              {p.company} &middot; {p.supervisor}, Intern Supervisor
+            </p>
+            <p>
+              Placement #{p.id} &middot; {date(p.start)} &ndash; {date(p.end)}
+            </p>
+            <div className="il-row">
+              <span>
+                {p.approved} of {p.hours} hours approved
+              </span>
+              <strong>{percent}%</strong>
+            </div>
+            <progress
+              aria-label="Approved internship hours"
+              value={p.approved}
+              max={p.hours}
+            />
+            <div className="il-row">
+              <span>
+                {p.rendered} hours rendered &middot; {p.remaining} remaining
+              </span>
+              <Link href={"/dashboard/placements/" + p.id}>View placement</Link>
+            </div>
+          </div>
+        ) : (
+          <p>
+            No placement recorded. Check your application status in{" "}
+            <Link href="/dashboard/applications">My applications</Link>.
+          </p>
+        )
       ) : (
         <>
-          <div className="metric-links metric-links--strip">
-            {links.map(
-              ([key, label, path]) =>
-                metrics[key] !== undefined && (
-                  <MetricLink
-                    key={key}
-                    label={label}
-                    count={metrics[key]}
-                    href={"/dashboard/" + path}
-                  />
-                ),
-            )}
-          </div>
-          {metrics.postings !== undefined && (
-            <p>
-              Active includes postings with no remaining slots. Available also
-              requires a current agreement, an open deadline and free slots.
-            </p>
+          {agreement && (
+            <div className="il-agreement">
+              <strong>{agreement.company}</strong>
+              <span>
+                MOA{" "}
+                {agreement.active
+                  ? "active"
+                  : agreement.days < 0
+                    ? "expired"
+                    : "inactive"}{" "}
+                &middot; {date(agreement.end)}
+                {agreement.active ? " (" + agreement.days + " days left)" : ""}
+              </span>
+            </div>
           )}
-          {role === "Student" && <p>Hours reflect your active placement.</p>}
+          {groups.map(([heading, tiles]) => {
+            const visible = tiles.filter(
+              ([key]) => typeof metrics[key] === "number",
+            );
+            return visible.length ? (
+              <section key={heading} className="il-group">
+                <h3>{heading}</h3>
+                <div className="il-tiles">
+                  {visible.map(([key, label, path]) => (
+                    <Link key={key} href={"/dashboard/" + path}>
+                      <strong>{String(metrics[key])}</strong>
+                      <span>{label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ) : null;
+          })}
         </>
       )}
     </section>
@@ -191,7 +307,7 @@ export function ConnectedReports({
     <>
       <PageHeader
         title="Reports & Analytics"
-        description="Generate a Supabase snapshot, then filter the rows to print or export. Regenerate to load newer records."
+        description="Choose a report to review, filter, print or export. Generate it again to include recent changes."
       />
       <section className="panel no-print report-builder">
         <div className="form-grid">

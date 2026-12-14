@@ -122,6 +122,44 @@ export type Report = z.infer<typeof reportSchema>;
 const count = z.int().nonnegative();
 const hours = z.number().nonnegative();
 export const metricsSchema = z.strictObject({
+  companies: count.optional(),
+  expiring: count.optional(),
+  awaitingSchool: count.optional(),
+  totalJobs: count.optional(),
+  pendingJobs: count.optional(),
+  approvedJobs: count.optional(),
+  slots: count.optional(),
+  assignedJobs: count.optional(),
+  supervisors: count.optional(),
+  received: count.optional(),
+  accepted: count.optional(),
+  rejected: count.optional(),
+  assigned: count.optional(),
+  approvedReports: count.optional(),
+  evaluated: count.optional(),
+  agreement: z
+    .strictObject({
+      company: z.string(),
+      active: z.boolean(),
+      end: z.iso.date(),
+      days: z.int(),
+    })
+    .nullish(),
+  placement: z
+    .strictObject({
+      id: z.int().positive(),
+      company: z.string(),
+      title: z.string(),
+      supervisor: z.string(),
+      start: z.iso.date(),
+      end: z.iso.date(),
+      status: z.enum(["active", "terminated", "completed"]),
+      hours: z.int().positive(),
+      rendered: hours,
+      approved: hours,
+      remaining: hours,
+    })
+    .nullish(),
   active: count,
   completed: count,
   students: count.optional(),

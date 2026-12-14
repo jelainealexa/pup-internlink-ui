@@ -35,7 +35,7 @@ it("retries a disconnected identity read once without replaying writes or denial
   ).rejects.toThrow();
   expect(send).toHaveBeenCalledTimes(3);
   await expect(
-    identityFetch("https://example.test/rest/v1/rpc/il_session_profile", {
+    identityFetch("https://example.test/rest/v1/rpc/il_session_identity", {
       method: "POST",
       body: "{}",
     }),
@@ -102,7 +102,7 @@ it("requires a verified session claim and binds it to the Auth user", async () =
     },
   });
   expect(await check()).toBe(200);
-  expect(rpc).toHaveBeenCalledWith("il_session_profile", {
+  expect(rpc).toHaveBeenCalledWith("il_session_identity", {
     subject_id: "subject",
     session_id: sessionId,
   });

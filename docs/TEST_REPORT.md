@@ -404,3 +404,11 @@ The shared mock rollback rehearsal passed the cross-role lifecycle from syntheti
 ## Supabase release candidate on 14 December 2026
 
 Self-verification of this candidate passed both production builds, typecheck, 307 Vitest tests, 17 connected Playwright tests and 28 demo audit and final-review cases. Lint passed with two existing image warnings. The shared mock transaction verified email synchronization, duplicate rejection, unconfirmed-address rejection and restoration. The browser test mocked the email request. No live mail was sent. Earlier d71e726 evidence remains historical.
+
+## Shared mock seed on 14 December 2026
+
+Self-verification on the hosted mock covered five roles, active and completed student data, five pending activation verifications, 28 faculty submissions, 10 company applications, five placements and five weekly rows. All 33 sample document versions had Storage references. Wrong supervisor, stale revision, changed retry payload, premature approval, invalid score and missing assessments were rejected. Duplicate seed execution skipped without changes. Typecheck, build and 307 Vitest tests passed. Lint retained two prior image warnings.
+
+## Revised dashboard content on 14 December 2026
+
+Self-verification passed 309 Vitest cases with two workers, 17 connected Playwright cases and 28 demo audit and final-review cases. Both builds, typecheck and lint passed with two existing image warnings. The first run identified an unrelated query compatibility regression and a timeout on the large fixture test. The corrected run retained both assertions. Local browser checks using shared Supabase data covered all five roles across retries, a completed student at 100 percent, download of a private sample resume, the modality filter and three completed students in the adviser directory. No independent certification or Vercel release is claimed.

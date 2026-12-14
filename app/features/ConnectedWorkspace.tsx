@@ -23,7 +23,8 @@ export function ConnectedWorkspace() {
   const path = usePathname();
   const query = useSearchParams();
   if (!session) return <p role="alert">Sign in to open your workspace.</p>;
-  const { role, token, name, logout } = session;
+  const { role, token, logout } = session;
+  const name = session.displayName || session.name;
   const settings = path === "/dashboard/settings";
   if (
     settings ||
@@ -182,18 +183,13 @@ export function ConnectedWorkspace() {
     );
   if (role !== "Coordinator")
     return (
-      <main className="page state-page">
-        <section className="state-card">
-          <h1>{role}</h1>
-          <p>
-            Your account is verified. Dashboard integration for this role is
-            pending.
-          </p>
-          <button className="secondary-action" onClick={logout}>
-            Sign out
-          </button>
-        </section>
-      </main>
+      <WorkspaceFrame account={{ role, name }} logout={logout}>
+        <PageHeader
+          title="Page unavailable"
+          description="This page is unavailable for your account."
+        />
+        <Link href="/dashboard">Return to dashboard</Link>
+      </WorkspaceFrame>
     );
   const isCatalog =
     /^\/dashboard\/requirements(?:\/create|\/[1-9]\d*\/edit)?$/.test(path) &&
@@ -211,8 +207,8 @@ export function ConnectedWorkspace() {
       ) : (
         <>
           <PageHeader
-            title="Module not connected"
-            description="This section is not available in the Supabase workspace yet."
+            title="Page unavailable"
+            description="Choose a section from the navigation menu."
           />
           <Link className="secondary-action" href="/dashboard/requirements">
             View requirements

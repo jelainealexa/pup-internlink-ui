@@ -10,7 +10,12 @@ const query = {
   eq: vi.fn().mockReturnThis(),
   maybeSingle,
 };
-const admin = { rpc, from: () => query, storage: { from: () => ({ upload }) } };
+const download = vi.fn();
+const admin = {
+  rpc,
+  from: () => query,
+  storage: { from: () => ({ upload, download }) },
+};
 const requestId = "0e911c01-e79d-4fb8-85ff-04e391007577";
 const application = {
   type: "apply",
@@ -45,6 +50,50 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
+it("downloads only the current student's own submitted requirement", async () => {
+  const data = {
+    profile: {
+      number: "2099-00000-MN-0",
+      first: "Mira",
+      last: "Santos",
+      program: "BSIT",
+      section: "A",
+      email: "test@example.test",
+      year: 4,
+      contact: null,
+      adviser: null,
+    },
+    requirements: [
+      {
+        id: 9,
+        name: "Resume",
+        description: null,
+        phase: "before",
+        mandatory: true,
+        gate: true,
+        status: "pending",
+        date: null,
+        remarks: null,
+        version: null,
+      },
+    ],
+    opportunities: [],
+    applications: [],
+  };
+  rpc.mockResolvedValue({ data });
+  const get = () => GET(new Request(url + "?document=9"));
+  const key = "/9/" + requestId + "-" + "a".repeat(64) + ".txt";
+  maybeSingle
+    .mockResolvedValueOnce({ data: { file_path: "students/7" + key } })
+    .mockResolvedValueOnce({ data: { file_path: "students/5" + key } });
+  expect((await get()).status).toBe(404);
+  expect(download).not.toHaveBeenCalled();
+  download.mockResolvedValueOnce({ data: new Blob(["document"]) });
+  const res = await get();
+  expect(await res.text()).toBe("document");
+  expect(query.eq).toHaveBeenCalledWith("student_no", data.profile.number);
+  expect(res.headers.get("cache-control")).toContain("no-store");
+});
 it("rejects other roles and injected ownership before querying", async () => {
   resolveRole
     .mockResolvedValueOnce({ role: "Coordinator", admin })
@@ -57,28 +106,26 @@ it("rejects other roles and injected ownership before querying", async () => {
   expect(rpc).not.toHaveBeenCalled();
 });
 it("uses the session for reads, strips private data and distinguishes missing enrollment", async () => {
-  rpc
-    .mockResolvedValueOnce({ data: null })
-    .mockResolvedValueOnce({
-      data: {
-        profile: {
-          number: "2099-00000-MN-0",
-          first: "Test",
-          last: "Student",
-          program: "BSIT",
-          section: "A",
-          email: "test@example.test",
-          year: 4,
-          contact: null,
-          adviser: null,
-          user_id: 99,
-        },
-        applications: [],
-        requirements: [],
-        opportunities: [],
-        file_path: "private",
+  rpc.mockResolvedValueOnce({ data: null }).mockResolvedValueOnce({
+    data: {
+      profile: {
+        number: "2099-00000-MN-0",
+        first: "Test",
+        last: "Student",
+        program: "BSIT",
+        section: "A",
+        email: "test@example.test",
+        year: 4,
+        contact: null,
+        adviser: null,
+        user_id: 99,
       },
-    });
+      applications: [],
+      requirements: [],
+      opportunities: [],
+      file_path: "private",
+    },
+  });
   expect((await GET(new Request(url))).status).toBe(404);
   const res = await GET(new Request(url + "?actor_id=99"));
   expect(res.status).toBe(200);

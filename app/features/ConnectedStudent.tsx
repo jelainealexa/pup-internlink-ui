@@ -34,6 +34,36 @@ export function ConnectedStudent({ token }: { token: string }) {
     target: Job | Requirement;
     file?: File;
   } | null>(null);
+  const [program, setProgram] = useState("");
+  const [phaseChoice, setPhase] = useState("before");
+  const [location, setLocation] = useState(""),
+    [mode, setMode] = useState(""),
+    [hours, setHours] = useState("");
+  async function viewFile(id: number) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const res = await fetch(endpoint + "?document=" + id, {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store",
+        redirect: "error",
+      });
+      if (!res.ok) throw Error();
+      const href = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = href;
+      link.download =
+        res.headers
+          .get("content-disposition")
+          ?.match(/filename="([^"]+)"/)?.[1] ?? "document";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(href), 30000);
+    } catch {
+      setNotice("Could not open the document. Reload and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const [search, setSearch] = useState("");
   useEffect(() => {
     const ctrl = new AbortController();
@@ -241,7 +271,15 @@ export function ConnectedStudent({ token }: { token: string }) {
           title={s.first + " " + s.last}
           description="My student profile"
         />
+        <DashboardMetrics role="Student" token={token} />
         <section className="panel">
+          <h2>Academic information</h2>
+          <p>
+            {s.contact
+              ? "Profile complete"
+              : "Academic details on file. No mobile number recorded."}
+          </p>
+          <Link href="/dashboard/settings">Account settings</Link>
           <dl>
             {Object.entries({
               "Student number": s.number,
@@ -266,7 +304,7 @@ export function ConnectedStudent({ token }: { token: string }) {
       <>
         <PageHeader
           title="My requirements"
-          description="Upload synthetic documents only. TXT, PDF, PNG or JPEG up to 5 MB."
+          description="TXT, PDF, PNG or JPEG up to 5 MB. Use practice files without personal information."
         >
           <button
             disabled={busy}
@@ -278,8 +316,35 @@ export function ConnectedStudent({ token }: { token: string }) {
         </PageHeader>
         {feedback}
         {gate}
+        <div className="il-row">
+          <strong>
+            {docs.filter((d) => d.mandatory && d.status === "accepted").length}{" "}
+            of {docs.filter((d) => d.mandatory).length} mandatory requirements
+            approved
+          </strong>
+        </div>
+        <div className="il-phases" role="group" aria-label="Internship phase">
+          {["before", "during", "after"].map((phase) => (
+            <button
+              type="button"
+              disabled={busy}
+              className={
+                phaseChoice === phase ? "primary-action" : "secondary-action"
+              }
+              aria-pressed={phaseChoice === phase}
+              key={phase}
+              onClick={() => setPhase(phase)}
+            >
+              {cap(phase)} internship
+            </button>
+          ))}
+        </div>
         {["before", "during", "after"].map((phase) => (
-          <section className="panel" key={phase}>
+          <section
+            hidden={phaseChoice !== phase}
+            className="panel il-documents"
+            key={phase}
+          >
             <h2>{cap(phase)} internship</h2>
             {docs
               .filter((d) => d.phase === phase)
@@ -300,6 +365,16 @@ export function ConnectedStudent({ token }: { token: string }) {
                     {d.date && " / " + d.date}
                   </p>
                   {d.remarks && <p>Adviser remarks: {d.remarks}</p>}
+                  {d.status && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="secondary-action"
+                      onClick={() => void viewFile(d.id)}
+                    >
+                      Download {d.name}
+                    </button>
+                  )}
                   {(!d.status || d.status === "rejected") && (
                     <form
                       onSubmit={(e) => {
@@ -330,10 +405,15 @@ export function ConnectedStudent({ token }: { token: string }) {
       </>
     );
   if (path === jobs) {
-    const list = open.filter((o) =>
-      [o.title, o.location, o.company].some((v) =>
-        v?.toLowerCase().includes(search.trim().toLowerCase()),
-      ),
+    const list = open.filter(
+      (o) =>
+        (!program || !o.programs?.length || o.programs.includes(program)) &&
+        (!location || location === o.location) &&
+        (!mode || mode === o.mode) &&
+        (!hours || hours === String(o.hours)) &&
+        [o.title, o.location, o.company].some((v) =>
+          v?.toLowerCase().includes(search.trim().toLowerCase()),
+        ),
     );
     return (
       <>
@@ -342,27 +422,96 @@ export function ConnectedStudent({ token }: { token: string }) {
           description={"Open internships for " + s.program}
         />
         {gate}
-        <label className="field">
-          Search opportunities
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
+        <div className="form-grid">
+          <label className="field">
+            Location
+            <select
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            >
+              <option value="">All locations</option>
+              {[...new Set(open.map((o) => o.location))]
+                .sort()
+                .map((v) => v && <option key={v}>{v}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            Accepted program
+            <select
+              value={program}
+              onChange={(e) => setProgram(e.target.value)}
+            >
+              <option value="">All eligible programs</option>
+              {[
+                ...new Set(
+                  open.flatMap((o) =>
+                    o.programs?.length ? o.programs : [s.program],
+                  ),
+                ),
+              ]
+                .sort()
+                .map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+            </select>
+          </label>
+          <label className="field">
+            Modality
+            <select value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="">All modalities</option>
+              {[...new Set(open.map((o) => o.mode))].map(
+                (v) =>
+                  v && (
+                    <option key={v} value={v}>
+                      {cap(v)}
+                    </option>
+                  ),
+              )}
+            </select>
+          </label>
+          <label className="field">
+            Required hours
+            <select value={hours} onChange={(e) => setHours(e.target.value)}>
+              <option value="">All durations</option>
+              {[...new Set(open.flatMap((o) => (o.hours ? [o.hours] : [])))]
+                .sort((a, b) => a - b)
+                .map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+            </select>
+          </label>
+          <label className="field">
+            Search opportunities
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+        </div>
         <Table
-          headers={["Internship", "Company", "Location", "Slots", "Deadline"]}
+          headers={[
+            "Internship",
+            "Company",
+            "Location",
+            "Modality",
+            "Hours",
+            "Slots",
+            "Deadline",
+          ]}
           rows={list.map((o) => [
             <Link key={o.id} href={jobs + "/" + o.id}>
               {o.title}
             </Link>,
             o.company,
-            o.location ?? o.mode,
+            o.location ?? "To be confirmed",
+            o.mode ? cap(o.mode) : "Not specified",
+            o.hours ?? "Not specified",
             o.slots,
             o.deadline ?? "Open",
           ])}
           empty={
-            search
+            search || mode || location || hours || program
               ? "No matching opportunities."
               : "No new openings for your program."
           }
@@ -389,6 +538,19 @@ export function ConnectedStudent({ token }: { token: string }) {
             ]
               .filter(Boolean)
               .join(" / ")}
+          </p>
+          {o.address && (
+            <details>
+              <summary>Company profile and agreement</summary>
+              <p>
+                {o.company} &middot; {o.address}
+              </p>
+              <p>Active MOA through {o.agreementEnd}</p>
+            </details>
+          )}
+          <p>
+            Accepted programs &middot;{" "}
+            {o.programs?.join(", ") || "All eligible programs"}
           </p>
           {o.deadline && <p>Apply by {o.deadline}</p>}
           {Object.entries({

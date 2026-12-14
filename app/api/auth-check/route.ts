@@ -4,7 +4,7 @@ export async function POST(request: Request) {
   return role instanceof Response
     ? role
     : Response.json(
-        { role: role.role },
+        { role: role.role, displayName: role.displayName },
         { headers: { "Cache-Control": "private, no-store" } },
       );
 }

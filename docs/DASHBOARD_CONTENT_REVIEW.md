@@ -1,0 +1,21 @@
+# Dashboard content review, 14 December 2026
+
+Reference document ? DSI - Interface Content (Revised).pdf, pages 1?8. This review covers the connected application and shared mock. The original PDF is unchanged. Page references describe desired content. They do not grant new roles access to private records.
+
+| Pages and area | Connected content | Remaining work or boundary |
+| --- | --- | --- |
+| 1 ? Account access | Unified sign-in, password visibility and reset, pre-registration, activation and account settings. The session header uses the linked public profile name. | Pre-registration retains an optional mobile field. Invitation generation and account deactivation are separate administrative operations. No invitation redemption link was added to login. Test addresses cannot receive email. |
+| 2?3 ? Student | Program-eligible openings exclude existing applications. Filters include location, modality, hours and program. Details include address and MOA end date. Phase tabs show document status, mandatory completion, review remarks, private download and resubmission. The current or latest placement shows the supervisor, dates, hours, status and approved percentage. | A separate student rating of the adviser or host would need its own rubric, privacy rules and storage. Current grade visibility follows completion. Profile completeness uses the contact field as an indicator. |
+| 3?4 ? OJT Coordinator | Active partners, MOAs expiring in 30 days, postings awaiting review, open and active postings, pending applications and placements. Reports cover applications by status. | Accepted applications are handled in placement creation. All statuses are available in the Applications report. The requirements catalog remains read-only for changes. |
+| 4?5 ? Faculty Adviser | Assigned students, pending documents, active and completed placements, pending progress reviews and adviser evaluations. Directory filters include company and placement status. Student details show application history and placement links. | Supervisor approval remains independent of adviser monitoring. Company filter uses placement history. |
+| 5?6 ? Company Supervisor | Company-specific MOA and days remaining, staffing, postings by stage, assigned postings, slots, applications by decision and current interns. | Existing linked staff control company access. New administrative activation and deactivation controls and expanded access to applicant documents are outside this presentation update. |
+| 6?7 ? Intern Supervisor | Distinct assigned interns, pending and approved reports, pending and submitted evaluations, active and completed placements. Existing routes cover assignments, progress and hour approval. | Profile updates remain in account settings. Company staff contact changes need a separate write path. |
+| 7?8 ? Workflow rules | Current role gates, approval rules, duplicate protections, active placement reporting, separate rendered and approved hours and locked submitted evaluations remain in force. | Reminders are in-app. Scheduled outbound email needs a delivery service, scheduling and controlled mailboxes. |
+
+## Implementation and data
+
+Apply dashboard.sql, dashboard-directory.sql and session-identity.sql from supabase/drafts after the earlier workspace and session migrations. The updated queries were installed on the shared mock. The older metrics and session-profile functions remain available to previous builds. The student directory view is service-only and the API keeps adviser filtering and scope verification. Student downloads resolve the student's number and approved storage path prefix from the verified session.
+
+The one-time shared mock data update in supabase/review/realistic-fixtures.sql targets the original fictional records. Do not run it against unrelated data. Updating posting descriptions triggers review. The original seven active, two pending and one rejected stages were restored through the partner workflow. Existing credentials, files, grades and decisions are retained. Login addresses, test identifiers and historical sample text remain recognizable on detail screens. No real student data was imported.
+
+The frontend changes are local to integration/supabase. Shared Supabase data changes can be visible immediately to the existing deployment.

@@ -133,3 +133,11 @@ Local Supabase preview on port 3186 includes account settings, password changes,
 ## Supabase release candidate on 14 December 2026
 
 The five-role integration is ready for shared mock deployment via integration/final-deploy. Both builds passed. Connected Settings now supports display preferences, login start page and an authenticated email change request.
+
+## Shared mock seed on 14 December 2026
+
+The shared project now has a connected synthetic dataset. See SHARED_MOCK_DATA.md for test logins, activation expiry and the lifecycle examples.
+
+## Revised dashboard content on 14 December 2026
+
+The local connected build now uses shared profile names, role-specific dashboards, student phase and opportunity filters, private student downloads, adviser placement filters and linked application history. See DASHBOARD_CONTENT_REVIEW.md for the PDF comparison and remaining workflow gaps.

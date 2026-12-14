@@ -24,7 +24,7 @@ export async function GET(request: Request) {
           actor_id: actor.userId,
           category: category.data,
         })
-      : await actor.admin.rpc("il_metrics", { actor_id: actor.userId });
+      : await actor.admin.rpc("il_dashboard", { actor_id: actor.userId });
     if (error) return fail(error.code === "42501" ? 403 : 503);
     if (category.success) {
       const parsed = reportSchema.safeParse(data);

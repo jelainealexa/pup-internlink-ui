@@ -383,6 +383,28 @@ test("Faculty Adviser sees assigned students and preserves a full student number
           }
         : [
             {
+              student_no: "2023-01955-MN-0",
+              first_name: "Mira",
+              last_name: "Santos",
+              email: "mira@example.test",
+              year_level: 4,
+              program_code: "CS",
+              section: "A",
+              adviser_id: "F1",
+              account_status: "active",
+              history: [
+                {
+                  id: 1,
+                  company: "Hiraya",
+                  title: "Design Intern",
+                  status: "accepted",
+                  date: "2026-12-01",
+                  placement: 12,
+                  stage: "completed",
+                },
+              ],
+            },
+            {
               student_no: "2023-01956-MN-0",
               first_name: "Test",
               last_name: "Learner",
@@ -410,6 +432,19 @@ test("Faculty Adviser sees assigned students and preserves a full student number
   await page.getByLabel("Email address").fill("faculty@example.test");
   await page.locator("input[name=password]").fill("Fictional1!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Placement status" })
+    .selectOption("completed");
+  await page.getByRole("combobox", { name: "Company" }).selectOption("Hiraya");
+  await expect(page.getByRole("link", { name: "Test Learner" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Mira Santos" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Application history" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "completed #12" }),
+  ).toHaveAttribute("href", "/dashboard/placements/12");
+  await page.goto("/dashboard/students");
   await page.getByRole("link", { name: "Test Learner" }).click();
   await expect(page.getByText("learner@example.test")).toBeVisible();
   await page.goto("/dashboard/students");

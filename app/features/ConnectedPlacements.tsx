@@ -352,6 +352,10 @@ export function ConnectedPlacements({
               ["Approved hours", p.approved],
               ["Remaining hours", p.remaining],
               [
+                "Completion",
+                Math.min(100, Math.floor((p.approved * 100) / p.hours)) + "%",
+              ],
+              [
                 "Faculty evaluation",
                 p.facultyEvaluated ? "Submitted" : "Not submitted",
               ],
