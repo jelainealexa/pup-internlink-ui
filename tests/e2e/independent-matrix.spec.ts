@@ -123,6 +123,7 @@ function oracle(db: Database, section: string): Row[] {
               : o.status,
           location: o.location ?? "Not specified",
           modality: o.modality ?? "Not specified",
+          program: o.acceptedProgram ?? "Not specified",
           hours: String(o.requiredHours ?? ""),
           available: eligible ? "true" : "false",
         },
@@ -221,6 +222,8 @@ function oracle(db: Database, section: string): Row[] {
   }));
 }
 async function labels(page: Page) {
+  if (new URL(page.url()).pathname === "/dashboard/students")
+    return page.locator("tbody .directory-identity .cell-mono").allTextContents();
   return page.locator("tbody tr td:first-child").allTextContents();
 }
 async function assertSet(page: Page, rows: Row[]) {
@@ -288,6 +291,7 @@ for (const section of [
         els.map((el, index) => ({
           index,
           label: el.parentElement!.querySelector("label")!.textContent!,
+          secondary: Boolean(el.closest(".filter-disclosure")),
           options: Array.from((el as HTMLSelectElement).options)
             .map((o) => o.value)
             .filter(Boolean),
@@ -297,6 +301,7 @@ for (const section of [
     for (const select of selectors) {
       for (const value of select.options) {
         await page.goto(base);
+        if (select.secondary) await page.getByText("More filters", { exact: true }).click();
         await page
           .locator(".filter-panel select")
           .nth(select.index)
@@ -439,6 +444,7 @@ test("independent settings: computed styles, all reminder effects, persisted yea
     await page
       .getByRole("button", { name: "Save Preferences", exact: true })
       .click();
+    await expect(page.getByRole("status")).toContainText("Preferences saved");
     await page.goto("/dashboard");
     await expect(page.getByRole("link").filter({ hasText: label })).toHaveCount(
       1,
@@ -449,6 +455,7 @@ test("independent settings: computed styles, all reminder effects, persisted yea
   await page
     .getByRole("button", { name: "Save Preferences", exact: true })
     .click();
+  await expect(page.getByRole("status")).toContainText("Preferences saved");
   await page.goto("/dashboard/students");
   await expect(page.getByText("No records match these filters.")).toBeVisible();
   await auditLogout(page);

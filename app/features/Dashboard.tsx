@@ -7,12 +7,13 @@ import {
   Building2,
   CheckCircle2,
   FileText,
-  UserCog,
-  UserPlus,
 } from "lucide-react";
 import { MetricLink, PageHeader, RowLink } from "../components/ui";
 import {
-  available,
+  completionProblems,
+  hoursCompletionApproved,
+  nameOf,
+  studentFor,
   get,
   hours,
   latestSubmission,
@@ -21,7 +22,7 @@ import {
   sumHours,
   postingStatus,
 } from "../lib/rules";
-import { useData } from "./shared";
+import { recentActivities, useData } from "./shared";
 
 export function Dashboard() {
   const { db, account, prefs } = useData();
@@ -38,33 +39,26 @@ export function Dashboard() {
   );
   const metrics: [string, number, string][] = [
     ["Registered students", students.length, "/dashboard/students"],
-    ["Industry partners", companies.length, "/dashboard/partners"],
     [
       "Active internship opportunities",
       opps.filter((o) => postingStatus(db, o.id) === "Active").length,
       "/dashboard/internships?status=Active",
     ],
     [
-      "Available opportunities",
-      opps.filter((o) => available(db, o.id)).length,
-      "/dashboard/internships?available=true",
+      "Ongoing applications",
+      apps.filter((app) => app.status === "Pending").length,
+      "/dashboard/applications?status=Pending",
     ],
-    ...["Pending", "Accepted", "Rejected"].map(
-      (status) =>
-        [
-          `${status} applications`,
-          apps.filter((a) => a.status === status).length,
-          `/dashboard/applications?status=${status}`,
-        ] as [string, number, string],
-    ),
-    ...["Ongoing", "Completed", "Terminated"].map(
-      (status) =>
-        [
-          `${status} placements`,
-          ps.filter((p) => p.status === status).length,
-          `/dashboard/placements?status=${status}`,
-        ] as [string, number, string],
-    ),
+    [
+      "Ongoing placements",
+      ps.filter((p) => p.status === "Ongoing").length,
+      "/dashboard/placements?status=Ongoing",
+    ],
+    [
+      "Completed internships",
+      ps.filter((p) => p.status === "Completed").length,
+      "/dashboard/placements?status=Completed",
+    ],
   ];
   metrics.push(
     [
@@ -80,18 +74,16 @@ export function Dashboard() {
       "/dashboard/partners?status=Expired",
     ],
   );
-  const quickActions: [string, string, typeof UserPlus, boolean?][] = [
+  const quickActions: [string, string, typeof FileText, boolean?][] = [
     [
       "Review Applications",
       "/dashboard/applications?status=Pending",
       FileText,
       true,
     ],
-    ["Add Student", "/dashboard/students/create", UserPlus],
     ["Add Industry Partner", "/dashboard/partners/create", Building2],
     ["Create Opportunity", "/dashboard/internships/create", Briefcase],
     ["Generate reports", "/dashboard/reports", BarChart3],
-    ["Faculty Management", "/dashboard/faculty", UserCog],
   ];
   const metric = (label: string) => {
     const found = metrics.find(([name]) => name === label)!;
@@ -162,77 +154,95 @@ export function Dashboard() {
       )
     : 0;
   const ongoing = ps.filter((p) => p.status === "Ongoing");
+  const ready = ongoing.filter(
+    (placement) =>
+      hoursCompletionApproved(db, placement) &&
+      completionProblems(db, placement.id).length === 0,
+  );
   const today = new Date().toISOString().slice(0, 10);
+  const exceptions = ongoing.filter((placement) =>
+    reportingGap(db, placement, today),
+  );
+  const upcoming = companies
+    .filter((company) => partnership(db, company.id) === "Expiring Soon")
+    .sort((a, b) => a.moaEnd.localeCompare(b.moaEnd));
+  const activity = recentActivities(db);
   return (
     <>
       <PageHeader
         title="Coordinator overview"
-        description={`${account.name} · Academic year ${year} · Shared browser-local records`}
+        description={`${account.name} · Academic year ${year}`}
       />
-      <section className="attention-summary">
-        <h2>Needs attention</h2>
-        {attention.length ? (
-          <div className="metric-links metric-links--urgent">
-            {attention.map((item, index) => (
-              <MetricLink
-                key={item.key}
-                href={item.href}
-                count={item.count}
-                label={item.label}
-                tone={index === 0 ? "urgent" : undefined}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="all-clear">
-            <CheckCircle2 size={16} aria-hidden="true" />
-            Alert reminders are switched off in Settings.
+      <section className="program-hero signature-surface">
+        <div>
+          <h2>Placement coverage</h2>
+          <strong className="program-percentage">{placedShare}%</strong>
+          <p>
+            Registered students with a non-terminated placement this academic
+            year
           </p>
-        )}
+          <progress
+            value={placedShare}
+            max={100}
+            aria-label="Registered students with a non-terminated placement"
+          />
+        </div>
+        <div className="program-hero-metrics metric-links metric-links--ledger">
+          {[
+            "Registered students",
+            "Ongoing placements",
+            "Completed internships",
+          ].map(metric)}
+        </div>
       </section>
-      <div className="dashboard-grid">
+      <div className="dashboard-grid coordinator-grid">
         <div className="dashboard-main">
+          <section className="attention-summary coordinator-queue">
+            <h2>Needs attention</h2>
+            {attention.length ? (
+              <div className="metric-links metric-links--ledger">
+                {[...attention]
+                  .sort((a, b) => b.count - a.count)
+                  .map((item) => (
+                    <MetricLink
+                      key={item.key}
+                      href={item.href}
+                      count={item.count}
+                      label={item.label}
+                      tone={
+                        item.key === "expiring" && item.count
+                          ? "warning"
+                          : undefined
+                      }
+                    />
+                  ))}
+              </div>
+            ) : (
+              <p className="all-clear">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                Alert reminders are switched off in Settings.
+              </p>
+            )}
+          </section>
           <section className="program-summary">
             <h2>Program summary</h2>
             <div className="summary-groups">
               <div className="summary-group">
                 <h3>Applications</h3>
-                <div className="metric-links metric-links--strip">
-                  {[
-                    "Pending applications",
-                    "Accepted applications",
-                    "Rejected applications",
-                  ].map(metric)}
-                </div>
-              </div>
-              <div className="summary-group">
-                <h3>Placements</h3>
-                <div className="metric-links metric-links--strip">
-                  {[
-                    "Ongoing placements",
-                    "Completed placements",
-                    "Terminated placements",
-                  ].map(metric)}
+                <div className="metric-links metric-links--ledger">
+                  {["Ongoing applications"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
                 <h3>Opportunities</h3>
-                <div className="metric-links">
-                  {[
-                    "Active internship opportunities",
-                    "Available opportunities",
-                  ].map(metric)}
+                <div className="metric-links metric-links--ledger">
+                  {["Active internship opportunities"].map(metric)}
                 </div>
               </div>
               <div className="summary-group">
                 <h3>Registry and partnerships</h3>
-                <div className="metric-links">
-                  {[
-                    "Registered students",
-                    "Industry partners",
-                    "Active companies",
-                    "Expired MOAs",
-                  ].map(metric)}
+                <div className="metric-links metric-links--ledger">
+                  {["Active companies", "Expired MOAs"].map(metric)}
                 </div>
               </div>
             </div>
@@ -241,10 +251,6 @@ export function Dashboard() {
             <h2>Progress monitoring</h2>
             <div className="panel">
               <dl className="stat-row">
-                <div>
-                  <dt>Ongoing placements</dt>
-                  <dd>{ongoing.length}</dd>
-                </div>
                 <div>
                   <dt>Students reporting</dt>
                   <dd>
@@ -278,29 +284,72 @@ export function Dashboard() {
                 </div>
                 <div>
                   <dt>Missing / delayed reports</dt>
-                  <dd>{ps.filter((p) => reportingGap(db, p, today)).length}</dd>
+                  <dd>{exceptions.length}</dd>
                 </div>
               </dl>
-              <div className="coverage">
-                <p>
-                  {placedShare}% of registered students have a non-terminated
-                  placement in this academic year.
-                </p>
-                <progress
-                  value={placedShare}
-                  max={100}
-                  aria-label="Registered students with a non-terminated placement"
-                />
-              </div>
             </div>
           </section>
+          {ready.length > 0 && (
+            <section>
+              <h2>Ready for Adviser approval</h2>
+              <ul className="dashboard-records">
+                {ready.slice(0, 5).map((placement) => (
+                  <li key={placement.id}>
+                    <strong>{nameOf(studentFor(db, placement))}</strong>
+                    <RowLink
+                      href={`/dashboard/placements/${placement.id}#completion`}
+                    >
+                      Review completion
+                    </RowLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {exceptions.length > 0 && (
+            <section>
+              <h2>Students needing follow-up</h2>
+              <ul className="dashboard-records">
+                {exceptions.slice(0, 5).map((placement) => (
+                  <li key={placement.id}>
+                    <div>
+                      <strong>{nameOf(studentFor(db, placement))}</strong>
+                      <small>Missing or delayed reports</small>
+                    </div>
+                    <RowLink href={"/dashboard/progress/" + placement.id}>
+                      Review progress
+                    </RowLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
         <aside
           className="dashboard-aside"
           aria-label="Shortcuts and recent activity"
         >
           <section>
-            <h2>Quick actions</h2>
+            <h2>Upcoming deadlines</h2>
+            {upcoming.length ? (
+              <ul className="dashboard-records">
+                {upcoming.slice(0, 5).map((company) => (
+                  <li key={company.id}>
+                    <Link href={"/dashboard/partners/" + company.id}>
+                      {company.name}
+                    </Link>
+                    <time dateTime={company.moaEnd}>{company.moaEnd}</time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="dashboard-muted">
+                No partnerships expire in the next 30 days.
+              </p>
+            )}
+          </section>
+          <section>
+            <h2>Program actions</h2>
             <ul className="quick-actions">
               {quickActions.map(([label, href, Icon, primary]) => (
                 <li key={label}>
@@ -322,27 +371,31 @@ export function Dashboard() {
           </section>
           <section>
             <h2>Recent activity</h2>
-            <div className="panel panel-flush">
-              <ul className="activity-list">
-                {db.activities.slice(0, 8).map((a) => (
-                  <li key={a.id}>
-                    <span className="activity-dot" aria-hidden="true" />
-                    <div className="activity-body">
-                      <p>{a.message}</p>
-                      <time dateTime={a.at}>
-                        {new Date(a.at).toLocaleString([], {
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
-                      </time>
-                    </div>
-                    <RowLink href={a.href}>Open related record</RowLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {activity.length ? (
+              <div className="panel panel-flush">
+                <ul className="activity-list">
+                  {activity.map((a) => (
+                    <li key={a.id}>
+                      <span className="activity-dot" aria-hidden="true" />
+                      <div className="activity-body">
+                        <p>{a.message}</p>
+                        <time dateTime={a.at}>
+                          {new Date(a.at).toLocaleString([], {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </div>
+                      <RowLink href={a.href}>Open related record</RowLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="dashboard-muted">No recent activity.</p>
+            )}
           </section>
         </aside>
       </div>

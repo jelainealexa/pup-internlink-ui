@@ -141,7 +141,7 @@ export function PostingControls({
                   {accountName(db, s.accountId)}
                 </label>
               ))}
-            <p>
+            <p className="opportunity-form-content">
               Manage Intern Supervisor accounts inside the company profile.
               Removing an assignment preserves historical placement assignments
               and decisions.

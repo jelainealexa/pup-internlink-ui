@@ -12,7 +12,7 @@ export async function login(page: Page, email = "coordinator@example.test") {
 export async function logout(page: Page) {
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
 }
 export async function fillStudent(
@@ -21,8 +21,8 @@ export async function fillStudent(
   email: string,
   firstName = "Flow",
 ) {
-  await page.getByLabel("Student ID", { exact: false }).fill(id);
-  await page.getByLabel("Email *", { exact: true }).fill(email);
+  await page.getByLabel("Student Number", { exact: false }).fill(id);
+  await page.getByLabel("Email Address *", { exact: true }).fill(email);
   await page.getByLabel("First name").fill(firstName);
   await page.getByLabel("Last name").fill("Synthetic");
   await page

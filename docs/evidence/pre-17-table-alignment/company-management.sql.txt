@@ -1,0 +1,160 @@
+-- Staging candidate. Reconcile existing constraints and grants before applying.
+BEGIN;
+SET LOCAL lock_timeout='3s';
+ALTER TABLE public.companies
+ ADD COLUMN industry varchar(100), ADD COLUMN contact_person varchar(120),
+ ADD COLUMN academic_year varchar(9), ADD COLUMN moa_approved boolean NOT NULL DEFAULT false,
+ ADD COLUMN il_version uuid NOT NULL DEFAULT gen_random_uuid(),
+ ADD CONSTRAINT il_agreement_dates CHECK (moa_start<=moa_end),
+ ADD CONSTRAINT il_partner_year CHECK (academic_year IS NULL OR
+ (academic_year ~ '^[0-9]{4}-[0-9]{4}$' AND right(academic_year,4)::int=left(academic_year,4)::int+1));
+CREATE UNIQUE INDEX il_company_name ON public.companies(lower(btrim(company_name)));
+CREATE UNIQUE INDEX il_company_email ON public.companies(lower(btrim(contact_email)));
+CREATE UNIQUE INDEX il_staff_user ON public.company_staff(user_id);
+ALTER TABLE public.internship_opportunities
+ ADD COLUMN il_company_approval int REFERENCES public.users(user_id),
+ ADD COLUMN il_school_approval int REFERENCES public.users(user_id),
+ ADD COLUMN il_version uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE TABLE public.il_posting_staff(
+ opportunity_id int REFERENCES public.internship_opportunities(opportunity_id),
+ staff_id int REFERENCES public.company_staff(staff_id), PRIMARY KEY(opportunity_id,staff_id)
+);
+INSERT INTO public.il_posting_staff SELECT opportunity_id,supervisor_id
+ FROM public.internship_opportunities WHERE supervisor_id IS NOT NULL;
+CREATE TABLE public.il_partner_events(
+ actor int REFERENCES public.users(user_id), request_id uuid, fingerprint bytea NOT NULL,
+ operation text NOT NULL, result_id int NOT NULL, details jsonb NOT NULL, created_at timestamptz DEFAULT now(),
+ PRIMARY KEY(actor,request_id)
+);
+ALTER TABLE public.il_posting_staff ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.il_partner_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.il_posting_staff,public.il_partner_events FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.il_posting_staff TO service_role;
+-- Changes to posting content invalidate both recorded approvals.
+CREATE FUNCTION public.il_posting_revision() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+BEGIN
+ NEW.il_version:=gen_random_uuid();
+ NEW.updated_at:=clock_timestamp();
+ IF (NEW.title,NEW.opp_description,NEW.company_id,NEW.slots,NEW.required_hours,NEW.location,NEW.work_mode,
+     NEW.application_deadline,NEW.qualifications,NEW.skills,NEW.responsibilities)
+ IS DISTINCT FROM (OLD.title,OLD.opp_description,OLD.company_id,OLD.slots,OLD.required_hours,OLD.location,OLD.work_mode,
+     OLD.application_deadline,OLD.qualifications,OLD.skills,OLD.responsibilities) THEN
+ NEW.il_company_approval:=NULL; NEW.il_school_approval:=NULL; NEW.opp_status:='pending_company';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER il_posting_changed BEFORE UPDATE ON public.internship_opportunities
+ FOR EACH ROW EXECUTE FUNCTION public.il_posting_revision();
+
+CREATE FUNCTION public.il_partner_write(actor int,request_id uuid,cmd jsonb)
+RETURNS int LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE
+ cid int:=(cmd->>'companyId')::int;
+ oid int:=(cmd->>'postingId')::int;
+ op text:=cmd->>'type';
+ school boolean;
+ own_company int;
+ faculty text;
+ uid int;
+ result int;
+ c public.companies%ROWTYPE;
+ p public.internship_opportunities%ROWTYPE;
+ ids int[];
+ prior public.il_partner_events%ROWTYPE;
+ signature bytea:=sha256(convert_to(cmd::text,'UTF8'));
+ today date:=(now() AT TIME ZONE 'Asia/Manila')::date;
+ audit jsonb:='{}';
+BEGIN
+ SET LOCAL lock_timeout='3s';
+ LOCK TABLE public.users,public.faculties,public.companies,public.company_staff,public.internship_opportunities,public.il_posting_staff IN SHARE ROW EXCLUSIVE MODE;
+ SELECT u.user_role='faculty',f.faculty_no,s.company_id INTO school,faculty,own_company
+ FROM public.users u LEFT JOIN public.faculties f ON f.user_id=u.user_id AND f.user_role='faculty'
+ LEFT JOIN public.company_staff s ON s.user_id=u.user_id AND s.user_role='company'
+ WHERE u.user_id=$1 AND u.account_status='active' AND NOT u.must_change_password AND u.auth_user_id IS NOT NULL
+ AND ((u.user_role='faculty' AND f.is_coordinator) OR (u.user_role='company' AND s.company_id=cid));
+ IF NOT FOUND THEN RAISE insufficient_privilege; END IF;
+ SELECT * INTO prior FROM public.il_partner_events e WHERE e.actor=$1 AND e.request_id=$2;
+ IF FOUND THEN
+   IF prior.fingerprint<>signature THEN RAISE unique_violation; END IF;
+   RETURN prior.result_id;
+ END IF;
+ IF op='company.create' THEN
+   IF NOT school OR cid IS NOT NULL THEN RAISE insufficient_privilege; END IF;
+   INSERT INTO public.companies(company_name,address,contact_email,contact_no,moa_start,moa_end,industry,contact_person,academic_year,moa_approved,is_active)
+   VALUES(btrim(cmd->>'name'),cmd->>'address',lower(cmd->>'email'),cmd->>'phone',(cmd->>'moaStart')::date,(cmd->>'moaEnd')::date,
+   cmd->>'industry',cmd->>'contactPerson',cmd->>'academicYear',(cmd->>'approved')::boolean,true) RETURNING company_id INTO result;
+ ELSE
+   SELECT * INTO c FROM public.companies WHERE company_id=cid;
+   IF NOT FOUND THEN RAISE check_violation; END IF;
+   IF op IN ('company.edit','agreement.edit') THEN
+     IF c.il_version IS DISTINCT FROM (cmd->>'version')::uuid THEN RAISE serialization_failure; END IF;
+     IF op='agreement.edit' THEN
+       IF NOT school THEN RAISE insufficient_privilege; END IF;
+       UPDATE public.companies SET moa_start=(cmd->>'moaStart')::date,moa_end=(cmd->>'moaEnd')::date,
+        academic_year=cmd->>'academicYear',moa_approved=(cmd->>'approved')::boolean,il_version=gen_random_uuid() WHERE company_id=cid;
+     ELSE
+       UPDATE public.companies SET company_name=btrim(cmd->>'name'),address=cmd->>'address',industry=cmd->>'industry',
+       contact_person=cmd->>'contactPerson',contact_email=lower(cmd->>'email'),contact_no=cmd->>'phone',il_version=gen_random_uuid() WHERE company_id=cid;
+     END IF;
+     result:=cid;
+   ELSIF op='staff.create' THEN
+     IF cmd->>'role' IS NULL OR cmd->>'role' NOT IN ('company','supervisor') OR
+      (NOT school AND cmd->>'role'<>'supervisor') THEN RAISE insufficient_privilege; END IF;
+     IF EXISTS(SELECT 1 FROM public.users WHERE lower(btrim(email))=lower(cmd->>'email'))
+       OR EXISTS(SELECT 1 FROM auth.users WHERE lower(email)=lower(cmd->>'email')) THEN RAISE unique_violation; END IF;
+     INSERT INTO public.users(first_name,last_name,email,user_role,account_status,must_change_password)
+     VALUES(cmd->>'firstName',cmd->>'lastName',lower(cmd->>'email'),(cmd->>'role')::public.user_role,'pending',true)
+     RETURNING user_id INTO uid;
+     INSERT INTO public.company_staff(company_id,user_id,user_role,company_position,company_department,contact_no)
+     VALUES(cid,uid,(cmd->>'role')::public.user_role,cmd->>'position',cmd->>'department',cmd->>'phone') RETURNING staff_id INTO result;
+   ELSIF op='posting.create' THEN
+     INSERT INTO public.internship_opportunities(company_id,title,opp_description,slots,required_hours,location,work_mode,application_deadline,opp_status)
+     VALUES(cid,cmd->>'title',cmd->>'description',(cmd->>'slots')::int,(cmd->>'hours')::int,cmd->>'location',
+      (cmd->>'mode')::public.work_mode,(cmd->>'deadline')::date,'pending_company') RETURNING opportunity_id INTO result;
+   ELSE
+     SELECT * INTO p FROM public.internship_opportunities WHERE opportunity_id=oid AND company_id=cid;
+     IF NOT FOUND THEN RAISE insufficient_privilege; END IF;
+     IF p.il_version IS DISTINCT FROM (cmd->>'version')::uuid THEN RAISE serialization_failure; END IF;
+     result:=oid;
+     IF op='posting.assign' THEN
+       SELECT ARRAY(SELECT value::int FROM jsonb_array_elements_text(cmd->'staffIds')) INTO ids;
+       IF cardinality(ids)<>(SELECT count(*) FROM public.company_staff s JOIN public.users u USING(user_id)
+         WHERE s.staff_id=ANY(ids) AND s.company_id=cid AND s.user_role='supervisor'
+         AND u.user_role='supervisor' AND u.account_status='active' AND u.auth_user_id IS NOT NULL AND NOT u.must_change_password)
+         OR (p.opp_status='active' AND cardinality(ids)=0) THEN RAISE check_violation; END IF;
+       SELECT jsonb_build_object('previous',array_agg(staff_id),'assigned',ids) INTO audit FROM public.il_posting_staff WHERE opportunity_id=oid;
+       DELETE FROM public.il_posting_staff WHERE opportunity_id=oid;
+       INSERT INTO public.il_posting_staff SELECT oid,unnest(ids);
+       UPDATE public.internship_opportunities SET supervisor_id=ids[1] WHERE opportunity_id=oid;
+     ELSIF op IN ('posting.approve','posting.reject') THEN
+       IF (school AND (p.opp_status<>'pending_coordinator' OR p.il_company_approval IS NULL))
+        OR (NOT school AND p.opp_status<>'pending_company') THEN RAISE insufficient_privilege; END IF;
+       IF op='posting.reject' THEN
+         IF nullif(btrim(cmd->>'remarks'),'') IS NULL THEN RAISE check_violation; END IF;
+         UPDATE public.internship_opportunities SET opp_status='rejected',review_remarks=cmd->>'remarks' WHERE opportunity_id=oid;
+         audit:=jsonb_build_object('remarks',cmd->>'remarks');
+       ELSIF school THEN
+         UPDATE public.internship_opportunities SET opp_status='approved',il_school_approval=$1,reviewed_by=faculty WHERE opportunity_id=oid;
+       ELSE
+         UPDATE public.internship_opportunities SET opp_status='pending_coordinator',il_company_approval=$1 WHERE opportunity_id=oid;
+       END IF;
+     ELSIF op='posting.activate' THEN
+       IF p.opp_status NOT IN ('approved','deactivated') OR p.il_company_approval IS NULL OR p.il_school_approval IS NULL
+       OR c.is_active IS NOT TRUE OR NOT c.moa_approved OR today NOT BETWEEN c.moa_start AND c.moa_end
+       OR NOT EXISTS(SELECT 1 FROM public.il_posting_staff l JOIN public.company_staff s USING(staff_id)
+         JOIN public.users u USING(user_id) WHERE l.opportunity_id=oid AND s.company_id=cid AND s.user_role='supervisor'
+         AND u.user_role='supervisor' AND u.account_status='active' AND u.auth_user_id IS NOT NULL AND NOT u.must_change_password)
+       THEN RAISE check_violation; END IF;
+       UPDATE public.internship_opportunities SET opp_status='active' WHERE opportunity_id=oid;
+     ELSIF op='posting.deactivate' AND p.opp_status IN ('active','approved','filled') THEN
+       UPDATE public.internship_opportunities SET opp_status='deactivated' WHERE opportunity_id=oid;
+     ELSE RAISE check_violation;
+     END IF;
+   END IF;
+ END IF;
+ INSERT INTO public.il_partner_events VALUES($1,$2,signature,op,result,audit,now());
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION public.il_partner_write(int,uuid,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.il_partner_write(int,uuid,jsonb) TO service_role;
+COMMIT;

@@ -1,7 +1,8 @@
 import { Account, Database, Role, defaultPreferences } from "./domain";
 import { upgradeSnapshot } from "./upgrade";
 
-export const DEMO_PASSWORD = "InternLink!2026";
+export const DEMO_PASSWORD =
+  process.env.NEXT_PUBLIC_DATA_MODE === "api" ? "" : "InternLink!2026";
 // This verifier is only for the publicly documented synthetic password, never a production credential.
 export async function passwordVerifier(password: string): Promise<string> {
   const buffer = await crypto.subtle.digest(
@@ -84,7 +85,7 @@ export async function createSeed(now = new Date()): Promise<Database> {
         "BS Computer Science",
       ][i % 3],
       yearLevel: i === 4 ? "3rd Year" : "4th Year",
-      section: `4-${(i % 3) + 1}`,
+      section: String((i % 3) + 1),
       academicYear: year,
     };
   });

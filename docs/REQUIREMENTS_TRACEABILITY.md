@@ -1,5 +1,35 @@
 # Current requirements traceability
 
+## Backend function reconciliation
+
+RPC signature and permission checks are covered by tests/unit/functionContracts.test.ts. Student and company rollback tests now simulate wrong return IDs. Faculty integration fixtures supply the existing composite user-role key, foreign keys and section uniqueness. See [function inventory](SUPABASE_MAPPING.md#backend-function-reconciliation).
+
+## Direct catalog review, 13 December 2026
+
+See tests/integration/catalogReview.test.ts, tests/unit/catalogConnection.test.ts and tests/unit/databaseAlignment.test.ts for catalog metadata, TLS targeting, rollback and validation checks. Live catalog findings are recorded in DATABASE_ALIGNMENT.md.
+
+## 17-table database alignment
+
+Map PDF pages 1 through 8 using [the database review](DATABASE_ALIGNMENT.md). Tests cover coordinator assignment of empty sections, RPC parameter mapping, full identifiers, supervisor scope, program codes, available slots, application prerequisites and daily versus weekly hours. See tests/unit/databaseAlignment.test.ts, tests/unit/partnerRoutes.test.ts, tests/integration/companyManagement.test.ts, tests/integration/facultyWrite.test.ts, tests/integration/studentRegistration.test.ts and tests/e2e/portal.spec.ts.
+
+The [atmospheric refinement](INTRACK_DESIGN.md#atmospheric-refinement) updates the presentation of existing program metrics, credentials, settings and directory fields under their existing workflow contracts.
+
+The [Neon Bloom redesign](INTRACK_DESIGN.md#neon-bloom) changes the student information hierarchy and shared presentation while retaining the existing workflow contracts and scoped records.
+
+The [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement) covers the final theme and interaction changes alongside both existing browser lifecycle scenarios.
+
+The [Phase 4 cross-role update](INTRACK_DESIGN.md#phase-4-cross-role-workflows) exercises existing application, placement, attendance, report, requirement, evaluation, and completion guards through their normal routes.
+
+The [Phase 3 supporting-module update](INTRACK_DESIGN.md#phase-3-supporting-modules) retains the existing relationship, posting, approval, reporting, preference, and account-access requirements.
+
+The [Phase 2 workflow update](INTRACK_DESIGN.md#phase-2-workflow-screens) retains the existing workflow requirements and enforcement. Its record navigation and presentation checks have separate evidence.
+
+The [INtrack design reference](INTRACK_DESIGN.md) records the Phase 1 presentation changes. The existing role, placement, hours, and directory requirements retain their query and record scope.
+
+The [INtrack Phase 1 milestone record](INTRACK_PHASE1_FOUNDATION.md) maps the presentation changes to the approved design brief and records current checks. The historical requirement verdicts below retain their tested commit.
+
+Current revised Google Doc scope and verification are recorded in [Revised interface content review](REVISED_INTERFACE_CONTENT.md). The evidence below refers to the earlier release.
+
 Final tested application/test commit `59a5a5f5210c5803f14bda7fca9a0499cbd4ff0e`. **131 IDs: 126 bounded demonstration PASS, 1 external provisioning-policy BLOCKED, 4 NOT APPLICABLE.** Original 94 IDs and 37 appended IDs retained; five IU delta rows reuse existing requirements. All entries were reconciled against both complete PDFs, source and executed regression evidence. Six final findings required focused repair; prior PASS labels were not accepted without challenge.
 
 Description, acceptance criteria, dependencies and historical baseline: [REQUIREMENTS](REQUIREMENTS.md) and [canonical inventory](evidence/requirements-inventory.json). Original-versus-repaired row assessments: [final requirements review](evidence/final-review/requirements-review.json). Actual 130-native/49-browser results, production checks and failures-before-repair: [TEST_REPORT](TEST_REPORT.md). Source/backend limitations and same-session independence disclosure: [FINAL_RELEASE_REVIEW](FINAL_RELEASE_REVIEW.md). Exact backend compatibility and fresh-context/personnel independence remain UNVERIFIED; AUTH-004 requires institutional agreement only. The scoped PASS rows do not certify either.
@@ -137,3 +167,99 @@ Description, acceptance criteria, dependencies and historical baseline: [REQUIRE
 | IU-039 | DSI - Interface Content.pdf physical page(s) 7 | Progress; Attendance; app/lib/domain.ts,commands.ts,updates.ts,rules.ts | PASS | tests/integration/interface-update.test.ts; tests/integration/interface-permissions.test.ts; tests/e2e/interface-update.spec.ts |
 | IU-040 | DSI - Interface Content.pdf physical page(s) 7 | Evaluations; app/lib/domain.ts,commands.ts,updates.ts,rules.ts | PASS | tests/integration/interface-update.test.ts; tests/integration/interface-permissions.test.ts; tests/e2e/interface-update.spec.ts |
 | IU-041 | DSI - Interface Content.pdf physical page(s) 1–7 | upgrade.ts; storage.ts; integrity.ts; app/lib/domain.ts,commands.ts,updates.ts,rules.ts | PASS | tests/integration/interface-upgrade.test.ts; tests/e2e/interface-update.spec.ts |
+
+## 2026-12-13 Validation planning
+
+FND-009, AUTH-001 through AUTH-004 and STU-005 have proposed checks and boundary cases. Historical verdicts remain unchanged. See the [validation plan](VALIDATION_PLAN.md).
+
+## 2026-12-13 Backend field validation
+
+FND-009 and AUTH-002 have partial coverage in app/server, app/api/validate and tests/unit/preflight.test.ts. No write or hosted authorization certification. See [Supabase mapping](SUPABASE_MAPPING.md).
+
+## 2026-12-13 Shared authentication and coordinator preview
+
+AUTH-001 through AUTH-004 and FND-009 are partial. See app/features/SupabasePortal.tsx, app/api/coordinator/requirements, tests/unit/coordinator.test.ts and tests/e2e/portal.spec.ts. See the [role checklist](ROLE_INTEGRATION.md).
+
+## 2026-12-13 Shared dashboard integration
+
+FND-009 and NAV-001 partial integration now includes the shared WorkspaceFrame, ConnectedWorkspace and CoordinatorReview. See tests/e2e/portal.spec.ts.
+
+## 2026-12-13 Student activation
+
+AUTH-004 partial. StudentActivation in AccountAccess, HostedActivation, api/student-activation and studentActivation.test cover three stages and a closed hosted write path.
+
+## Faculty validation and recovery links
+
+Coordinator faculty directory and validation are covered by tests/unit/facultyDirectory.test.ts, tests/unit/facultyValidation.test.ts, tests/integration/facultyDatabase.test.ts and tests/e2e/portal.spec.ts. The browser tests use simulated responses. Account provisioning remains open.
+
+## Faculty transactions and student preregistration
+
+Faculty profile and section writes are exercised by tests/integration/facultyWrite.test.ts, tests/unit/facultyWriteRoute.test.ts and tests/e2e/portal.spec.ts. Student preregistration reference checks are exercised by tests/unit/studentValidation.test.ts. Hosted account activation and student persistence remain pending.
+
+## Student directory and synthetic activation
+
+Assigned-student access, student number preservation, registration, one-time activation and simulated Auth rollback are covered by tests/unit/studentRoutes.test.ts, tests/unit/studentValidation.test.ts, tests/unit/studentActivation.test.ts, tests/integration/studentRegistration.test.ts and tests/e2e/portal.spec.ts.
+
+## Company management and posting permissions
+
+Company access, MOA dates and approval, supervisor registration, assignment ownership, posting approval order and activation are covered by tests/unit/partnerRoutes.test.ts, tests/integration/companyManagement.test.ts and tests/e2e/portal.spec.ts. The SQL fixture and simulated browser data are local evidence.
+
+## Student number rehearsal on 13 December 2026
+
+Student number preservation and scope are covered by studentRegistration.test.ts, studentValidation.test.ts and scripts/rehearse-functions.mjs. Full hosted staging verification remains open.
+
+## Hosted deployment on 13 December 2026
+
+Hosted database verification covered faculty creation, company creation, registration with a 15-character identifier, section membership, activation and consumed tickets. See TEST_REPORT.md for API permission checks.
+
+## Connected Coordinator verification on 13 December 2026
+
+Coordinator faculty and partner creation verified by browser reload on the shared mock project. Section visibility and connected directory reads are covered in tests/e2e/coordinator-live.spec.ts. See TEST_REPORT.md for test boundaries.
+
+## Faculty and student verification on 13 December 2026
+
+See tests/integration/studentRegistration.test.ts for delayed metadata and ticket consumption, tests/unit/studentRoutes.test.ts for direct-save validation and TEST_REPORT.md for the live cross-role run.
+
+## Student dashboard on 14 December 2026
+
+Student scope, shape, write gating, file validation and stale versions are exercised in tests/unit/studentDashboard.test.ts. tests/e2e/portal.spec.ts covers the Student UI. See TEST_REPORT.md for hosted SQL and browser self-verification.
+
+## Review workflows on 14 December 2026
+
+Submission review, application decisions, scope, stale revisions and rejection reasons are covered by tests/unit/reviews.test.ts and tests/e2e/portal.spec.ts. Hosted SQL and live browser observations are recorded in TEST_REPORT.md.
+
+## Internship placements on 14 December 2026
+
+Placement validation, role restrictions, original revision capture and receipt retries are covered by tests/unit/placements.test.ts and tests/e2e/portal.spec.ts. See TEST_REPORT.md for database and live browser scope.
+
+## Daily attendance on 14 December 2026
+
+Student daily records and assigned Intern Supervisor review map to ConnectedAttendance, attendanceData, `/api/attendance` and `supabase/drafts/attendance.sql`. See `tests/unit/attendance.test.ts`, the student time-out case in `tests/e2e/portal.spec.ts` and `supabase/review/attendance-rollback.sql` for server validation, browser payloads and database checks.
+
+## Weekly progress reports on 14 December 2026
+
+IU-013 and reporting BR-Q12 map to ConnectedWeekly, weeklyData, `/api/weekly`, `supabase/drafts/weekly.sql`, `supabase/review/weekly-rollback.sql`, `tests/unit/weekly.test.ts` and the stale weekly submission test in portal.spec.ts. The connected workflow uses all eligible attendance for the Monday week. The original demo retains its own selection policy.
+
+## Evaluations and internship completion on 14 December 2026
+
+BR-Q13, BR-Q14, BR-Q15 and PLC-009 map to ConnectedCompletion, completionData, `/api/completion` and `supabase/drafts/completion.sql`. Regression evidence is in tests/unit/completion.test.ts, the faculty checklist test in tests/e2e/portal.spec.ts and supabase/review/completion-rollback.sql. Connected roles follow the revised supervisor approval and adviser confirmation order.
+
+## Dashboards and reporting on 14 December 2026
+
+Reports & Analytics maps to ConnectedAnalytics, app/lib/analytics.ts, the shared reportCsv encoder, /api/analytics and supabase/drafts/analytics.sql. Coverage includes tests/unit/analytics.test.ts, the filtered evaluation export in portal.spec.ts and supabase/review/analytics-rollback.sql. The connected report uses calendar dates where the historical demo used academic years.
+
+## Workspace and session verification on 14 December 2026
+
+Account settings, in-app reminders, role-scoped assignments and server session verification map to ConnectedAccount, SupabasePortal, ConnectedWorkspace, accountData, /api/account, server/identity, workspace.sql and session-profile.sql. Coverage includes account.test.ts, identity.test.ts, portal.spec.ts and the transactional workspace-rollback.sql rehearsal. The rehearsal starts from synthetic pending submissions and exercises review, application, placement, daily and weekly reporting, final hours, evaluations, completion, certificate and reports.
+
+## Supabase release candidate on 14 December 2026
+
+Connected account access and display settings map to ConnectedAccount, SupabasePortal and confirmed-email.sql. Coverage includes portal.spec.ts, identity.test.ts and confirmed-email-rollback.sql.
+
+## Shared mock seed on 14 December 2026
+
+The synthetic registration, private document review, application, placement, attendance, weekly report, evaluation and completion scenarios are mapped in SHARED_MOCK_DATA.md. Use supabase/review/seed-checks.sql for read-only checks.
+
+## Revised dashboard content on 14 December 2026
+
+DSI revised pages 1–8 are mapped by role in DASHBOARD_CONTENT_REVIEW.md. The dashboard query and directory use dashboard.sql, dashboard-directory.sql and session-identity.sql. Tests cover analytics, document ownership, identity checks and portal navigation.

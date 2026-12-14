@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AttachmentPreview } from "./Requirements";
 import { useRouter } from "next/navigation";
 import {
   Back,
@@ -26,6 +27,7 @@ import {
   get,
   partnership,
   remainingSlots,
+  postingStatus,
 } from "../lib/rules";
 import {
   FeatureProps,
@@ -91,7 +93,7 @@ export function Partners({ id, action, parentId }: FeatureProps) {
               .filter((o) => o.supervisorIds?.includes(supervisor.id))
               .map((o) => [
                 o.title,
-                o.status,
+                <Status key="status">{postingStatus(db, o.id)}</Status>,
                 <Link key={o.id} href={`/dashboard/internships/${o.id}`}>
                   Open opportunity
                 </Link>,
@@ -119,7 +121,7 @@ export function Partners({ id, action, parentId }: FeatureProps) {
                 ? "Add supervisor account"
                 : "Add Intern Supervisor"
           }
-          description="The supervisor belongs to this company and receives a linked synthetic account."
+          description="The supervisor belongs to this company and receives a linked account."
         />
         <SaveForm
           revision={db.revision}
@@ -151,7 +153,13 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             );
           }}
         >
-          <div className="form-grid">
+          <div
+  className={
+    action === "supervisor-edit"
+      ? "form-grid partner-form-fields"
+      : "form-grid"
+  }
+>
             <Field
               label="Supervisor role"
               name="role"
@@ -253,57 +261,73 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             router.push(`/dashboard/partners/${result}`);
           }}
         >
-          <div className="form-grid">
-            <Field label="Company name" name="name" value={company?.name} />
-            <Field label="Industry" name="industry" value={company?.industry} />
-            <Field label="Address" name="address" value={company?.address} />
-            <Field
-              label="Contact person"
-              name="contactPerson"
-              value={company?.contactPerson}
-            />
-            <Field
-              label="Contact email"
-              name="email"
-              type="email"
-              value={company?.email}
-            />
-            <Field label="Contact number" name="phone" value={company?.phone} />
-            <Field
-              label="MOA start date"
-              name="moaStart"
-              type="date"
-              value={company?.moaStart}
-              readOnly={!coordinator}
-            />
-            <Field
-              label="MOA end date"
-              name="moaEnd"
-              type="date"
-              value={company?.moaEnd}
-              readOnly={!coordinator}
-            />
-            <Field
-              label="Partnership approval"
-              name="approved"
-              value={String(company?.approved ?? false)}
-              options={
-                coordinator
-                  ? [
-                      { value: "false", label: "Pending" },
-                      { value: "true", label: "Approved" },
-                    ]
-                  : undefined
-              }
-              readOnly={!coordinator}
-            />
-            <Field
-              label="Academic year"
-              name="academicYear"
-              value={company?.academicYear ?? prefs.academicYear}
-              readOnly={!coordinator}
-            />
-          </div>
+          <fieldset className="report-fields partner-form-fields">
+            <legend>Company and contact</legend>
+            <div className="form-grid">
+              <Field label="Company name" name="name" value={company?.name} />
+              <Field
+                label="Industry"
+                name="industry"
+                value={company?.industry}
+              />
+              <Field label="Address" name="address" value={company?.address} />
+              <Field
+                label="Contact person"
+                name="contactPerson"
+                value={company?.contactPerson}
+              />
+              <Field
+                label="Contact email"
+                name="email"
+                type="email"
+                value={company?.email}
+              />
+              <Field
+                label="Contact number"
+                name="phone"
+                value={company?.phone}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="report-fields">
+            <legend>Partnership agreement</legend>
+            <div className="form-grid">
+              <Field
+                label="MOA start date"
+                name="moaStart"
+                type="date"
+                value={company?.moaStart}
+                readOnly={!coordinator}
+              />
+              <Field
+                label="MOA end date"
+                name="moaEnd"
+                type="date"
+                value={company?.moaEnd}
+                readOnly={!coordinator}
+              />
+              <Field
+                label="Partnership approval"
+                name="approved"
+                value={String(company?.approved ?? false)}
+                options={
+                  coordinator
+                    ? [
+                        { value: "false", label: "Pending" },
+                        { value: "true", label: "Approved" },
+                      ]
+                    : undefined
+                }
+                readOnly={!coordinator}
+              />
+              <Field
+                label="Academic year"
+                name="academicYear"
+                value={company?.academicYear ?? prefs.academicYear}
+                readOnly={!coordinator}
+              />
+            </div>
+          </fieldset>
         </SaveForm>
       </>
     );
@@ -313,6 +337,12 @@ export function Partners({ id, action, parentId }: FeatureProps) {
     const opportunities = db.opportunities.filter(
       (o) => o.companyId === company.id,
     );
+    const placements = db.placements.filter(
+      (p) => companyFor(db, p).id === company.id,
+    );
+    const openSlots = opportunities
+      .filter((o) => available(db, o.id))
+      .reduce((sum, o) => sum + remainingSlots(db, o.id), 0);
     return (
       <>
         <Back href={coordinator ? "/dashboard/partners" : "/dashboard"}>
@@ -331,6 +361,33 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             </Link>
           )}
         </PageHeader>
+        <section
+          className="workflow-overview"
+          aria-labelledby="partnership-overview"
+        >
+          <h2 id="partnership-overview">Partnership overview</h2>
+          <dl className="stat-row">
+            <div>
+              <dt>Agreement status</dt>
+              <dd>
+                <Status>{partnership(db, company.id)}</Status>
+              </dd>
+            </div>
+            <div>
+              <dt>Available eligible slots</dt>
+              <dd>{openSlots}</dd>
+            </div>
+            <div>
+              <dt>Ongoing placements</dt>
+              <dd>{placements.filter((p) => p.status === "Ongoing").length}</dd>
+            </div>
+          </dl>
+        </section>
+        <nav className="record-links" aria-label="Partner records">
+          <a href="#supervisors">Supervisors</a>
+          <a href="#partner-opportunities">Opportunities</a>
+          <a href="#partner-placements">Placements</a>
+        </nav>
         <Details
           items={[
             ["Company ID", company.id],
@@ -338,20 +395,73 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             ["Contact person", company.contactPerson],
             ["Email", company.email],
             ["Phone", company.phone],
+            [
+              "Company Account Status",
+              partnership(db, company.id) === "Expired"
+                ? "Paused"
+                : company.approved
+                  ? "Active"
+                  : "Pending",
+            ],
+            ["MOA Status", partnership(db, company.id)],
             ["MOA start", company.moaStart],
             ["MOA expiration", company.moaEnd],
-            [
-              "Available eligible slots",
-              opportunities
-                .filter((o) => available(db, o.id))
-                .reduce((sum, o) => sum + remainingSlots(db, o.id), 0),
-            ],
           ]}
         />
         <p className="scope-note">
-          Demo policy: approved MOAs ending within 30 days are Expiring Soon.
+          Approved MOAs ending within 30 days are Expiring Soon.
           Expired/pending partnerships cannot receive new placements.
         </p>
+        <section id="moa">
+          {company.moaFileId ? (
+            <AttachmentPreview
+              key={company.moaFileId}
+              fileId={company.moaFileId}
+              title="MOA Document"
+            />
+          ) : (
+            <>
+              <h2>MOA Document</h2>
+              <p>No MOA PDF has been added.</p>
+            </>
+          )}
+          {coordinator && (
+            <SaveForm
+              revision={db.revision}
+              submit="Save MOA PDF"
+              save={async (data, revision) => {
+                const file = data.get("moa");
+                if (!(file instanceof File))
+                  throw new Error("Select an MOA PDF.");
+                await mutate(
+                  {
+                    type: "company.moa.attach",
+                    id: company.id,
+                    file: {
+                      name: file.name,
+                      mime: file.type,
+                      size: file.size,
+                      blob: file,
+                    },
+                  },
+                  undefined,
+                  revision,
+                );
+                setNotice("MOA document saved.");
+              }}
+            >
+              <label className="field">
+                MOA PDF{" "}
+                <input
+                  name="moa"
+                  type="file"
+                  accept="application/pdf"
+                  required
+                />
+              </label>
+            </SaveForm>
+          )}
+        </section>
         <section id="supervisors">
           <h2>Company supervisors</h2>
           {administrator && (
@@ -393,7 +503,7 @@ export function Partners({ id, action, parentId }: FeatureProps) {
               ])}
           />
         </section>
-        <section>
+        <section id="partner-opportunities">
           <h2>Opportunities</h2>
           {administrator && (
             <Link
@@ -416,13 +526,9 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             ])}
           />
         </section>
-        <section>
+        <section id="partner-placements">
           <h2>Current and historical placements</h2>
-          <PlacementRows
-            placements={db.placements.filter(
-              (p) => companyFor(db, p).id === company.id,
-            )}
-          />
+          <PlacementRows placements={placements} />
         </section>
       </>
     );
@@ -459,10 +565,11 @@ export function Partners({ id, action, parentId }: FeatureProps) {
           + Add Partner
         </Link>
       </PageHeader>
-      <Filters>
+      <Filters count={rows.length}>
         <Search placeholder="Company name" />
         <Filter
           name="industry"
+          secondary
           label="Industry"
           choices={options(db.companies.map((c) => c.industry))}
         />
@@ -487,17 +594,30 @@ export function Partners({ id, action, parentId }: FeatureProps) {
         />
       </Filters>
       <Table
+        numeric={[3]}
+        sortColumns={{
+          0: {
+            selected: filters.value("sort") !== "expiration",
+            direction: "ascending",
+            onSelect: () => filters.set("sort", "name"),
+          },
+          4: {
+            selected: filters.value("sort") === "expiration",
+            direction: "ascending",
+            onSelect: () => filters.set("sort", "expiration"),
+          },
+        }}
         headers={[
           "Company",
           "Industry",
           "Contact",
           "Available slots",
           "MOA expiration",
-          "Status",
+          "MOA Status",
+          "Company Account Status",
           "Actions",
         ]}
         hrefs={rows.map((c) => `/dashboard/partners/${c.id}`)}
-        numeric={[3]}
         tones={rows.map((c) =>
           ["Expiring Soon", "Expired"].includes(partnership(db, c.id))
             ? partnership(db, c.id) === "Expired"
@@ -518,6 +638,13 @@ export function Partners({ id, action, parentId }: FeatureProps) {
             .reduce((n, o) => n + remainingSlots(db, o.id), 0),
           c.moaEnd,
           <Status key="st">{partnership(db, c.id)}</Status>,
+          <Status key="company-status">
+            {partnership(db, c.id) === "Expired"
+              ? "Paused"
+              : c.approved
+                ? "Active"
+                : "Pending"}
+          </Status>,
           <RowLink href={`/dashboard/partners/${c.id}`} key={8514}>
             Open company
           </RowLink>,

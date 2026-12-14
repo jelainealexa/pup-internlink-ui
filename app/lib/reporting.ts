@@ -1,3 +1,4 @@
+import { evaluationResult } from "./grades";
 import { Database } from "./domain";
 import {
   companyFor,
@@ -245,6 +246,7 @@ export function generateReport(
         "Role",
         "Date",
         "Score",
+        "Grade",
         "Comments",
         "Status",
         "Academic year",
@@ -267,23 +269,26 @@ export function generateReport(
           person(e.evaluatorId),
           get(db.accounts, e.evaluatorId).role,
           e.submittedAt ?? "",
-          e.grade ?? "",
+          e.gradeScale === "PUP" ? "" : (e.grade ?? ""),
+          e.gradeScale === "PUP" ? (evaluationResult(e) ?? "") : "",
           e.comments ?? "",
           e.status,
           p.academicYear,
         ];
       });
-      const scored = selected.filter((e) => e.grade !== undefined);
+      const scores = selected.flatMap((e) =>
+        e.gradeScale !== "PUP" && typeof e.grade === "number" ? [e.grade] : [],
+      );
       totals = {
         "Submitted evaluations": selected.filter(
           (e) => e.status === "Submitted",
         ).length,
-        ...(scored.length
+        ...(scores.length
           ? {
-              "Mean demonstration score":
+              "Mean score":
                 Math.round(
-                  (scored.reduce((sum, e) => sum + e.grade!, 0) /
-                    scored.length) *
+                  (scores.reduce((sum, score) => sum + score, 0) /
+                    scores.length) *
                     100,
                 ) / 100,
             }
@@ -301,18 +306,4 @@ export function generateReport(
     totals: { Records: rows.length, ...totals },
   };
 }
-export function csvCell(value: string | number): string {
-  let text = String(value);
-  if (typeof value === "string" && /^[\s]*[=+\-@\t\r]/.test(text))
-    text = `'${text}`;
-  return `"${text.replaceAll('"', '""')}"`;
-}
-export function reportCsv(report: GeneratedReport): string {
-  return (
-    "\uFEFF" +
-    [report.headers, ...report.rows]
-      .map((row) => row.map(csvCell).join(","))
-      .join("\r\n") +
-    "\r\n"
-  );
-}
+export {csvCell,reportCsv} from "./reportCsv";

@@ -9,7 +9,7 @@ test("A: invalid/inactive credentials, direct URL guard, role restriction and lo
   await page.getByLabel("Password", { exact: false }).fill("wrong");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator(".error-message[role=alert]")).toContainText(
-    "Invalid demonstration",
+    "Invalid email or password",
   );
   await page.getByLabel("Email address").fill("student6@example.test");
   await page.getByLabel("Password", { exact: false }).fill(password);
@@ -26,10 +26,20 @@ test("A: invalid/inactive credentials, direct URL guard, role restriction and lo
   await expect(
     page.getByRole("heading", { name: "Record not found" }),
   ).toBeVisible();
+  await page.goto("/dashboard/settings");
+  await expect(
+    page.getByRole("heading", { name: "Edit Account Information" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^log\s*out$/i })).toHaveCount(
+    1,
+  );
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Log out" }),
+  ).toBeVisible();
   await logout(page);
   await page.goto("/dashboard");
   await expect(
-    page.getByRole("heading", { name: "Demonstration sign in" }),
+    page.getByRole("heading", { name: "Sign in" }),
   ).toBeVisible();
 });
 test("supervisor and adviser portals restrict unrelated records", async ({

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, ReactNode, useEffect, useState } from "react";
+import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import {
   Activity,
   BarChart3,
@@ -13,7 +13,6 @@ import {
   ClipboardList,
   FileCheck2,
   FileText,
-  FlaskConical,
   GraduationCap,
   LayoutDashboard,
   Loader2,
@@ -22,7 +21,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  ShieldCheck,
   UserCog,
   UserRound,
   Users,
@@ -30,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useApp } from "./AppProvider";
+import { BrandLogo } from "./BrandLogo";
 import { preferencesOf, roleLabel } from "../lib/rules";
 import {
   ModuleLabelContext,
@@ -49,7 +48,9 @@ function iconFor(label: string, href: string, index: number): LucideIcon {
   if (/\/supervisors\//.test(href)) return UserRound;
   if (/interns=true/.test(href)) return Users;
   if (/^Assigned students$/.test(label)) return Users;
+
   const segment = href.split("?")[0].split("#")[0].split("/")[2];
+
   switch (segment) {
     case "students":
       return GraduationCap;
@@ -85,41 +86,24 @@ export function Workspace({ children }: { children: ReactNode }) {
   const pathname = usePathname(),
     router = useRouter(),
     query = useSearchParams();
-  const [open, setOpen] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
-  );
-  const [logoutError, setLogoutError] = useState("");
+
   useEffect(() => {
     if (!loading && !error && !account)
       router.replace(
         `/?next=${encodeURIComponent(pathname + (query.size ? `?${query}` : ""))}`,
       );
   }, [loading, error, account, pathname, router, query]);
-  // On small screens the navigation is a drawer: close it after navigating
-  // and when Escape is pressed.
-  const [lastPath, setLastPath] = useState(pathname);
-  if (lastPath !== pathname) {
-    setLastPath(pathname);
-    if (typeof window !== "undefined" && !window.matchMedia(DESKTOP).matches)
-      setOpen(false);
-  }
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !window.matchMedia(DESKTOP).matches)
-        setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+
   if (loading)
     return (
       <main className="page state-page">
         <p role="status">
           <Loader2 className="spin" size={18} aria-hidden="true" /> Loading
-          browser-local demonstration records…
+          workspace records…
         </p>
       </main>
     );
+
   if (error)
     return (
       <main className="page state-page">
@@ -139,18 +123,87 @@ export function Workspace({ children }: { children: ReactNode }) {
         </section>
       </main>
     );
+
   if (!account || !db)
     return (
       <main className="page state-page">
         <p role="status">
           <Loader2 className="spin" size={18} aria-hidden="true" /> Redirecting
-          to demonstration sign in…
+          to sign in…
         </p>
       </main>
     );
+
   const prefs = preferencesOf(db, account.id);
   const studentId = db.students.find((s) => s.accountId === account.id)?.id;
   const profile = db.supervisors.find((s) => s.accountId === account.id);
+
+  return (
+    <WorkspaceFrame
+      account={account}
+      studentId={studentId}
+      profile={profile}
+      academicYear={prefs.academicYear}
+      logout={logout}
+      notice={<SavedNotice />}
+    >
+      {children}
+    </WorkspaceFrame>
+  );
+}
+export function WorkspaceFrame({
+  account,
+  studentId,
+  profile,
+  academicYear,
+  logout,
+  notice,
+  children,
+}: {
+  account: Pick<import("../lib/domain").Account, "name" | "role">;
+  studentId?: string;
+  profile?: import("../lib/domain").Supervisor;
+  academicYear?: string;
+  logout: () => Promise<void>;
+  notice?: ReactNode;
+  children: ReactNode;
+}) {
+  const pathname = usePathname(),
+    router = useRouter();
+  const [open, setOpen] = useState(() =>
+    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
+  );
+
+  const [logoutError, setLogoutError] = useState("");
+  const navigationToggle = useRef<HTMLButtonElement>(null);
+
+  // On small screens the navigation is a drawer: close it after navigating
+  // and when Escape is pressed.
+  const [lastPath, setLastPath] = useState(pathname);
+
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    if (typeof window !== "undefined" && !window.matchMedia(DESKTOP).matches)
+      setOpen(false);
+  }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        !event.defaultPrevented &&
+        open &&
+        event.key === "Escape" &&
+        !window.matchMedia(DESKTOP).matches
+      ) {
+        setOpen(false);
+        navigationToggle.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   const entries: string[][] =
     account.role === "Coordinator"
       ? [
@@ -173,9 +226,9 @@ export function Workspace({ children }: { children: ReactNode }) {
             ? [
                 ["My profile", `/dashboard/students/${studentId}`],
                 ["My requirements", "/dashboard/requirements?view=submissions"],
-                ["Available opportunities", "/dashboard/internships"],
+                ["Find opportunities", "/dashboard/internships"],
                 ["My applications", "/dashboard/applications"],
-                ["Daily Attendance", "/dashboard/attendance"],
+                ["Log attendance", "/dashboard/attendance"],
               ]
             : []),
           ...(account.role === "Faculty Adviser"
@@ -189,91 +242,103 @@ export function Workspace({ children }: { children: ReactNode }) {
             : []),
           ...(account.role === "Company Supervisor"
             ? [
-                ["My company", `/dashboard/partners/${profile?.companyId}`],
+                ["My company", profile ? `/dashboard/partners/${profile.companyId}` : "/dashboard/partners"],
                 ["Internship Postings", "/dashboard/internships"],
                 [
                   "Intern Supervisor Management",
-                  `/dashboard/partners/${profile?.companyId}#supervisors`,
+                  profile ? `/dashboard/partners/${profile.companyId}#supervisors` : "/dashboard/partners#supervisors",
                 ],
+                ["Applications", "/dashboard/applications"],
               ]
             : []),
           ...(account.role === "Intern Supervisor"
             ? [
                 [
                   "Supervisor Profile",
-                  `/dashboard/partners/${profile?.companyId}/supervisors/${profile?.id}`,
+                  profile ? `/dashboard/partners/${profile.companyId}/supervisors/${profile.id}` : "/dashboard/settings",
                 ],
                 [
                   "Assigned Opportunities",
                   "/dashboard/internships?assigned=true",
                 ],
-                [
-                  "Application Management",
-                  "/dashboard/applications?assigned=true",
-                ],
                 ["My Interns", "/dashboard/students?interns=true"],
               ]
             : []),
-          ["Assigned placements", "/dashboard/placements"],
-          ["Progress reports", "/dashboard/progress?view=reports"],
-          ["Evaluations", "/dashboard/evaluations"],
+          [
+            account.role === "Student"
+              ? "My placements"
+              : "Assigned placements",
+            "/dashboard/placements",
+          ],
+          ...(account.role === "Company Supervisor" &&
+          process.env.NEXT_PUBLIC_DATA_MODE === "supabase-auth"
+            ? []
+            : [
+                ["Progress reports", "/dashboard/progress?view=reports"],
+                ["Evaluations", "/dashboard/evaluations"],
+              ]),
           ["Settings", "/dashboard/settings"],
         ];
+
   const modules: NavItem[] = entries.map(([label, href], index) => ({
     label,
     href,
     icon: iconFor(label, href, index),
   }));
+
   const navigationGroup = (href: string) =>
-    /\/(reports|settings)([?#]|$)/.test(href)
-      ? "System"
-      : /\/(applications|placements|progress|attendance|evaluations)([?#]|$)/.test(
-            href,
-          ) ||
-          (account.role === "Intern Supervisor" &&
-            href.startsWith("/dashboard/students"))
-        ? "Internship operations"
-        : "Management";
+    account.role === "Student"
+      ? /\/settings([?#]|$)/.test(href)
+        ? "Account"
+        : /\/(students|requirements|internships|applications)([/?#]|$)/.test(
+              href,
+            )
+          ? "Your records"
+          : "Internship"
+      : /\/(reports|settings)([?#]|$)/.test(href)
+        ? "System"
+        : /\/(applications|placements|progress|attendance|evaluations)([?#]|$)/.test(
+              href,
+            ) ||
+            (account.role === "Intern Supervisor" &&
+              href.startsWith("/dashboard/students"))
+          ? "Internship operations"
+          : "Management";
+
   const isActive = (href: string) => {
+    if (href.includes("#")) return false;
     const base = href.split(/[?#]/)[0];
     return (
       pathname === base ||
       (base !== "/dashboard" && pathname.startsWith(base + "/"))
     );
   };
+
   const moduleLabel = moduleLabelFor(pathname);
   const closeOnMobile = () => {
     if (!window.matchMedia(DESKTOP).matches) setOpen(false);
   };
+
   const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
+
   return (
     <div
       className={`workspace ${open ? "navigation-expanded" : "navigation-collapsed"}`}
     >
+      <div className="workspace-atmosphere" aria-hidden="true" />
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
+
       <aside
         className={`sidebar-shell ${open ? "sidebar-open" : "sidebar-collapsed"}`}
       >
         <div className="sidebar-brand">
-          <span className="brand-mark" aria-hidden="true">
-            IL
-          </span>
-          <div className="brand-copy">
-            <Link className="brand-title" href="/dashboard">
-              INtrack
-            </Link>
-            <p className="brand-subtitle">Internship coordination</p>
-          </div>
+          <Link href="/dashboard" aria-label="INtrack dashboard">
+            <BrandLogo variant="dark" />
+          </Link>
         </div>
-        <div className="sidebar-context">
-          <span className="context-label">Signed in as</span>
-          <strong>{roleLabel(account.role)}</strong>
-          <span className="context-year">
-            Academic year {prefs.academicYear}
-          </span>
-        </div>
+
         <nav
           className="sidebar-nav"
           id="module-navigation"
@@ -295,10 +360,13 @@ export function Workspace({ children }: { children: ReactNode }) {
                     </span>
                   </>
                 )}
+
               <Link
                 className={`sidebar-link ${isActive(href) ? "sidebar-link-active" : ""}`}
                 aria-current={
-                  pathname === href.split(/[?#]/)[0] ? "page" : undefined
+                  isActive(href) && pathname === href.split("?")[0]
+                    ? "page"
+                    : undefined
                 }
                 aria-label={open ? undefined : label}
                 href={href}
@@ -311,6 +379,7 @@ export function Workspace({ children }: { children: ReactNode }) {
           ))}
         </nav>
       </aside>
+
       {open && (
         <div
           className="nav-scrim"
@@ -318,29 +387,35 @@ export function Workspace({ children }: { children: ReactNode }) {
           onClick={() => setOpen(false)}
         />
       )}
+
       <div className="workspace-main">
         <header className="workspace-header">
           <button
             type="button"
             className="nav-toggle"
             aria-label={open ? "Collapse navigation" : "Open navigation"}
+            ref={navigationToggle}
             aria-expanded={open}
             aria-controls="module-navigation"
             onClick={() => setOpen(!open)}
           >
             <ToggleIcon size={19} aria-hidden="true" />
           </button>
-          <Link href="/dashboard" className="topbar-brand">
-            <span className="brand-mark" aria-hidden="true">
-              IL
-            </span>
-            INtrack
+
+          <Link
+            href="/dashboard"
+            className="topbar-brand"
+            aria-label="INtrack dashboard"
+          >
+            <BrandLogo variant="dark" />
           </Link>
+
           <div className="topbar-context" aria-label="Current location">
             <span>{roleLabel(account.role)}</span>
             <ChevronRight size={14} aria-hidden="true" />
             <strong>{moduleLabel}</strong>
           </div>
+
           <div className="topbar-spacer" />
           <div className="session-info">
             <span className="avatar" aria-hidden="true">
@@ -349,7 +424,8 @@ export function Workspace({ children }: { children: ReactNode }) {
             <div className="session-text">
               <strong>{account.name}</strong>
               <span>
-                {roleLabel(account.role)} · {prefs.academicYear}
+                {roleLabel(account.role)}
+                {academicYear && " \u00b7 " + academicYear}
               </span>
             </div>
             <button
@@ -362,7 +438,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                   setLogoutError(
                     error instanceof Error
                       ? error.message
-                      : "Could not end the demonstration session.",
+                      : "Could not sign out.",
                   );
                 }
               }}
@@ -372,27 +448,14 @@ export function Workspace({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+
         <main className="workspace-content" id="main-content">
           {logoutError && (
             <p role="alert" className="error-message prototype-message">
               {logoutError}
             </p>
           )}
-          <div className="demo-banner">
-            <FlaskConical size={15} aria-hidden="true" />
-            <span>
-              Demonstration mode · Synthetic data stored in this browser only ·
-              Simulated access controls
-            </span>
-            {account.role !== "Coordinator" && (
-              <span className="scope-note">
-                <ShieldCheck size={15} aria-hidden="true" />
-                Browser-local role portal · Only permitted own, assigned or
-                associated company records
-              </span>
-            )}
-          </div>
-          <SavedNotice />
+          {notice}
           <ModuleLabelContext.Provider value={moduleLabel}>
             {children}
           </ModuleLabelContext.Provider>

@@ -1,5 +1,11 @@
 # Business rules and demonstration policies
 
+## 17-table database alignment
+
+For the connected backend, use the [17-table alignment review](DATABASE_ALIGNMENT.md). Pre-registration requires an existing coordinator-assigned section. Only a Company Supervisor creates postings for their company. A posting has one supervisor and a list of registered programs. Acceptance uses the database availability view. Daily reports carry hours, weekly summaries do not. Evaluation scores must be integers from 1 through 100. Existing IndexedDB demo behavior is preserved.
+
+The current Google Doc assigns application decisions to the Company OJT Coordinator or Company OJT Supervisor for their own postings. The school OJT Coordinator monitors decisions and creates placements. The Internship Supervisor manages assigned intern progress and evaluations. Earlier decision policies below describe historical releases. See [Revised interface content review](REVISED_INTERFACE_CONTENT.md#application-management-ownership).
+
 The complete 23-page **PUP INTERNLINK_System Flow.pdf** and seven-page **DSI - Interface Content.pdf** are supplied sources. Updated explicit interface requirements take precedence; unresolved institutional policies remain reversible demonstration choices. Its text is retained in [specification-text.txt](evidence/specification-text.txt), hash recorded in REPOSITORY_AUDIT. It refers to an unavailable approved ERD. No separate approved SQL/API/permission matrix/rubric exists locally. The following distinction is essential: source-supported requirements are implemented using explicitly reversible demonstration policies where the source is incomplete.
 
 | Source-supported rule | PDF / implementation |
@@ -72,3 +78,7 @@ Institutional assignment cardinality/reassignment, coordinator override authorit
 - Active posting state differs from application availability. Existing Active records may outlive MOA expiry; they remain unavailable for applications. Explicit activation requires the documented current approved MOA and active assigned Intern. Coordinator summaries retain both Active and Available counters. Filled derives from non-terminated placement allocation and is used consistently in directory, details, reports and CSV.
 - Reports expose both pending approval stages, Approved, Active, Filled, Deactivated and Rejected. The existing Pending Approval filter groups both stages; the legacy programmatic Closed filter aliases Deactivated. This preserves report filtering without reinstating obsolete writable states.
 - Ordinary student directories filter the student's recorded academic year. My Interns (`interns=true`) instead selects authorized students with placements in the selected placement year, so registration cohorts are not hidden. Student directory shows rendered and approved totals separately; `sort=hours` follows the original rendered-hours requirement, while `sort=approvedHours` retains approved ordering. Official completion still uses approved hours only.
+
+## 2026-12-13 Backend field validation
+
+For the new backend checks the Company Supervisor decides applications within their company. The Intern Supervisor reviews progress and submits the company evaluation. The updated frontend assigns placement completion to the Faculty Adviser. Earlier demo descriptions are historical. See [Supabase mapping](SUPABASE_MAPPING.md).

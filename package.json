@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "db:review": "node --env-file=.env.local scripts/supabase-catalog.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -16,14 +17,19 @@
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/public-sans": "^5.3.0",
+    "@fontsource-variable/sora": "^5.3.0",
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.79.0",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -37,6 +43,7 @@
     "eslint-config-next": "16.4.6",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
+    "pg": "^8.23.1",
     "prettier": "^3.10.1",
     "typescript": "^5",
     "vitest": "^5.1.1"

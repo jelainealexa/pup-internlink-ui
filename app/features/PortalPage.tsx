@@ -39,7 +39,9 @@ export function PortalPage({
     account.role !== "Coordinator" &&
     (section === "reports" ||
       section === "faculty" ||
-      (section === "requirements" && account.role === "Company Supervisor") ||
+      (section === "requirements" &&
+        account.role === "Company Supervisor" &&
+        props.action !== "submission-detail") ||
       (section === "partners" && !props.id && !props.parentId) ||
       (props.action &&
         ["edit", "create", "supervisor-create", "supervisor-edit"].includes(
@@ -58,7 +60,7 @@ export function PortalPage({
     return (
       <RecordState
         title="Access denied"
-        message="This action belongs to the coordinator portal. Your demonstration account can use its own or assigned workflows from the navigation."
+        message="This action belongs to the coordinator portal. Your account can use its own or assigned workflows from the navigation."
       />
     );
   const key = `${section}:${props.parentId ?? ""}:${props.id ?? ""}:${props.action ?? ""}`;

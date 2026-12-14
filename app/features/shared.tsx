@@ -1,4 +1,5 @@
 "use client";
+import { evaluationResult } from "../lib/grades";
 import { useApp } from "../components/AppProvider";
 import { Database, Placement } from "../lib/domain";
 import {
@@ -30,7 +31,7 @@ export interface FeatureProps {
 export function useData() {
   const app = useApp();
   if (!app.db || !app.account)
-    throw new Error("A loaded demonstration session is required.");
+    throw new Error("Sign in to open this page.");
   return {
     ...app,
     db: app.db,
@@ -40,6 +41,21 @@ export function useData() {
 }
 export const accountName = (db: Database, id?: string) =>
   db.accounts.find((a) => a.id === id)?.name ?? "—";
+const historicalActivityLabels: Record<string, string> = {
+  "Placement marked complete under demonstration policy": "Placement marked complete",
+  "Demonstration certificate information recorded (not an official issuance)": "Certificate information recorded",
+  "Personal browser-local preferences saved": "Preferences saved",
+  "Local demonstration password reset": "Password reset",
+};
+export function recentActivities(db: Database) {
+  return db.activities
+    .filter((activity) => activity.id !== "activity-seed")
+    .slice(0, 4)
+    .map((activity) => ({
+      ...activity,
+      message: historicalActivityLabels[activity.message] ?? activity.message,
+    }));
+}
 export const matches = (filter: string, value: string) =>
   !filter || value.toLowerCase() === filter.toLowerCase();
 export const searchMatches = (query: string, ...values: string[]) =>
@@ -139,7 +155,8 @@ export function EvaluationRows({
   placementId?: string;
   studentId?: string;
 }) {
-  const { db } = useData();
+  const { db, account } = useData();
+  const adviser = account.role === "Faculty Adviser";
   const list = db.evaluations.filter(
     (e) =>
       (!placementId || e.placementId === placementId) &&
@@ -155,7 +172,7 @@ export function EvaluationRows({
         "Placement",
         "Evaluator",
         "Date",
-        "Score",
+        adviser ? "Grade" : "Evaluation result",
         "Status",
         "Actions",
       ]}
@@ -169,7 +186,7 @@ export function EvaluationRows({
         <Mono key="p">{e.placementId}</Mono>,
         accountName(db, e.evaluatorId),
         e.submittedAt?.slice(0, 10) ?? "—",
-        e.grade ?? "—",
+        evaluationResult(e, adviser) ?? "—",
         <Status key="st">{e.status}</Status>,
         <RowLink href={`/dashboard/evaluations/${e.id}`} key="open">
           Open evaluation
