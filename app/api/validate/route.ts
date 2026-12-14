@@ -1,4 +1,7 @@
-import { resolveRole, canDecide } from "../../server/identity";
+import { validateRegistration } from "../../server/studentValidation";
+import { validateFaculty } from "../../server/facultyValidation";
+import { checkApplication } from "../../server/applicationValidation";
+import { resolveRole } from "../../server/identity";
 import { preflight } from "../../server/preflight";
 
 export async function POST(request: Request) {
@@ -30,6 +33,40 @@ export async function POST(request: Request) {
   } catch {
     return new Response(null, { status: 400 });
   }
+  if (
+    raw &&
+    typeof raw === "object" &&
+    "type" in raw &&
+    raw.type === "faculty.save"
+  )
+    return validateFaculty(role, raw);
+  // Connected partner commands require company ownership and the loaded revision.
+  if (
+    raw &&
+    typeof raw === "object" &&
+    "type" in raw &&
+    typeof raw.type === "string" &&
+    [
+      "company.save",
+      "opportunity.save",
+      "opportunity.decide",
+      "opportunity.activate",
+    ].includes(raw.type)
+  ) {
+    return Response.json(
+      {
+        saved: false,
+        fieldsValid: false,
+        issues: [
+          {
+            field: "command",
+            message: "Use the scoped partner validation endpoint.",
+          },
+        ],
+      },
+      { status: 422, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Manila",
   }).format(new Date());
@@ -39,13 +76,13 @@ export async function POST(request: Request) {
     raw &&
     typeof raw === "object" &&
     "type" in raw &&
-    raw.type === "application.decide" &&
-    "id" in raw &&
-    typeof raw.id === "string"
-  ) {
-    if (!(await canDecide(role, raw.id.trim())))
-      return new Response(null, { status: 403 });
-  }
+    raw.type === "student.save" &&
+    !("id" in raw) &&
+    "input" in raw
+  )
+    return validateRegistration(role, raw.input);
+  if (result.status === 200 && result.application)
+    return checkApplication(role, result.application, today);
   const response =
     result.status === 200
       ? { fieldsValid: true, mappingGaps: result.gaps }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Mutation, Role } from "../lib/domain";
+import type { Role } from "../lib/domain";
 import { sectionLabel, validAcademicYear, validatePhone } from "../lib/rules";
 import { isAdviserGrade, isEvaluationScore } from "../lib/grades";
 
@@ -40,16 +40,21 @@ const mode = {
   Remote: "remote",
   Hybrid: "hybrid",
 } as const;
-const student = z.strictObject({
+export const studentInput = z.strictObject({
   firstName: text(80),
   lastName: text(80),
   email,
   studentNumber: text(50),
   program: text(120),
-  academicYear: year,
+  academicYear: year.optional(),
+  contactNo: z
+    .string()
+    .trim()
+    .regex(/^\d{11}$/, "Use 11 digits.")
+    .optional(),
   section: text(40),
   yearLevel: text(40).regex(
-    /^[1-9]\d{0,8}(?:st|nd|rd|th)?(?:\s+year(?:\s+level)?)?$/i,
+    /^[1-4](?:st|nd|rd|th)?(?:\s+year(?:\s+level)?)?$/i,
   ),
 });
 const company = z
@@ -65,9 +70,9 @@ const company = z
     moaStart: date,
     moaEnd: date,
   })
-  .refine((v) => v.moaStart <= v.moaEnd, {
+  .refine((v) => v.moaStart < v.moaEnd, {
     path: ["moaEnd"],
-    message: "Agreement ends before start",
+    message: "MOA end must be after its start",
   });
 const place = z
   .strictObject({
@@ -97,6 +102,7 @@ const opportunity = z.strictObject({
   acceptedProgram: text(120).optional(),
 });
 const requirement = z.strictObject({
+  requiredToApply: z.boolean().optional(),
   name: text(120),
   description: text(2000),
   classification: z.enum(["Mandatory", "Optional"]),
@@ -145,7 +151,11 @@ const schema = z.discriminatedUnion("type", [
     id,
     active: z.boolean(),
   }),
-  z.strictObject({ type: z.literal("student.save"), ...save, input: student }),
+  z.strictObject({
+    type: z.literal("student.save"),
+    ...save,
+    input: studentInput,
+  }),
   z.strictObject({ type: z.literal("company.save"), ...save, input: company }),
   z.strictObject({
     type: z.literal("requirement.save"),
@@ -245,7 +255,13 @@ const schema = z.discriminatedUnion("type", [
     })
     .refine(
       (v) =>
-        v.gradeScale ? isAdviserGrade(v.grade) : isEvaluationScore(v.grade),
+        v.gradeScale
+          ? isAdviserGrade(v.grade)
+          : isEvaluationScore(v.grade) &&
+            typeof v.grade === "number" &&
+            Number.isInteger(v.grade) &&
+            v.grade >= 1 &&
+            v.grade <= 100,
       { path: ["grade"], message: "Invalid grade for scale" },
     ),
 ]);
@@ -259,23 +275,28 @@ const roles: Record<Input["type"], Role[]> = {
   "student.save": ["Faculty Adviser"],
   "company.save": ["Coordinator", "Company Supervisor"],
   "requirement.save": ["Coordinator"],
-  "opportunity.save": ["Company Supervisor", "Coordinator"],
-  "application.create": ["Coordinator", "Student"],
+  "opportunity.save": ["Company Supervisor"],
+  "application.create": ["Student"],
   "application.decide": ["Company Supervisor"],
-  "submission.review": ["Coordinator", "Faculty Adviser"],
+  "submission.review": ["Faculty Adviser"],
   "placement.create": ["Coordinator"],
   "placement.complete": ["Faculty Adviser"],
   "placement.terminate": ["Coordinator"],
-  "attendance.create": ["Student", "Coordinator"],
-  "report.create": ["Student", "Coordinator"],
-  "report.weekly": ["Student", "Coordinator"],
+  "attendance.create": ["Student"],
+  "report.create": ["Student"],
+  "report.weekly": ["Student"],
   "report.monitor": ["Faculty Adviser"],
   "report.decide": ["Intern Supervisor"],
   "evaluation.submit": ["Intern Supervisor", "Faculty Adviser"],
 };
 
 // Partial projections only. Reference lookups and server-owned fields belong to the eventual transaction.
-function project(c: Input & Mutation) {
+function weekMonday(day: string) {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+function project(c: Input) {
   const gaps: string[] = [];
   function result(columns: Record<string, unknown>, ...remaining: string[]) {
     return { columns, gaps: [...gaps, ...remaining] };
@@ -333,11 +354,13 @@ function project(c: Input & Mutation) {
           },
           students: {
             student_no: v.studentNumber,
+            program_code: v.program,
+            contact_no: v.contactNo ?? null,
             year_level: parseInt(v.yearLevel, 10),
             section,
           },
         },
-        "Resolve program_code and academic year",
+        "Verify program, assigned section and registering adviser",
       );
     }
     case "company.save": {
@@ -365,9 +388,12 @@ function project(c: Input & Mutation) {
             req_description: v.description,
             is_mandatory: v.classification === "Mandatory",
             phase: phase[v.phase],
+            required_to_apply: v.requiredToApply,
           },
         },
-        "Confirm required_to_apply independently",
+        ...(v.requiredToApply === undefined
+          ? ["Confirm required_to_apply independently"]
+          : []),
       );
     }
     case "opportunity.save": {
@@ -434,11 +460,30 @@ function project(c: Input & Mutation) {
         "Preserve transition history",
       );
     case "attendance.create":
-      return result({}, "Separate attendance storage required");
+      return result(
+        {
+          progress_reports: {
+            report_type: "daily",
+            report_date: c.date,
+            hours_rendered: c.hours,
+            activities: c.activity,
+            report_status: "pending",
+          },
+        },
+        "Resolve placement and prevent duplicate daily entries",
+      );
     case "report.weekly":
       return result(
-        { progress_reports: { report_type: "weekly", activities: c.tasks } },
-        "Link attendance, range and derived hours",
+        {
+          progress_reports: {
+            report_type: "weekly",
+            report_date: weekMonday(c.fromDate),
+            hours_rendered: null,
+            activities: c.tasks,
+            report_status: "pending",
+          },
+        },
+        "Verify covered daily reports without duplicating hours",
       );
     case "report.create":
       return result(
@@ -448,6 +493,7 @@ function project(c: Input & Mutation) {
             report_date: c.workDate,
             hours_rendered: c.hours,
             activities: c.tasks,
+            report_status: "pending",
           },
         },
         "Resolve placement and attempt history",
@@ -465,7 +511,13 @@ function project(c: Input & Mutation) {
       if (c.gradeScale || !Number.isInteger(c.grade))
         return result({}, "Integer score cannot preserve scale or mark");
       return result(
-        { evaluations: { score: c.grade, comments: c.comments } },
+        {
+          evaluations: {
+            score: c.grade,
+            comments: c.comments,
+            date_evaluated: c.evaluationDate,
+          },
+        },
         "Resolve evaluator and date",
       );
   }
@@ -505,5 +557,17 @@ export function preflight(raw: unknown, role: Role, today: string) {
         issues: [{ field, message: "Future date" }],
       };
   }
-  return { status: 200 as const, ...project(c) };
+  const projection = project(c);
+  if (c.type === "evaluation.submit" && projection.columns.evaluations)
+    Object.assign(projection.columns.evaluations, {
+      evaluation_type: role === "Faculty Adviser" ? "adviser" : "company",
+    });
+  return {
+    status: 200 as const,
+    ...projection,
+    application:
+      c.type === "application.create" || c.type === "application.decide"
+        ? c
+        : undefined,
+  };
 }

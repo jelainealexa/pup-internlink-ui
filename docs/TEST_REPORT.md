@@ -1,5 +1,17 @@
 # Final updated-release test report
 
+## Backend function reconciliation
+
+Local self-verification passed 263 tests across 31 files and eight mocked browser journeys. Type checks and production build passed. Lint reported the two existing image warnings. Read-only catalog checks matched all three existing dependencies and flagged five missing functions. No hosted writes were tested.
+
+## Direct catalog review, 13 December 2026
+
+Self-verification passed 259 tests across 30 files, eight mocked Chromium journeys, type checking and production build. Lint reported two existing image warnings. Direct catalog review confirmed 17 RLS-enabled tables, seven views, 13 read policies, 17 enabled triggers and 90 validated constraints. Anonymous HEAD checks for users, students and v_students returned 401. Live authenticated sessions, writes and migrations were not tested.
+
+## 17-table database alignment
+
+Local self-verification of the 17-table alignment passed 251 tests in 28 files and eight mocked Chromium journeys. Production build and TypeScript checks passed. Lint had no errors and two existing image warnings. The PDF was checked against published table, view and RPC metadata. In-memory PostgreSQL used test doubles for register_student, create_opportunity and Auth inserts. No hosted function execution, write, RLS or concurrent transaction test was performed.
+
 See [Hot-pink, blue and frost refinement](INTRACK_DESIGN.md#hot-pink-blue-and-frost-refinement) for the current presentation checks.
 
 See [Atmospheric refinement](INTRACK_DESIGN.md#atmospheric-refinement) for current design verification.
@@ -300,3 +312,95 @@ No student records or pending synthetic students existed. Successful hosted acti
 ## Login option removal
 
 Typecheck, production build, 174 offline tests and four mocked portal tests passed. Lint reported the two existing image warnings. The login regression checks that Accept invitation is absent and activation and password recovery remain available.
+
+## Faculty validation and recovery links
+
+Local self-verification passed type checking, production build, 204 tests including 10 in-memory database checks, and five mocked portal browser tests. Lint reported two image warnings and no errors. Five zero-row Supabase HEAD requests returned HTTP 200 for faculty with users, departments, v_students, section_assignments and internship_placements. These privileged requests verify query compatibility only. Live role access, recovery delivery and hosted writes were not tested.
+
+## Faculty transactions and student preregistration
+
+Local self-verification passed 219 tests in 23 files including 15 in-memory PostgreSQL checks. Type checking and production build passed. Lint reported two existing image warnings and zero errors. Five mocked portal Playwright tests passed, including conflict input preservation, receipt reuse and section conflict feedback. No hosted writes, live Auth provisioning or concurrency tests were performed.
+
+## Student directory and synthetic activation
+
+Local self-verification passed 229 tests in 25 files including 20 in-memory database checks. All six mocked portal browser tests passed on the isolated production build. Type checking and build passed. Lint reported two existing image warnings and no errors. The database fixture uses a simulated auth.users table and creates the dependent view after widening. Hosted migration, real Auth creation and real student data were excluded.
+
+## Company management and posting permissions
+
+Local self-verification passed 237 tests in 27 files, including 23 in-memory database tests. Eight mocked portal browser checks passed, including separate Coordinator and Company Supervisor journeys. Production build and type checking passed. Lint reported two existing image warnings and no errors. Supabase metadata confirmed the supervisor foreign keys and available columns. No live account, write, concurrency or migration testing was performed.
+
+## Student number rehearsal on 13 December 2026
+
+Self-verification on integration/supabase passed type checking, 264 tests across 31 files, the production build and eight mocked portal Playwright tests. Lint reported two existing image warnings. The in-memory schema rehearsal installed all five drafts and verified eight function contracts and six unchanged read policies. This does not certify hosted transactions or independent review.
+
+## Hosted deployment on 13 December 2026
+
+Self-verification on ioeakvlajwsouwtdbcoh. The migration transaction compared public policies before and after and checked all eight function contracts. A savepoint isolated synthetic faculty and company creation, student registration with a formatted identifier, section membership, ticket retrieval and activation via SQL insert into auth.users. The trigger linked the active student and consumed the ticket. The test rows were rolled back before commit. Sequence counters can advance.
+
+A fresh connection confirmed eight contracts, six widened table/view columns and three enabled triggers. No matching synthetic Auth users, profiles, companies, programs or registration receipts remained. The hosted REST API returned 200 for the two service-role reads, 403 for the three service-role writes with a null actor and 401 for anonymous calls to all five functions. This exercise did not test the Auth HTTP signup flow, email delivery or the deployed Vercel UI.
+
+## Connected Coordinator verification on 13 December 2026
+
+Self-verification used the local production build at http://127.0.0.1:3171 and shared mock Supabase. A headless Edge run signed in as the synthetic Coordinator, validated and registered pending faculty, created a company, verified both after reload, loaded student and internship data and signed out. Cleanup removed one faculty record, one pending profile, one company and both request receipts. This was a one-off browser test. The initial login wait timed out and the full run passed with a longer wait.
+
+The opt-in coordinator-live.spec.ts API regression passed on retry after a network timeout. Section access returned 200 for the Coordinator, 403 for the student and 401 without a session. Faculty, departments, requirements, student and partner reads passed. Type checking and 264 tests passed. Lint returned two existing image warnings. This does not cover section reassignment, student activation via the UI or Vercel.
+
+## Faculty and student verification on 13 December 2026
+
+Self-verification against the shared mock Supabase project using the local production build on port 3172 and headless Edge. Earlier attempts hit intermittent timeouts and 503s. Two synthetic Auth accounts created before the metadata fix were unlinked and removed after checking their IDs by email and metadata. The final one-off run completed successfully.
+
+The Coordinator assigned a new BSIT section. The other adviser received 403 on registration. The assigned adviser validated and registered a synthetic student with a formatted number. A wrong temporary password returned 403. Verification and activation succeeded, and reuse returned 403. Student login and page reload verified the Student role. The database showed the corrected first name, active status and assigned adviser. The test removed the synthetic identity, profile, registration, assignment and receipt. No student dashboard modules were exercised.
+
+Production build, type checking, 266 tests in 31 files, eight mocked portal browser checks and diff checking passed. Lint reported two existing image warnings. The new database regression covers delayed metadata, wrong email, unchanged ticket updates and replay.
+
+## Student dashboard on 14 December 2026
+
+Self-verification used the local production build on port 3174 and shared mock Supabase. Type checking, 271 tests in 32 files, nine mocked portal browser tests, production build and diff check passed. Lint passed with two existing image warnings.
+
+A rollback rehearsal and a savepoint before migration commit checked profile scope, browser grant restrictions, missing approvals, valid application, replay and duplicate rejection. A live Edge run verified the profile, disabled application before approvals, private TXT upload, rejected replacement, preservation of the previous attempt, pending application detail and the missing enrollment state for another Student. Rejection and approvals used synthetic SQL fixtures. The first live attempts encountered a test file tracking error and intermittent network failures. The successful rerun removed both files, the synthetic posting, partner, application, submissions, history and receipts. The requested BSIT enrollment and section remain.
+
+## Review workflows on 14 December 2026
+
+Self-verification on integration/supabase passed type checking, the production build, 276 tests across 33 files and all 11 mocked portal tests. Lint reported two existing image warnings. The first browser regression run had two dropdown selector timeouts. Switching to the combobox role and accessible name resolved both.
+
+The SQL rehearsal and pre-commit savepoint checked grants, another adviser and company, stale versions, blank rejection, receipt replay, changed payload, a missing mandatory approval, acceptance and repeat decisions. A live Edge test on port 3175 verified adviser download bytes, blank rejection validation, document approval, company acceptance and the student dashboard response with both remarks. Other prerequisite approvals were synthetic fixtures. The first Storage connection failed before fixture setup and succeeded on retry. Rejection and stale draft behavior were also tested with mocked responses. Temporary records and test files were removed. This evidence does not cover independent certification or simultaneous competing acceptances.
+
+## Internship placements on 14 December 2026
+
+Self-verification on integration/supabase passed a production build, 281 tests across 34 files and 12 mocked portal browser tests. A JSX apostrophe was escaped after the build. Type checking, lint and diff checking then passed with two existing image warnings.
+
+The rollback rehearsal and migration savepoint tested a fully reserved posting, authorization, scoped reads, invalid hours, stale revisions, duplicate creation, replay, altered receipt payloads and termination. A live Edge session used an accepted synthetic application and fixture approvals. A Coordinator changed 400 hours to 420 and created a placement. The student saw the new record and hours without termination controls. The Coordinator terminated the placement with a reason. The stored adviser, supervisor and status were verified before cleanup. This evidence covers the mock database and local UI only.
+
+## Daily attendance on 14 December 2026
+
+Self-verification on integration/supabase. Type checking and production build passed. Lint reported two existing image warnings and zero errors. Vitest passed 286 tests in 35 files. All 13 portal Playwright tests passed, including mocked clock-out validation and server reload. The saved attendance rollback SQL passed against the shared mock, including simulated time out, duplicate prevention, authorization, stale decisions and hour totals.
+
+A live Edge run against the local production build on port 3177 used temporary synthetic records. Reads needed retries after intermittent 503 responses. Student time-in and cancellation, manual submission of 8 hours, Intern Supervisor rejection, student correction and approval passed. PostgreSQL returned 7.25 rendered, 7.25 approved and 392.75 remaining out of 400. Cleanup checks confirmed zero temporary postings, submissions, applications, placements, test mentors, daily reports, shifts and attendance history. The BSIT enrollment and company link remained. No independent release certification or Vercel deployment was performed.
+
+## Weekly progress reports on 14 December 2026
+
+Self-verification on integration/supabase. The isolated production build, type checking and 290 Vitest tests passed. Lint had zero errors and two existing image warnings. All 14 portal browser tests passed. The separate demo audit and final-review run passed 26 of 28 on its first run. The remaining stale-edit and lifecycle cases passed individually after scoping selectors to the student record, exact uploaded image and placement progress region. Type checking and targeted test lint passed after the edits. These checks do not provide independent certification.
+
+The rollback SQL passed in the shared mock. A live Edge run on port 3178 verified student submission, faculty comment, supervisor rejection, student resubmission, supervisor approval and five history events. Two 503 reads needed retries. With one pending eight-hour day the approved weekly row had NULL hours and the database still showed eight rendered, zero approved and 400 remaining. Cleanup left the demo enrollment and company link intact with zero temporary postings, submissions, applications, mentors, placements, reports and weekly events.
+
+## Evaluations and internship completion on 14 December 2026
+
+Self-verification on integration/supabase. Production build, type checking and all 295 Vitest cases passed. Lint had no errors and two existing image warnings. All 15 portal browser tests passed. The existing isolated demo build passed 27 of 28 independent and final-review cases on the first run. The stale requirements test lost a trace file while suites shared an output directory and passed when rerun in isolation. This is not independent release certification.
+
+The saved rollback SQL verified role checks, stale revisions, replay, invalid grades, duplicate submissions, incomplete eligibility, certificate dating and student result release. The first live session timed out during a repeated sign-in. A rerun using one session per role retried transient 503 reads and passed in Edge against the local production build and shared mock. The supervisor submitted 91 and approved 8 of 8 hours. The adviser submitted 95 and confirmed completion. The Coordinator recorded a synthetic certificate. The student saw both scores and the certificate. PostgreSQL confirmed completion. Cleanup counts were zero for test postings, submissions, applications, placements, progress reports, evaluations, certificates, completion events and test supervisor links. The requested BSIT enrollment and company link remain.
+
+## Dashboards and reporting on 14 December 2026
+
+Self-verification on integration/supabase. The Supabase and demo production builds passed, along with type checking, 300 Vitest tests, 16 portal browser tests and 28 demo audit and final-review regressions. Lint reported the two existing image warnings and no errors. The portal test verifies filtered CSV output, formula protection and clearing the previous snapshot after a failed refresh. This is not independent release certification.
+
+The shared mock passed the analytics rollback regression. Across live Edge runs all five roles displayed dashboard metrics and all seven datasets loaded for the Coordinator. Student, Faculty Adviser, Intern Supervisor and Company Supervisor report requests returned 403. The completed Progress CSV matched the synthetic student number, certificate, approved hours and status in PostgreSQL. The initial status selector and a repeated sign-in timed out. The final check used the accessible dropdown role and opened Reports directly. Transient 503 reads needed retries and one test logout request was aborted. Browser pages were closed. Cleanup confirmed no test placements, postings, submissions, applications, progress records, completion events, evaluations, certificates or temporary mentor links remained. The BSIT enrollment and demo company link were retained.
+
+## Workspace and session verification on 14 December 2026
+
+Self-verification on integration/supabase. The session-bound production build, type checking, 306 Vitest cases in 39 files and 17 portal Playwright cases passed. Lint reported two existing image warnings. All 28 demo audit and final-review cases passed on a separate build. The final scan compared 21 browser assets and 394 source files against configured private values and synthetic passwords, with no matches. Git diff whitespace checks passed. No independent certification is implied.
+
+The shared mock rollback rehearsal passed the cross-role lifecycle from synthetic pending documents to certificate and reporting. It used fixture document references and an existing enrollment and partnership. Live Edge checks reached Settings and dashboard reminders for all five roles across runs, including both supervisor links. One closed test tab caused Playwright to log a synthetic supervisor bearer token. The session was verified absent. The harness was changed to avoid logging request details. A new synthetic student session returned 401 after logout. A disposable synthetic account persisted name and preference changes after reload, changed its password through Auth, exited the portal and signed in with the new password. Global logout returned 204 and the subsequent local logout returned 403. Both temporary identity and profile were verified removed. No existing demo password was changed.
+
+## Supabase release candidate on 14 December 2026
+
+Self-verification of this candidate passed both production builds, typecheck, 307 Vitest tests, 17 connected Playwright tests and 28 demo audit and final-review cases. Lint passed with two existing image warnings. The shared mock transaction verified email synchronization, duplicate rejection, unconfirmed-address rejection and restoration. The browser test mocked the email request. No live mail was sent. Earlier d71e726 evidence remains historical.

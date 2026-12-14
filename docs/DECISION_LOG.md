@@ -1,5 +1,17 @@
 # Decision log
 
+## Backend function reconciliation
+
+Retain Next.js server routes and PostgreSQL transactions for the existing workflows. Reuse Supabase's deployed registration functions, date helper and faculty keys. Validate returned IDs and associated rows in the same transaction.
+
+## Direct catalog review, 13 December 2026
+
+Use deployed constraints for mandatory before-phase application gates, unrestricted postings with no program links, years 1 to 4, strictly increasing agreement dates and Monday weekly reports. Preserve Company Supervisor application decisions. Restrict posting rejection to the school stage while the deployed check requires a faculty reviewer.
+
+## 17-table database alignment
+
+Adopt the PDF and published metadata for the connected database contract. Keep internal retries and synthetic activation in a private schema. Require explicit eligible programs and treat prior applications as duplicates pending clarification of empty eligibility sets and withdrawn applications. Use the last covered day as the provisional weekly report date. See [review](DATABASE_ALIGNMENT.md).
+
 Current revised Google Doc scope and verification are recorded in [Revised interface content review](REVISED_INTERFACE_CONTENT.md). The evidence below refers to the earlier release.
 
 ## Autonomous front-end implementation decisions — 2026-11-19
@@ -115,3 +127,63 @@ Preserve coordinator navigation and reuse the existing requirement inputs. Uncon
 ## 2026-12-13 Student activation
 
 The student activation form uses a per-student temporary default password and optional first and last name corrections. Preserve the full student identifier as text.
+
+## Faculty validation and recovery links
+
+Proposed coordinator policy for validation only. Exclude coordinator accounts from the adviser directory. Reserve pending and suspended status changes for an access workflow. Block deactivation while any section, linked student or active placement remains. Confirm how historical section assignments should be handled before enabling writes.
+
+## Faculty transactions and student preregistration
+
+Use pending profiles for faculty preregistration. Creating a profile grants no login access. Keep linked email and access changes outside profile edits. The local section draft uses the three existing section key fields. Confirm academic year scoping before enabling it for multiple cohorts.
+
+## Student directory and synthetic activation
+
+For synthetic testing, use a 24-hour temporary password and defer Auth creation until the student chooses a password. Only @example.test identities may use this flow. Automatic confirmation is confined to synthetic accounts. Existing Auth identities are never claimed. Use a separate verified email workflow before considering real users.
+
+## Company management and posting permissions
+
+Use an explicit agreement approval field. Never infer approval from is_active. Keep the first posting supervisor in the existing column, with multiple assignments in a link table. Existing placement supervisors remain unchanged. Pending supervisor profiles do not grant login access. Existing approval history requires reconciliation before activation.
+
+## Student number rehearsal on 13 December 2026
+
+Provisionally accept legacy 12-digit student numbers and the supplied 2023-01957-MN-0 pattern with two uppercase campus letters. Preserve leading zeros. Require the six reviewed read policies and three invoker views, and roll back unexpected changes to view privileges.
+
+## Faculty and student verification on 13 December 2026
+
+Live Auth testing showed that a ticket can appear after insertion. Reuse the existing activation function on first addition of the server-controlled ticket. The student save API also checks the same student-number pattern as preflight.
+
+## Student dashboard on 14 December 2026
+
+For the connected dashboard, use the deployed rule that a posting without program restrictions is open to every program. Only mandatory Before requirements marked required_to_apply gate application. Match the existing 5 MB and TXT, PNG, JPEG and PDF limits. Use a separate private history table to preserve rejected attempts under the single current submission constraint. The owner requested one retained synthetic BSIT enrollment.
+
+## Review workflows on 14 December 2026
+
+Faculty approval stores accepted. Company Supervisor acceptance requires an active posting, partner agreement, assigned active Intern Supervisor, eligible student, capacity and approvals for all mandatory Before Internship documents. The deadline governs new applications. Saving an approved or rejected decision closes that review. A new submission after rejection gets a new revision. The owner requested one persistent synthetic company and company@example.test link.
+
+## Internship placements on 14 December 2026
+
+Use the hosted acceptance-based capacity rule. An accepted application can use its reserved slot even when remaining slots are zero. Terminating a placement preserves the application and does not reopen the slot. Changing this behavior requires an explicit application lifecycle decision. Evaluation obligations come from the two recorded evaluator IDs. No placeholder scores are created.
+
+## Daily attendance on 14 December 2026
+
+Provisional mock policy allows one same-day entry per placement per Manila work date. Students can enter completed shifts within the active placement or use the server clock. Net work must be 1 to 720 minutes. The server deducts break minutes and rounds daily hours to two decimals. Supervisor remarks are required for both decisions. Corrections reuse the rejected row and preserve the previous attempt privately. Pending and approved entries contribute to rendered hours. Only approvals reduce remaining hours.
+
+## Weekly progress reports on 14 December 2026
+
+Connected mock policy for IU-013 follows the database Monday key. Each placement week includes all pending and approved daily entries automatically, clipped to placement dates and today in Manila. A student needs at least one eligible day. Resubmission updates a rejected weekly row, preserving earlier events. Supervisor approval locks the weekly narrative. Faculty comments do not alter approval. A weekly decision never approves a daily entry.
+
+## Evaluations and internship completion on 14 December 2026
+
+For the connected mock, use integer scores of 1 through 100 with required comments and an evaluation date between the placement start and Manila today. Both submissions are immutable. No passing score or weighted grade was inferred. Final hours require sufficient approved daily hours, no open shift and no pending daily or weekly reviews. Final approval locks attendance and weekly edits. The assigned Faculty Adviser confirms completion only after final hours approval, both evaluations and acceptance of every mandatory requirement captured at placement creation. A missing creation record blocks completion. The Coordinator records an existing certificate after completion using a unique number and issue date between completion and today. No certificate is issued by this operation.
+
+## Dashboards and reporting on 14 December 2026
+
+The connected schema has no academic-year field. Calendar filters use registration date for students, agreement start for partners, posting creation for opportunities, application date for applications and placement start for placements, progress and evaluations. The student report uses account status. Company filters use company IDs on reports containing companies. Partner performance shows placement outcomes. The evaluation mean includes submitted scores only. Active counts use the stored posting stage, while availability also checks remaining capacity, active company, agreement dates and deadline. A full active posting displays as filled.
+
+## Workspace and session verification on 14 December 2026
+
+Connected Settings keeps the registered email and authorization role read-only. Name edits affect the application profile. Preferences govern in-app reminders and preserve the underlying dashboard counts. Partnership alerts use a provisional 30-day window. My Interns uses calendar placement start year because the connected schema has no academic-year column. A password change uses an isolated in-memory sign-in and requests global sign-out. The connected portal rechecks the account after transient verification failures.
+
+## Supabase release candidate on 14 December 2026
+
+Use Supabase user metadata only for display settings. Accept only the dashboard, placements and account settings as login destinations. Existing deep links take precedence. Reauthenticate before requesting email changes and sign out after success. The database follows the confirmed Auth email by immutable Auth ID. A transport failure can retry an identity read once. Writes are never retried by this helper.

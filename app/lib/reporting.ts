@@ -306,18 +306,4 @@ export function generateReport(
     totals: { Records: rows.length, ...totals },
   };
 }
-export function csvCell(value: string | number): string {
-  let text = String(value);
-  if (typeof value === "string" && /^[\s]*[=+\-@\t\r]/.test(text))
-    text = `'${text}`;
-  return `"${text.replaceAll('"', '""')}"`;
-}
-export function reportCsv(report: GeneratedReport): string {
-  return (
-    "\uFEFF" +
-    [report.headers, ...report.rows]
-      .map((row) => row.map(csvCell).join(","))
-      .join("\r\n") +
-    "\r\n"
-  );
-}
+export {csvCell,reportCsv} from "./reportCsv";

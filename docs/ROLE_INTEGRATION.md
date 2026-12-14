@@ -1,5 +1,9 @@
 # Role integration checklist
 
+## 17-table database alignment
+
+Use [the updated mapping](DATABASE_ALIGNMENT.md) for current connected roles. The Coordinator assigns sections before preregistration. The Company Supervisor creates a posting with one eligible staff member and explicit program codes. Coordinator approval follows the company review.
+
 The normal build remains the existing demonstration. A separate build with NEXT_PUBLIC_DATA_MODE=supabase-auth shows a limited portal instead of the demo provider on every page. This is a development mode, not a release switch. Existing URLs and local demo storage are preserved. Keep the server secret in local server configuration only.
 
 ## 0. Shared authentication
@@ -52,3 +56,51 @@ Supabase mode now opens the existing dashboard layout. Coordinator Overview, Req
 ## Unified login update
 
 The separate invitation code option has been removed. Students use Activate your account. Forgot password remains available.
+
+## Faculty validation and recovery links
+
+The connected Coordinator faculty directory and department options use Supabase. The faculty form validates the fields in SUPABASE_MAPPING.md. Provisioning and assignment changes remain disabled. Recovery uses a Supabase reset link opened in the requesting browser. Allow the app's /reset-password URL in Supabase and use the ConfirmationURL link in the recovery template.
+
+## Faculty transactions and student preregistration
+
+The local Coordinator workflow adds pending registration, profile edits and section assignment behind a disabled server flag. The Faculty Adviser student registration API now checks database references. A connected student form and hosted provisioning remain open.
+
+## Student directory and synthetic activation
+
+Faculty Advisers open Assigned students on sign-in and can search, filter, inspect profiles and validate preregistrations. Coordinators have read-only student access. The pending registration button requires the synthetic server settings. The connected Student workflow is described below.
+
+## Company management and posting permissions
+
+Industry Partners and Internship Postings are connected for Coordinators and Company Supervisors. Coordinators register companies and both supervisor roles. Company Supervisors maintain their company, register Intern Supervisors and perform the first posting review. The second review belongs to the Coordinator. The Intern Supervisor dashboard is separate.
+
+## Student dashboard on 14 December 2026
+
+Students use /dashboard/students/me for their own profile, /dashboard/requirements?view=submissions for uploads, /dashboard/internships for availability and /dashboard/applications for application status and remarks. Faculty review and company decision screens are separate work. The live test used SQL to simulate reviewer decisions.
+
+## Review workflows on 14 December 2026
+
+Faculty Advisers use /dashboard/requirements?view=submissions to review assigned students and download current private uploads. Company Supervisors use /dashboard/applications to decide their company's applications. See TEST_REPORT.md for scope.
+
+## Internship placements on 14 December 2026
+
+Coordinators open Applications to choose an accepted applicant and create a placement. The placement form uses the application revision, existing section adviser and posting Intern Supervisor. Check assignments and update their source records before saving. The student, recorded adviser, assigned Intern Supervisor and company have scoped read access. Intern Supervisors land on the placement list.
+
+## Daily attendance on 14 December 2026
+
+Students open `/dashboard/attendance` to clock in, cancel, clock out, log a completed shift or correct a rejected day. Assigned Intern Supervisors review daily records under `/dashboard/progress?view=reports`. Faculty Advisers and Coordinators can monitor scoped records. Company Supervisors have no daily attendance access.
+
+## Weekly progress reports on 14 December 2026
+
+Students use Weekly reports under Log attendance. The assigned Intern Supervisor and Faculty Adviser open Weekly reports from Progress reports. The Coordinator can monitor submitted reports under Progress Monitoring. Company Supervisors have no weekly report access. The route is `/dashboard/progress/weekly/create`.
+
+## Evaluations and internship completion on 14 December 2026
+
+Open Evaluations from the dashboard or Evaluations and completion from a placement. The assigned Intern Supervisor submits the performance evaluation and approves final hours. The assigned Faculty Adviser submits the academic evaluation and confirms completion. The Coordinator records certificate information. Students see results after completion. Company Supervisors have no access to the connected evaluation endpoint.
+
+## Dashboards and reporting on 14 December 2026
+
+On Overview or My dashboard, each role sees its own active and completed placements. Students see active-placement hours. Faculty see assigned student and document counts, supervisors see their pending progress and evaluation work, and companies see their own posting availability and pending applications. The Coordinator sees school totals and can open Reports & Analytics. Other roles cannot request report rows or export those datasets.
+
+## Workspace and session verification on 14 December 2026
+
+Settings and reminders are available to every mapped role. Students can see returned work, advisers see pending documents, Intern Supervisors see progress and evaluation obligations, and Company Supervisors see pending applications and expiring agreements. The Coordinator sees school-level work. Intern Supervisors have assigned posting and My Interns views. Company navigation omits progress and evaluation actions outside its authority.

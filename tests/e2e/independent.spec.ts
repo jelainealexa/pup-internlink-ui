@@ -101,7 +101,7 @@ test("IV-10: a stale edit must not overwrite another tab's persisted student cha
   ).toBeVisible();
   const observer = await context.newPage();
   await observer.goto("/dashboard/students/2024-0001");
-  await expect(observer.locator("dl")).toContainText(
+  await expect(observer.locator("dl.record-list")).toContainText(
     "audit-preserved@example.test",
   );
   await peer.bringToFront();
@@ -114,7 +114,7 @@ test("IV-10: a stale edit must not overwrite another tab's persisted student cha
   );
   await expect(peer.getByLabel("Last name")).toHaveValue("Peer Synthetic");
   await observer.reload();
-  await expect(observer.locator("dl")).toContainText(
+  await expect(observer.locator("dl.record-list")).toContainText(
     "audit-preserved@example.test",
   );
   await peer
@@ -127,7 +127,7 @@ test("IV-10: a stale edit must not overwrite another tab's persisted student cha
   await peer.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(peer.locator("h1")).toHaveText("Mira Peer Synthetic");
   await observer.reload();
-  await expect(observer.locator("dl")).toContainText(
+  await expect(observer.locator("dl.record-list")).toContainText(
     "audit-preserved@example.test",
   );
   await peer.close();
@@ -151,9 +151,7 @@ test("IV-11: unauthenticated contextual placement URL survives sign in", async (
   page,
 }) => {
   await page.goto("/dashboard/placements/create?application=app-002");
-  await expect(
-    page.getByRole("heading", { name: "Sign in" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Email address").fill("coordinator@example.test");
   await page.getByLabel("Password", { exact: false }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

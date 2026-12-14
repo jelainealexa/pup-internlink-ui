@@ -242,11 +242,11 @@ export function WorkspaceFrame({
             : []),
           ...(account.role === "Company Supervisor"
             ? [
-                ["My company", `/dashboard/partners/${profile?.companyId}`],
+                ["My company", profile ? `/dashboard/partners/${profile.companyId}` : "/dashboard/partners"],
                 ["Internship Postings", "/dashboard/internships"],
                 [
                   "Intern Supervisor Management",
-                  `/dashboard/partners/${profile?.companyId}#supervisors`,
+                  profile ? `/dashboard/partners/${profile.companyId}#supervisors` : "/dashboard/partners#supervisors",
                 ],
                 ["Applications", "/dashboard/applications"],
               ]
@@ -255,7 +255,7 @@ export function WorkspaceFrame({
             ? [
                 [
                   "Supervisor Profile",
-                  `/dashboard/partners/${profile?.companyId}/supervisors/${profile?.id}`,
+                  profile ? `/dashboard/partners/${profile.companyId}/supervisors/${profile.id}` : "/dashboard/settings",
                 ],
                 [
                   "Assigned Opportunities",
@@ -270,8 +270,13 @@ export function WorkspaceFrame({
               : "Assigned placements",
             "/dashboard/placements",
           ],
-          ["Progress reports", "/dashboard/progress?view=reports"],
-          ["Evaluations", "/dashboard/evaluations"],
+          ...(account.role === "Company Supervisor" &&
+          process.env.NEXT_PUBLIC_DATA_MODE === "supabase-auth"
+            ? []
+            : [
+                ["Progress reports", "/dashboard/progress?view=reports"],
+                ["Evaluations", "/dashboard/evaluations"],
+              ]),
           ["Settings", "/dashboard/settings"],
         ];
 

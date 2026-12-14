@@ -17,7 +17,7 @@ async function access(command: ActivationCommand, requestId: string) {
   });
   if (response.status === 503)
     throw Error(
-      "Student activation is not enabled for this project yet. No changes were made.",
+      "Activation could not be confirmed. Try signing in or contact your Faculty Adviser.",
     );
   if (!response.ok)
     throw Error(

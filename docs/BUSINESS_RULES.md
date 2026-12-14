@@ -1,5 +1,9 @@
 # Business rules and demonstration policies
 
+## 17-table database alignment
+
+For the connected backend, use the [17-table alignment review](DATABASE_ALIGNMENT.md). Pre-registration requires an existing coordinator-assigned section. Only a Company Supervisor creates postings for their company. A posting has one supervisor and a list of registered programs. Acceptance uses the database availability view. Daily reports carry hours, weekly summaries do not. Evaluation scores must be integers from 1 through 100. Existing IndexedDB demo behavior is preserved.
+
 The current Google Doc assigns application decisions to the Company OJT Coordinator or Company OJT Supervisor for their own postings. The school OJT Coordinator monitors decisions and creates placements. The Internship Supervisor manages assigned intern progress and evaluations. Earlier decision policies below describe historical releases. See [Revised interface content review](REVISED_INTERFACE_CONTENT.md#application-management-ownership).
 
 The complete 23-page **PUP INTERNLINK_System Flow.pdf** and seven-page **DSI - Interface Content.pdf** are supplied sources. Updated explicit interface requirements take precedence; unresolved institutional policies remain reversible demonstration choices. Its text is retained in [specification-text.txt](evidence/specification-text.txt), hash recorded in REPOSITORY_AUDIT. It refers to an unavailable approved ERD. No separate approved SQL/API/permission matrix/rubric exists locally. The following distinction is essential: source-supported requirements are implemented using explicitly reversible demonstration policies where the source is incomplete.

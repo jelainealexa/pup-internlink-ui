@@ -1,6 +1,30 @@
 import { createClient } from "@supabase/supabase-js";
 import { mappedRole } from "../lib/authMapping";
 
+// Retry only the two identity reads on a transport failure. Never replay writes.
+export const identityFetch: typeof fetch = async (input, init) => {
+  const request = input instanceof Request ? input : null;
+  const path = new URL(request?.url ?? String(input)).pathname;
+  const method = init?.method ?? request?.method ?? "GET";
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    if (
+      request ||
+      init?.signal?.aborted ||
+      !(error instanceof TypeError) ||
+      !(
+        (method === "GET" && path === "/auth/v1/user") ||
+        (method === "POST" &&
+          path === "/rest/v1/rpc/il_session_profile" &&
+          typeof init?.body === "string")
+      )
+    )
+      throw error;
+    return fetch(input, init);
+  }
+};
+
 export async function resolveRole(request: Request) {
   const token = request.headers
     .get("authorization")
@@ -16,6 +40,7 @@ export async function resolveRole(request: Request) {
     return deny(503);
   try {
     const admin = createClient(url, key, {
+      global: { fetch: identityFetch },
       auth: {
         autoRefreshToken: false,
         persistSession: false,
@@ -26,30 +51,35 @@ export async function resolveRole(request: Request) {
     if (error)
       return deny([400, 401, 403, 422].includes(error.status ?? 0) ? 401 : 503);
     if (!data.user) return deny(401);
+    // Read the session claim only after Auth verified this exact bearer token.
+    const parts = token.split(".");
+    if (parts.length !== 3) return deny(401);
+    let sessionId: unknown;
+    try {
+      sessionId = JSON.parse(
+        Buffer.from(parts[1], "base64url").toString("utf8"),
+      ).session_id;
+    } catch {
+      return deny(401);
+    }
+    if (
+      typeof sessionId !== "string" ||
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(sessionId)
+    )
+      return deny(401);
     const profile = await admin
-      .from("users")
-      .select("user_id,user_role,account_status,must_change_password")
-      .eq("auth_user_id", data.user.id)
+      .rpc("il_session_profile", {
+        subject_id: data.user.id,
+        session_id: sessionId,
+      })
       .single();
     if (profile.error) return deny(profile.status === 406 ? 403 : 503);
-    if (
-      profile.data.must_change_password !== false ||
-      profile.data.account_status !== "active"
-    )
-      return deny(403);
-    const row = profile.data;
-    let coordinator = false;
-    if (row.user_role === "faculty") {
-      const faculty = await admin
-        .from("faculties")
-        .select("is_coordinator")
-        .eq("user_id", row.user_id)
-        .single();
-      if (faculty.error) return deny(faculty.status === 406 ? 403 : 503);
-      if (typeof faculty.data.is_coordinator !== "boolean") return deny(403);
-      coordinator = faculty.data.is_coordinator;
-    }
-    const role = mappedRole({ ...row, is_coordinator: coordinator });
+    const row = profile.data as {
+      user_id: number;
+      must_change_password: boolean;
+    } | null;
+    if (!row || row.must_change_password !== false) return deny(403);
+    const role = mappedRole(row);
     return role && Number.isSafeInteger(row.user_id)
       ? { role, admin, userId: row.user_id }
       : deny(403);

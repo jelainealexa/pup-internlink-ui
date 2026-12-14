@@ -1,5 +1,17 @@
 # Known issues and final operating limits
 
+## Backend function reconciliation
+
+The five il_* RPCs in the [inventory](SUPABASE_MAPPING.md#backend-function-reconciliation) still require staging verification. Keep the associated write settings disabled. No deployment inventory was available for unrelated Edge Functions.
+
+## Direct catalog review, 13 December 2026
+
+chk_students_no, the requirements trigger variable and dependent views block the simple student-number migration. Company-stage posting rejection needs faculty reviewer handling. See DATABASE_ALIGNMENT.md.
+
+## 17-table database alignment
+
+See [database review](DATABASE_ALIGNMENT.md) for the 12-character limit, view dependencies, unpublished RPC return contracts and unverified access policies. Older draft descriptions below are historical. Program lists and eligibility after withdrawal need staging confirmation.
+
 The Neon Bloom five-role lifecycle exceeded the combined browser run's timeout and passed in isolation on the final build. [Neon Bloom verification](INTRACK_DESIGN.md#neon-bloom)
 
 Both browser lifecycle scenarios passed in Phase 5, including the previously intermittent independent fractional run. Earlier findings remain attributed to their tested builds. Full accessibility conformance and production backend readiness remain open. [Phase 5 verification](INTRACK_DESIGN.md#phase-5-frontend-refinement)
@@ -68,3 +80,71 @@ Hosted account.activate returns 503 until atomic password and profile changes, t
 ## Live authentication follow-up
 
 Intermittent network failures required retries. The latest login reference specifies a reset link. Hosted recovery still uses email codes. A positive student activation test requires a pre-registered pending student, temporary credential expiry and the pending activation transaction.
+
+## Faculty validation and recovery links
+
+Faculty validation cannot reserve an email or faculty number. Account provisioning needs transactional conflict checks and a recovery plan for failures between Auth and profile creation. The SQL draft has only been exercised locally. Hosted reset email delivery and same-browser recovery still need live verification.
+
+## Faculty transactions and student preregistration
+
+The local PostgreSQL fixture assumes generated integer IDs and section-derived adviser ownership. Hosted defaults, view behavior, grants, duplicate constraints, locking under concurrent writers and academic year scoping need staging verification. The draft takes table locks during administrative writes. Pending profiles cannot sign in until a separate Auth provisioning workflow links them.
+
+## Student directory and synthetic activation
+
+Existing pending Auth accounts cannot use the new unlinked-profile flow. Expired temporary passwords still require a reissue workflow. Auth insert behavior, rate limiting, staging grants and dependencies of v_students remain unverified. Section assignments still span academic years. The student dashboard and profile editing are outside this increment.
+
+## Company management and posting permissions
+
+Supervisor Auth activation, document storage and MOA uploads, legacy approval reconciliation, program restrictions, staff deactivation and placement reassignment remain pending. The company directory fails closed on truncated responses. Test pagination and administrative write locks before scaling. No hosted write or concurrency verification has been performed.
+
+## Student number rehearsal on 13 December 2026
+
+Hosted student numbers remain limited to 12 digits. Confirm the campus format and test the migration and all writes against a complete isolated copy with Supabase Auth before enabling the five proposed RPCs.
+
+## Hosted deployment on 13 December 2026
+
+The 12-character database limit and absent RPCs are resolved on the shared mock project. A full browser-to-Auth activation and role workflow still needs verification with the write flags configured.
+
+## Connected Coordinator verification on 13 December 2026
+
+Intermittent Supabase connection timeouts occurred during local testing. Repeated tests passed. Before retrying an uncertain save, verify the directory and reuse the same request ID.
+
+## Faculty and student verification on 13 December 2026
+
+The delayed Auth metadata issue was corrected by the incremental trigger. The first two unlinked synthetic identities were removed. Network timeouts and occasional 503s occurred during testing. Confirm the saved state before resubmitting a write. Student dashboard functionality remains pending.
+
+## Student dashboard on 14 December 2026
+
+Only student@example.test has a retained synthetic enrollment. No live test posting was retained. Browser sign-in and service requests intermittently timed out. The dashboard retries a 503 read once. A Storage write followed by a failed database transaction can leave an unreferenced private object. Check live references, including rejected history, before any cleanup. The upload checks size, media type and basic signatures. It does not scan for malware. Use mock files only. Vercel upload behavior remains untested.
+
+## Review workflows on 14 December 2026
+
+The demo company has no retained posting, application or Intern Supervisor. To make an active posting, provision a valid assigned Intern Supervisor first. A full concurrent last-slot stress test remains open. The document download endpoint supports the private object keys generated by the connected student uploader.
+
+## Internship placements on 14 December 2026
+
+The temporary Intern Supervisor assignment, posting and accepted application were removed after the test. The retained demo enrollment and company have no placement to display. An active Intern Supervisor linked to the posting is required for a new placement. No simultaneous write stress test was performed. No automatic placement completion or slot release is implemented.
+
+## Daily attendance on 14 December 2026
+
+The mock attendance workflow supports one same-day shift. Overnight and split shifts are unsupported. Student changes close when the placement dates expire or hours are locked. Intermittent Node connection timeouts to Supabase Auth and REST occurred during local live tests. Reload to check saved state if the portal cannot confirm an operation.
+
+## Weekly progress reports on 14 December 2026
+
+The connected portal allows one weekly summary per Monday and placement. Attendance can change after a weekly decision. The current total reflects current daily records and the history preserves the entries seen at submission and review. Student submission and correction close after the placement end date. The retained demo enrollment has no placement or daily records, so it opens an empty weekly screen. Intermittent Supabase 503s were observed during live reads.
+
+## Evaluations and internship completion on 14 December 2026
+
+The hosted score contract excludes PUP letter grades and fractional marks. A legacy placement without a captured mandatory list needs reconciliation before completion. Certificate information is recorded once. Generating an official certificate, revoking one and editing submitted evaluations are outside this workflow. A transient timeout occurred during repeated synthetic sign-in in browser testing.
+
+## Dashboards and reporting on 14 December 2026
+
+Reports fetch a full selected dataset for local filtering and export. Large production volumes have not been load tested. The student directory report has no company filter. Placement and progress reports can be filtered by company to inspect student assignments. Snapshot dates are calendar dates. Browser printing uses the existing print styles. Intermittent 503 reads remain possible.
+
+## Workspace and session verification on 14 December 2026
+
+Vercel production metadata did not list INTERNLINK_STUDENT_MODE, INTERNLINK_PARTNER_MODE, INTERNLINK_FACULTY_WRITES or INTERNLINK_REGISTRATION_SECRET. The shared mock uses synthetic for both modes and enabled for faculty writes. The server-only registration secret must match the existing registration workflow and have at least 32 characters. Never expose it through a public variable. These mock flags are not a real-student release configuration. Auth and database timeouts occurred intermittently. Dashboard reminders are in-app only. Email changes and demo-only appearance and landing-page preferences remain outside connected Settings.
+
+## Supabase release candidate on 14 December 2026
+
+The four previously missing Vercel production variables are configured for synthetic use. Email delivery and confirmation links still need a controlled mailbox before real use. The example.test accounts cannot receive mail. A repeat connection failure can still prevent verification. The release remains for synthetic records only.

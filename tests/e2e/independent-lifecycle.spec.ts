@@ -266,7 +266,7 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   await page
     .getByRole("button", { name: "Assign Faculty Adviser", exact: true })
     .click();
-  await expect(page.locator("dl")).toContainText("Casey Sample");
+  await expect(page.locator("dl.record-list")).toContainText("Casey Sample");
   await page.goto(`/dashboard/applications/${applicationId}`);
   await page
     .getByRole("link", { name: "Create Placement", exact: true })
@@ -326,7 +326,10 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
     await expect
       .poll(() =>
         page
-          .getByRole("img")
+          .getByRole("img", {
+            name: "Submitted document: " + file,
+            exact: true,
+          })
           .evaluate((el) => (el as HTMLImageElement).naturalWidth),
       )
       .toBeGreaterThan(0);
@@ -400,7 +403,9 @@ test("independent A-I: fractional lifecycle, real PDF/images, propagation and CS
   await auditLogout(page);
   await auditLogin(page);
   await page.goto(`/dashboard/placements/${placementId}`);
-  await expect(page.locator("dl")).toContainText("100%");
+  await expect(
+    page.getByRole("region", { name: "Placement progress" }),
+  ).toContainText("100%");
   await approvePlacementCompletion(
     page,
     placementId,

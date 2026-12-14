@@ -1,5 +1,17 @@
 # Final development and handover status
 
+## Backend function reconciliation
+
+Local registration and posting wrappers now use the deployed integer results. Five app-specific functions remain absent on the hosted project. See [function inventory](SUPABASE_MAPPING.md#backend-function-reconciliation).
+
+## Direct catalog review, 13 December 2026
+
+Direct TLS catalog access verified. See DATABASE_ALIGNMENT.md for deployed policy, trigger and function findings. Hosted writes remain disabled and the local wrappers have not been applied.
+
+## 17-table database alignment
+
+The [database review](DATABASE_ALIGNMENT.md) records the current 17-table model. Student and company transactions remain staging drafts. Application eligibility and decisions have read-only server checks. Hosted activation, writes and migration remain unverified.
+
 Atmospheric refinement continues Neon Bloom on `frontend/intrack-phase1`, with a new sign-in composition and refined coordinator overview, student directory, and settings. [Design and verification](INTRACK_DESIGN.md#atmospheric-refinement)
 
 Neon Bloom is the current design on `frontend/intrack-phase1`. The accepted Phase 1–5 implementation is preserved in local checkpoint `3716678`. [Design and verification](INTRACK_DESIGN.md#neon-bloom)
@@ -53,3 +65,71 @@ Integrated the coordinator requirements catalog and validation with the existing
 ## 2026-12-13 Student activation
 
 The student activation wizard at /activate is shared between the demonstration and Supabase modes. Hosted activation remains validation only.
+
+## Faculty validation and recovery links
+
+Local Supabase mode supports Coordinator faculty reads, department lookup and server validation. Database integrity checks run locally in PGlite. Hosted schema changes and faculty writes remain pending.
+
+## Faculty transactions and student preregistration
+
+The local branch includes faculty transactions and UI controls guarded by a server flag. Student preregistration has read-only server validation. See SUPABASE_MAPPING.md for staging prerequisites. Hosted writes remain disabled.
+
+## Student directory and synthetic activation
+
+Student directory, Faculty Adviser preregistration and the synthetic activation candidate are wired locally. Hosted writes remain off. See SUPABASE_MAPPING.md for migration dependencies and the staging checklist.
+
+## Company management and posting permissions
+
+Company management is implemented locally in the Supabase workspace. The dashboard reads the original schema by default. Synthetic writes require a separately reviewed migration. No hosted records or grants were changed.
+
+## Student number rehearsal on 13 December 2026
+
+Local student-number migration and joint install rehearsal passed. Hosted schema and write flags remain unchanged. See DATABASE_ALIGNMENT.md for scope.
+
+## Hosted deployment on 13 December 2026
+
+Shared mock Supabase migration committed. All five PostgreSQL RPCs are installed. Hosted UI and end-to-end Auth testing remain separate.
+
+## Connected Coordinator verification on 13 December 2026
+
+Local Supabase mode now enables faculty writes and synthetic partner and student modes. Coordinator browser writes and access checks passed against the shared mock database. No Vercel configuration changed.
+
+## Faculty and student verification on 13 December 2026
+
+The local portal on port 3172 passed the live section, registration, activation and Student login flow on the shared mock database. The student workspace still shows a verified-role placeholder. Vercel has not been updated.
+
+## Student dashboard on 14 December 2026
+
+The local Student portal now displays a scoped profile, phased requirements, program openings and application history. Synthetic upload, replacement and pending application submission passed live testing. The other dashboard modules remain outside this phase. Only student@example.test received a retained synthetic enrollment, in BSIT year 4 section T95816 with adviser SYN-F002.
+
+## Review workflows on 14 December 2026
+
+Faculty requirement review and Company Supervisor application decisions are available in the local build on port 3175. The shared mock database functions and synthetic company link are installed. No Vercel deployment or Git push was performed.
+
+## Internship placements on 14 December 2026
+
+Placement creation, role-scoped status and hours, and Coordinator termination are available on the local frontend at port 3176. No Vercel deployment or Git push was performed. Attendance entry and final hours approval remain separate work.
+
+## Daily attendance on 14 December 2026
+
+The local Supabase portal connects daily attendance and assigned supervisor reviews to the shared mock database. The demo enrollment alone does not enable time entry. An active placement is required. Weekly reports, adviser remarks and final hours approval remain separate work. Vercel was unchanged in this phase.
+
+## Weekly progress reports on 14 December 2026
+
+Weekly reports are connected in the local Supabase portal. Open Weekly reports from daily attendance. Submission, correction, supervisor decisions, adviser remarks, history and coordinator monitoring use the shared mock database. The local build runs on port 3178. Vercel was unchanged during this phase.
+
+## Evaluations and internship completion on 14 December 2026
+
+Connected evaluation, final hours approval, placement completion and certificate tracking are available at `/dashboard/evaluations` in the local preview on port 3180. The shared mock has the database functions. Vercel is unchanged. The retained enrollment has no placement, so an empty list is expected.
+
+## Dashboards and reporting on 14 December 2026
+
+The local Supabase preview on port 3181 connects all five dashboard summaries and coordinator reports. Students, Industry Partners, Opportunities, Applications, Placements, Progress and Evaluations can be generated, filtered, printed and downloaded as CSV. The shared mock has the analytics SQL. This phase did not change Vercel.
+
+## Workspace and session verification on 14 December 2026
+
+Local Supabase preview on port 3186 includes account settings, password changes, reminders, supervisor navigation and session validation. GitHub integration/final-deploy and Vercel production both reported c48c621. The candidate remains uncommitted on integration/supabase. No push, production configuration change or Vercel deployment occurred.
+
+## Supabase release candidate on 14 December 2026
+
+The five-role integration is ready for shared mock deployment via integration/final-deploy. Both builds passed. Connected Settings now supports display preferences, login start page and an authenticated email change request.

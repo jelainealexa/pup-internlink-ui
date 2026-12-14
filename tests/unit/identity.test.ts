@@ -1,20 +1,56 @@
 import { vi, it, expect, afterEach } from "vitest";
-import { resolveRole } from "../../app/server/identity";
-const { getUser, single } = vi.hoisted(() => ({
+import { resolveRole, identityFetch } from "../../app/server/identity";
+const { getUser, single, rpc } = vi.hoisted(() => ({
+  rpc: vi.fn(),
   getUser: vi.fn(),
   single: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
     auth: { getUser },
-    from: () => ({ select: () => ({ eq: () => ({ single }) }) }),
+    rpc,
   }),
 }));
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.resetAllMocks();
 });
-async function check() {
+it("retries a disconnected identity read once without replaying writes or denials", async () => {
+  const send = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError())
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    .mockRejectedValue(new TypeError());
+  vi.stubGlobal("fetch", send);
+  expect(
+    (await identityFetch("https://example.test/auth/v1/user")).status,
+  ).toBe(401);
+  expect(send).toHaveBeenCalledTimes(2);
+  await expect(
+    identityFetch("https://example.test/rest/v1/rpc/il_save", {
+      method: "POST",
+      body: "{}",
+    }),
+  ).rejects.toThrow();
+  expect(send).toHaveBeenCalledTimes(3);
+  await expect(
+    identityFetch("https://example.test/rest/v1/rpc/il_session_profile", {
+      method: "POST",
+      body: "{}",
+    }),
+  ).rejects.toThrow();
+  expect(send).toHaveBeenCalledTimes(5);
+});
+const sessionId = "0e911c01-e79d-4fb8-85ff-04e391007577";
+async function check(
+  token = "header." +
+    Buffer.from(JSON.stringify({ session_id: sessionId })).toString(
+      "base64url",
+    ) +
+    ".signature",
+) {
+  rpc.mockReturnValue({ single });
   vi.stubEnv(
     "NEXT_PUBLIC_SUPABASE_URL",
     "https://ioeakvlajwsouwtdbcoh.supabase.co",
@@ -22,7 +58,7 @@ async function check() {
   vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test");
   const result = await resolveRole(
     new Request("http://localhost", {
-      headers: { Authorization: "Bearer test" },
+      headers: { Authorization: "Bearer " + token },
     }),
   );
   return result instanceof Response ? result.status : 200;
@@ -51,3 +87,46 @@ it.each([
     expect(await check()).toBe(expected);
   },
 );
+it("requires a verified session claim and binds it to the Auth user", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "subject" } } });
+  expect(await check("missing")).toBe(401);
+  expect(await check("x.e30.x")).toBe(401);
+  expect(rpc).not.toHaveBeenCalled();
+  single.mockResolvedValue({
+    data: {
+      user_id: 7,
+      user_role: "faculty",
+      account_status: "active",
+      must_change_password: false,
+      is_coordinator: false,
+    },
+  });
+  expect(await check()).toBe(200);
+  expect(rpc).toHaveBeenCalledWith("il_session_profile", {
+    subject_id: "subject",
+    session_id: sessionId,
+  });
+});
+it("does not authorize inactive accounts or stale credentials", async () => {
+  getUser.mockResolvedValue({ data: { user: { id: "subject" } } });
+  for (const data of [
+    null,
+    {
+      user_id: 1,
+      user_role: "student",
+      account_status: "inactive",
+      must_change_password: false,
+      is_coordinator: false,
+    },
+    {
+      user_id: 1,
+      user_role: "student",
+      account_status: "active",
+      must_change_password: true,
+      is_coordinator: false,
+    },
+  ]) {
+    single.mockResolvedValue({ data });
+    expect(await check()).toBe(403);
+  }
+});

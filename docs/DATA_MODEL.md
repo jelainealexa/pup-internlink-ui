@@ -1,5 +1,9 @@
 # Front-end data contracts
 
+## 17-table database alignment
+
+The [17-table alignment review](DATABASE_ALIGNMENT.md) describes the Supabase domain tables and views. Existing IndexedDB types remain a separate frontend demo contract.
+
 **These are implemented synthetic front-end contracts, not an approved ERD or SQL schema.** Authoritative TypeScript fields/enums are in `app/lib/domain.ts`; seed and integrity checks are in `seed.ts`/`integrity.ts`. Production key mapping must be agreed with the receiving backend team.
 
 | Entity | ID, fields and relationships |

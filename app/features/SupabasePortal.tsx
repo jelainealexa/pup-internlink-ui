@@ -16,15 +16,42 @@ import { roleMap } from "../lib/authMapping";
 import type { Role } from "../lib/domain";
 import { useRouter, usePathname } from "next/navigation";
 import { createContext, type ReactNode } from "react";
+export const startPages = {
+  "/dashboard": "Dashboard",
+  "/dashboard/placements": "Placements",
+  "/dashboard/settings": "Account settings",
+};
+function displaySettings(input: unknown) {
+  const value = input as Record<string, unknown> | null;
+  const landing = value?.landing;
+  return {
+    landing:
+      typeof landing === "string" && Object.hasOwn(startPages, landing)
+        ? landing
+        : "/dashboard",
+    compact: value?.compact === true,
+    large: value?.large === true,
+    reduced: value?.reduced === true,
+  };
+}
+type DisplaySettings = ReturnType<typeof displaySettings>;
 export const PortalSession = createContext<{
   token: string;
   name: string;
   role: Role;
+  display: DisplaySettings;
+  saveDisplay: (value: DisplaySettings) => Promise<void>;
+  changeEmail: (current: string, email: string) => Promise<void>;
   logout: () => Promise<void>;
+  changePassword: (
+    current: string,
+    password: string,
+    confirmation: string,
+  ) => Promise<void>;
 } | null>(null);
 
 const storageKey = "intrack-portal-v1";
-function connect(persist: boolean) {
+function connect(temporary = false) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (
@@ -34,17 +61,17 @@ function connect(persist: boolean) {
     throw Error("Configuration");
   return createClient(url, key, {
     auth: {
-      persistSession: persist,
-      storage: persist ? window.sessionStorage : undefined,
-      storageKey: persist ? storageKey : "intrack-code",
+      persistSession: !temporary,
+      storage: temporary ? undefined : window.sessionStorage,
+      storageKey: temporary ? "intrack-password-check" : storageKey,
       detectSessionInUrl: false,
-      autoRefreshToken: persist,
+      autoRefreshToken: !temporary,
     },
   });
 }
 
-type Screen = "Sign in" | "Forgot password" | "Reset password";
-export function SupabasePortal({ children }: { children: ReactNode }) {
+type Screen = "Sign in" | "Forgot password";
+function PortalLogin({ children }: { children: ReactNode }) {
   const router = useRouter(),
     pathname = usePathname();
   const [screen, setScreen] = useState<Screen>("Sign in");
@@ -52,6 +79,7 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
     role: Role;
     name: string;
     token: string;
+    display: DisplaySettings;
   } | null>(null);
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState("");
@@ -86,11 +114,15 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
         return;
       }
       const token = data.session.access_token;
-      const res = await fetch("/api/auth-check", {
-        method: "POST",
-        redirect: "error",
-        headers: { Authorization: "Bearer " + token },
-      });
+      const checkRole = () =>
+        fetch("/api/auth-check", {
+          method: "POST",
+          redirect: "error",
+          headers: { Authorization: "Bearer " + token },
+        });
+      let res = await checkRole();
+      if (res.status === 503 && current === generation.current)
+        res = await checkRole();
       if (current !== generation.current) return;
       if (res.status === 401 || res.status === 403) {
         setVerified(null);
@@ -109,6 +141,9 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
           role: role as Role,
           token,
           name: data.session.user.email ?? role,
+          display: displaySettings(
+            data.session.user.user_metadata?.intrack_preferences,
+          ),
         });
         setNotice("");
       }
@@ -130,7 +165,7 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
     };
     const init = async () => {
       try {
-        const supabase = (client.current ??= connect(true));
+        const supabase = (client.current ??= connect());
         supabase.auth.startAutoRefresh();
         await verify();
       } catch {
@@ -201,66 +236,172 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
         await verify();
         return;
       }
-      if (screen === "Forgot password") {
-        const response = await client.current.auth.resetPasswordForEmail(email);
-        if (response.error) throw response.error;
-        change("Reset password");
-        setNotice("If eligible, check your email for the recovery code.");
-        return;
-      }
-      try {
-        passwordPolicy(password, value("confirmation"));
-      } catch {
-        setNotice(
-          "Use matching passwords of 8 to 128 characters with a letter and a number.",
-        );
-        return;
-      }
-      const temporary = connect(false).auth;
-      const result = await temporary.verifyOtp({
-        email,
-        token: value("code").trim(),
-        type: "recovery",
+      const response = await recoveryAuth().resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/reset-password",
       });
-      if (result.error || !result.data.session) {
-        setNotice("The code is invalid or expired.");
-        return;
-      }
-      try {
-        const updated = await temporary.updateUser({ password });
-        if (updated.error) throw updated.error;
-      } finally {
-        const ended = await temporary.signOut({ scope: "global" });
-        if (ended.error) throw ended.error;
-      }
-      change("Sign in");
+      if (response.error) throw response.error;
       setNotice(
-        "Password set. Sign in to check profile access. Pending profiles still need administrator approval.",
+        "If the address is registered, check your email and open the reset link in this browser.",
       );
     } catch {
       setNotice(
-        "Could not confirm this request. Check your connection and request a new code if needed.",
+        "Could not confirm this request. Check your connection and request a new link if needed.",
       );
     } finally {
       processing.current = false;
       setBusy(false);
     }
   }
+  async function saveDisplay(value: DisplaySettings) {
+    if (!verified || !client.current || processing.current) throw Error("busy");
+    processing.current = true;
+    cancelVerification();
+    try {
+      const auth = client.current.auth;
+      if (
+        (await auth.getSession()).data.session?.access_token !== verified.token
+      )
+        throw Error("session");
+      const display = displaySettings(value);
+      const result = await auth.updateUser({
+        data: { intrack_preferences: display },
+      });
+      if (result.error || !result.data.user) throw Error("save");
+      setVerified((prev) =>
+        prev?.token === verified.token ? { ...prev, display } : prev,
+      );
+    } finally {
+      processing.current = false;
+    }
+  }
+  async function changeCredential(
+    current: string,
+    change: { password: string; confirmation: string } | { email: string },
+  ) {
+    if (!verified || !client.current || processing.current || !current)
+      throw Error("busy");
+    let message = "Password changed. Sign in again.";
+    if ("password" in change) {
+      passwordPolicy(change.password, change.confirmation);
+      if (current === change.password) throw Error("different");
+    } else if (
+      change.email === verified.name.toLowerCase() ||
+      change.email.length > 150 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(change.email)
+    )
+      throw Error("email");
+    processing.current = true;
+    cancelVerification();
+    let changed = false,
+      revoked = false;
+    try {
+      const {
+        data: { session },
+      } = await client.current.auth.getSession();
+      if (!session?.user.email || session.access_token !== verified.token)
+        throw Error("session");
+      // Reauthenticate in memory so a failed check never replaces the portal session.
+      const check = connect(true).auth;
+      const proof = await check.signInWithPassword({
+        email: session.user.email,
+        password: current,
+      });
+      if (proof.error || !proof.data.session) throw Error("verify");
+      try {
+        if (proof.data.user.id !== session.user.id) throw Error("session");
+        const allowed = await fetch("/api/auth-check", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + proof.data.session.access_token,
+          },
+          redirect: "error",
+        });
+        if (!allowed.ok || (await allowed.json()).role !== verified.role)
+          throw Error("session");
+        const result =
+          "password" in change
+            ? await check.updateUser({
+                password: change.password,
+                current_password: current,
+              })
+            : await check.updateUser(
+                { email: change.email },
+                { emailRedirectTo: window.location.origin },
+              );
+        if (result.error || !result.data.user) throw Error("update");
+        if ("email" in change)
+          message =
+            result.data.user.email === change.email
+              ? "Email changed. Sign in again."
+              : "Email change requested. Follow the confirmation instructions sent to your inboxes before using the new address.";
+        changed = true;
+      } finally {
+        try {
+          const result = await check.signOut({
+            scope: changed ? "global" : "local",
+          });
+          revoked = !result.error;
+        } catch {
+          revoked = false;
+        }
+      }
+      if (changed) {
+        try {
+          const channel = new BroadcastChannel("intrack-account-signout");
+          channel.postMessage(session.user.id);
+          channel.close();
+        } catch {}
+        await logout();
+        setNotice(
+          revoked ? message : message + " Other sessions may still be active.",
+        );
+      }
+    } finally {
+      processing.current = false;
+    }
+  }
+  useEffect(() => {
+    if (!verified || typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("intrack-account-signout");
+    channel.onmessage = async (event) => {
+      const { data } = await client.current!.auth.getSession();
+      if (data.session && data.session.user.id === event.data) {
+        cancelVerification();
+        setVerified(null);
+        await clearSession().catch(() => {});
+        setNotice("Your login details changed. Sign in again.");
+      }
+    };
+    return () => channel.close();
+  }, [verified, clearSession]);
   const dashboard =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   useEffect(() => {
-    if (verified && !dashboard) router.replace("/dashboard");
+    if (verified && !dashboard) router.replace(verified.display.landing);
   }, [verified, dashboard, router]);
   if (verified)
     return dashboard ? (
-      <PortalSession.Provider value={{ ...verified, logout }}>
-        <div className="application">{children}</div>
+      <PortalSession.Provider
+        value={{
+          ...verified,
+          logout,
+          saveDisplay,
+          changePassword: (current, password, confirmation) =>
+            changeCredential(current, { password, confirmation }),
+          changeEmail: (current, email) => changeCredential(current, { email }),
+        }}
+      >
+        <div
+          className={`application ${verified.display.large ? "larger-text" : ""} ${verified.display.reduced ? "reduced-motion" : ""} ${verified.display.compact ? "compact-tables" : ""}`}
+        >
+          {children}
+        </div>
       </PortalSession.Provider>
     ) : (
       <p role="status">Opening workspace...</p>
     );
   if (pathname === "/activate") return <HostedActivation />;
-  const code = screen === "Reset password";
+
   return (
     <AuthShell title={screen} logoSrc="/brand/signup-logo.png" animateLogo>
       {notice && (
@@ -275,7 +416,9 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
         style={{ display: "grid", gap: 16 }}
       >
         <label className="field">
-          Email address
+          {screen === "Forgot password"
+            ? "Registered Email Address"
+            : "Email address"}
           <input
             type="email"
             required
@@ -284,33 +427,13 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
             maxLength={150}
           />
         </label>
-        {code && (
-          <label className="field">
-            Email code
-            <input
-              required
-              name="code"
-              autoComplete="one-time-code"
-              maxLength={128}
-            />
-          </label>
-        )}
-        {screen !== "Forgot password" && <PasswordField newCredential={code} />}
-        {code && (
-          <PasswordField
-            name="confirmation"
-            label="Confirm password"
-            newCredential
-          />
-        )}
+        {screen === "Sign in" && <PasswordField />}
         <button className="button primary" disabled={busy}>
           {busy
             ? "Please wait..."
             : screen === "Forgot password"
-              ? "Send recovery code"
-              : code
-                ? "Set password"
-                : "Sign in"}
+              ? "Send Password Reset Link"
+              : "Sign in"}
         </button>
         {screen === "Sign in" ? (
           <>
@@ -337,5 +460,148 @@ export function SupabasePortal({ children }: { children: ReactNode }) {
         )}
       </form>
     </AuthShell>
+  );
+}
+// Only the PKCE verifier must survive the trip to the email inbox.
+function recoveryAuth() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
+    key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (
+    url !== "https://ioeakvlajwsouwtdbcoh.supabase.co" ||
+    !key?.startsWith("sb_publishable_")
+  )
+    throw Error("Configuration");
+  const memory = new Map<string, string>();
+  return createClient(url, key, {
+    auth: {
+      flowType: "pkce",
+      storageKey: "intrack-recovery",
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: true,
+      storage: {
+        getItem(k) {
+          return k.endsWith("-code-verifier")
+            ? localStorage.getItem(k)
+            : (memory.get(k) ?? null);
+        },
+        setItem(k, v) {
+          if (k.endsWith("-code-verifier")) localStorage.setItem(k, v);
+          else memory.set(k, v);
+        },
+        removeItem(k) {
+          if (k.endsWith("-code-verifier")) localStorage.removeItem(k);
+          else memory.delete(k);
+        },
+      },
+    },
+  }).auth;
+}
+
+function ResetLink() {
+  const [message, setMessage] = useState("");
+  const [ready, setReady] = useState(false);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const started = useRef(false);
+  const auth = useRef<ReturnType<typeof recoveryAuth> | null>(null);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const code = new URL(location.href).searchParams.get("code");
+    window.history.replaceState(null, "", "/reset-password");
+    void (async () => {
+      try {
+        if (!code) throw Error();
+        const temporary = recoveryAuth();
+        const { data, error } = await temporary.exchangeCodeForSession(code);
+        if (
+          error ||
+          !data.session ||
+          !("redirectType" in data) ||
+          data.redirectType !== "recovery"
+        ) {
+          if (data.session) await temporary.signOut({ scope: "local" });
+          throw Error();
+        }
+        auth.current = temporary;
+        setReady(true);
+      } catch {
+        setMessage(
+          "This link is invalid or expired. Request a new link in this browser.",
+        );
+      }
+    })();
+  }, []);
+  async function reset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!auth.current || busy) return;
+    const form = new FormData(event.currentTarget),
+      password = String(form.get("password") ?? "");
+    try {
+      passwordPolicy(password, String(form.get("confirmation") ?? ""));
+    } catch {
+      setMessage(
+        "Use matching passwords of 8 to 128 characters with a letter and a number.",
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await auth.current.updateUser({ password });
+      if (result.error) throw result.error;
+      setDone(true);
+      sessionStorage.removeItem(storageKey);
+      setMessage("Password changed. Sign in with your new password.");
+      const ended = await auth.current
+        .signOut({ scope: "global" })
+        .catch(() => null);
+      if (!ended || ended.error)
+        setMessage(
+          "Password changed. Sign-out on other devices could not be confirmed.",
+        );
+      auth.current = null;
+    } catch {
+      setMessage(
+        "Could not confirm the password change. Try again or request a new link.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <AuthShell title="Reset Password" logoSrc="/brand/signup-logo.png">
+      <p role="status">
+        {message ||
+          (!ready
+            ? "Checking reset link..."
+            : "Use 8 to 128 characters with a letter and a number.")}
+      </p>
+      {ready && !done && (
+        <form method="post" onSubmit={reset} className="functional-form">
+          <PasswordField label="New Password" newCredential />
+          <PasswordField
+            label="Confirm New Password"
+            name="confirmation"
+            newCredential
+          />
+          <button disabled={busy} className="primary-action">
+            Reset Password
+          </button>
+        </form>
+      )}
+      <p className="auth-secondary">
+        <Link href="/">Return to sign in</Link>
+      </p>
+    </AuthShell>
+  );
+}
+
+export function SupabasePortal({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  return path === "/reset-password" ? (
+    <ResetLink />
+  ) : (
+    <PortalLogin>{children}</PortalLogin>
   );
 }

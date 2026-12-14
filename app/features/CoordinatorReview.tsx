@@ -79,7 +79,11 @@ export function CoordinatorReview({ token }: { token: string }) {
           Authorization: "Bearer " + token,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ type: "requirement.save", id: editId, input }),
+        body: JSON.stringify({
+          type: "requirement.save",
+          id: editId,
+          input: { ...input, requiredToApply: input.requiredToApply === "yes" },
+        }),
       });
       const result = await response.json();
       if (response.status === 422) {
@@ -145,6 +149,16 @@ export function CoordinatorReview({ token }: { token: string }) {
         >
           <fieldset disabled={busy} style={{ border: 0, padding: 0 }}>
             <RequirementFields definition={definition} />
+            <label className="field">
+              Required to apply
+              <select
+                name="requiredToApply"
+                defaultValue={definition?.requiredToApply ? "yes" : "no"}
+              >
+                <option value="no">No</option>
+                <option value="yes">Yes</option>
+              </select>
+            </label>
           </fieldset>
           <div className="action-bar">
             <button className="primary-action" disabled={busy}>
